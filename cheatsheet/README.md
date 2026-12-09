@@ -1,0 +1,7 @@
+# nlrFlow quick references (12K)
+
+Ten two-page landscape A4 sheets in English, with a combined bookmarked PDF and individual PDFs in `pdf/`. The index maps all public names to a primary sheet and Rd manual; it is not an execution or worked-example ledger. The separate model index is extracted from the V42 registry table.
+
+Edit `content.md` (custom source markers `CODE:`, `ENDCODE` and `FORMULA:`). From the source root, run `python tools/build_cheatsheets_12k.py` and `python tools/audit_cheatsheets_12k.py`. Requirements: Python 3, reportlab, PyMuPDF, fonttools and installed DejaVu Sans fonts. Set `NLRFLOW_FONT_DIR` to the directory containing the three font files if needed. Copy the combined PDF and CSV indexes to `inst/cheatsheets/` after regeneration. No font files are distributed. The package build ignores the top-level `cheatsheet/` working directory, but the combined PDF and indexes under `inst/cheatsheets/` are intended for installation. Individual PDFs are distributed in the supplemental archive.
+
+Sources: the exact 12J snapshot, V42 English, thematic companion vignettes named on each page and corresponding Rd manuals. Equations are vector text with Unicode mathematical notation; the R snippets are illustrative, not executed. Some explicitly depend on objects from previous sheets or an optional backend. All hypothetical calculations are teaching references, not observed agricultural data.

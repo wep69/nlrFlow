@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F14_experimental_dependence.png
 title: "General agronomy: cultivar growth, qualitative factors, and hierarchical curves"
 output: rmarkdown::html_vignette
 vignette: >
@@ -11,6 +13,12 @@ vignette: >
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Distinguish treatment, block and repeated measurement; interpret cultivar-specific parameter models and define a prediction target. Prerequisites: experimental design and nonlinear regression. The multilevel routes require nlme or brms and a configured Stan backend.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
 
 ## Experimental structure
 
@@ -32,7 +40,13 @@ candidates <- nl_fit_many(
   engine = "nls"
 )
 nl_compare(candidates)
-f1 <- nl_select(candidates)
+print(candidates$failures)
+f1 <- tryCatch(nl_select(candidates), error=function(e) {
+  message("Selection blocked: ",conditionMessage(e),"; using prespecified logistic for illustration.")
+  f <- candidates$fits[["logistic"]]
+  if(is.null(f)) stop("Prespecified fit unavailable; inspect failures.")
+  f
+})
 nl_diagnose(f1)
 nl_derive(f1)
 ```
@@ -117,5 +131,197 @@ nl_save_plot(p, "cultivar_growth.svg", width = 180, height = 120, units = "mm")
 ```{r eval=FALSE}
 nl_bayes_diagnose(bm)
 # With two scientifically plausible Bayesian models:
-# nl_bayes_compare(list(Model1=bm, Model2=bm_alt), method="stacking")
+# nl_bayes_compare(list(Model1=bm, Model2=bm_alt), method="stacking", independent_rows=TRUE) # only if rows are independent; not repeated measures
 ```
+
+## Scientific curve contrasts in a shared fit (11C)
+
+Compare treatments at a prespecified common predictor grid, fixing other covariates
+within observed strata. The same fitted covariance must be used for both curves.
+Trapezoidal area contrasts describe the selected predictor interval, not total
+seasonal production. Secant slopes compare mean rates over adjacent intervals.
+
+```{r eval=FALSE}
+d <- expand.grid(x=1:12,tr=0:2,rep=1:5)
+d$y <- (8+2*d$tr)*d$x/(2+d$x)+.03*sin(seq_len(nrow(d)))
+f <- nl_fit(y~(a+c1*tr)*x/(b+x),d,start=list(a=7,c1=1,b=1.5),engine="nls")
+r <- data.frame(x=c(2L,5L,8L),tr=0L)
+a <- list(dose1=transform(r,tr=1L),dose2=transform(r,tr=2L))
+z <- nl_curve_contrast(f,"x",a,r,c("response","AUC","rate"))
+z$contrasts
+z$support
+```
+
+Holm-adjusted p-values and Bonferroni intervals apply to the entire specified
+finite family. These are approximate local contrasts, not continuous bands or
+causal treatment effects. Native validation is pending.
+## Read the design before reading the curve
+
+The simulated file contains 96 rows: three cultivars, four blocks and eight observation times per cultivar-by-block unit. The predictor ranges from 20 to 105 days. Biomass is stored in Mg/ha. The 12 combinations are useful teaching identifiers for repeated trajectories; they do not turn 96 measurements into 96 independent experimental units. In a real randomized block design, treatment assignment, block definition and sampling procedures must be documented independently of these columns. If each observation is a destructive harvest from a different subplot, the appropriate hierarchy may differ from the repeated-unit illustration.
+
+```{r agronomy-design-check}
+stopifnot(nrow(a)==96L,length(unique(a$unit_id))==12L)
+print(xtabs(~cultivar+block,a))
+print(table(a$day))
+plot(biomass_Mg_ha~day,a,type="n",ylab="Biomass (Mg/ha)",xlab="Day")
+for (id in unique(a$unit_id)) {
+  q <- a[a$unit_id==id,]; q <- q[order(q$day),]
+  lines(q$day,q$biomass_Mg_ha,type="b",col=as.integer(factor(q$cultivar,levels=levels(factor(a$cultivar))))[1])
+}
+legend("topleft",legend=levels(factor(a$cultivar)),col=1:3,lty=1,pch=1,bty="n")
+```
+
+The plot displays within-unit trajectories rather than connecting all observations of a cultivar in row order. It can reveal variability in early growth, timing and final biomass, but does not test a cultivar effect. A comparison of late biomass between two cultivars is a different estimand from a comparison of time to reach a target biomass. A curve may have a larger asymptote and slower growth early in the season. Ranking cultivars solely by the asymptote can therefore obscure timing differences that matter for forage harvesting or competition with weeds.
+
+## Shared and cultivar-specific parameters
+
+Consider the increasing logistic model with rate coefficient $k$ and midpoint $t_0$:
+
+$$f(t)=A/[1+\exp\{-k(t-t_0)\}].$$
+
+Here $A$ is in Mg/ha, $k$ is in inverse days and $t_0$ is in days. The rate parameter in this custom formula is the reciprocal of `scal` in the registered logistic family. When a parameter is modeled as a function of cultivar, its reference-level coefficient and cultivar deviations depend on the factor coding. A coefficient vector from a different ordering of factor levels cannot be copied directly into a new design. Inspect the model matrix and reconstruct the cultivar-specific parameters before interpreting them.
+
+A common midpoint is a substantive restriction: it implies that the maximum absolute growth rate is attained on the same day for all cultivar curves under this form. Common slope or common asymptote restrictions have different implications. Model comparisons should test restrictions that correspond to an explicit scientific question. Separate fits can help explore the shape but do not automatically provide a valid test of between-cultivar differences. A joint model makes shared parameters and covariance explicit. In the optional gnls and mixed examples above, the starting vector follows the stated parameter model and must be reconsidered if the formula, factor order or contrast coding changes.
+
+## Dependence and the prediction target
+
+Within a unit, measurements share environmental history and possibly persistent biological differences. A random asymptote models a particular form of between-unit variation, while a residual serial-correlation structure models association not explained by the conditional trajectory. They are not interchangeable. A random block effect may be warranted if blocks represent sampled environments; a fixed block adjustment may be appropriate for the design-specific estimand. Do not select the random structure merely by maximizing a collection of fit statistics without considering the assignment and sampling process.
+
+Prediction for a known unit may use its estimated random effects. Prediction for a new unit may instead require integrating over the random-effect distribution. In nonlinear regression, evaluating the curve at average parameter values is generally not equivalent to averaging the curves over that distribution. A population prediction should state whether it is a zero-random-effect curve, a marginal mean or a future observation. Read the supported `mixed_target` options in `?nl_predict`; some uncertainty routes are deliberately restricted.
+
+The optional examples using nlme and brms above are not automatically executed. For the Bayesian route, document the parameter and prior scales, check prior predictive plausibility, inspect R-hat, ESS and sampler diagnostics before interpreting posterior differences, and avoid row-level PSIS-LOO if rows share an experimental unit. A Bayesian model is not exempt from design requirements.
+
+## Design-aware validation and practical interpretation
+
+If predicting a new cultivar-by-block unit is the aim, all rows from that unit belong to the same validation partition. If predicting a new block shared by cultivars, the relevant grouping may be block rather than unit_id. For a forecasting question, use only past data in training and reserve future times. Random splitting of individual rows can make performance look better than it is because nearby or dependent measurements from the same unit enter both sets. The predictor support in each held-out unit must also be checked. Equal weighting by unit and weighting by observation differ when units have different numbers of measurements.
+
+The synthetic point-contrast example above uses a different, independent teaching design; it does not establish treatment differences in the repeated cultivar file. The 11C fixed-effect contrasts are not a substitute for mixed-model inference. Report effect sizes and their uncertainty on common predictor support; use a prespecified agronomic margin to distinguish statistical significance from practical importance. See the manuals of `nl_curve_contrast()` and `nl_practical_effect()` for the limitations of the available implementation.
+
+**Exercises.** Draw a design diagram distinguishing cultivar assignment, block and time. State which data would be available when forecasting biomass for a new block. Then propose two nested parameter specifications with and without cultivar-specific midpoints and explain how each affects the biological estimand. Finally identify what additional evidence would be needed to decide whether any estimated difference is agronomically useful.
+
+For exact interfaces, use `?nl_fit`, `?nl_mixed`, `?nl_predict`, `?nl_cv` and `?nl_curve_contrast`. Continue with the specialized-model and prediction vignettes for the dependence and validation contracts.
+
+## A second lesson: align experimental design and nonlinear contrasts
+
+An agronomic growth curve can be used to ask whether cultivars differ in attainable biomass, speed of development, timing of rapid accumulation or integrated biomass over an interval. These are different hypotheses. A single global test that all coefficients are equal cannot say which characteristic is relevant. Before examining the data, identify the intended biological comparison and the measurement protocol. In a trial with randomized cultivar assignment within blocks, the experimental unit is the plot to which the cultivar is assigned. Repeated measurements of biomass within the plot are subsamples or repeated observations, not new independent randomized plots. The design and analysis must preserve that distinction. If the response is measured destructively on a different subplot each time, a different hierarchy may apply; inspect the recorded protocol rather than assuming it from the time column.
+
+### Establish the common support of comparisons
+
+A valid contrast at day 60 may be estimated when each cultivar has observations on both sides of that day. A contrast at day 120 may be a model-based extrapolation if measurements ended earlier. Comparing two predicted curves over their overlapping time support gives an interpretable descriptive summary, but it does not guarantee generalization to an unobserved season. Missing dates may affect the precision of different parameters. In a trial with incomplete observations, the union of recorded days is not necessarily the common range for every group. Before constructing a shared grid, inspect the minimum and maximum predictor for each cultivar and, where relevant, each block. Also inspect gaps in the interior; a point within the range can still have weak local support.
+
+```{r r2-agronomy-support}
+a4 <- nl_data('agronomy_growth')
+support4 <- t(vapply(split(a4$day,a4$cultivar),range,numeric(2)))
+print(support4)
+common4 <- c(max(support4[,1]),min(support4[,2]))
+stopifnot(common4[1] < common4[2])
+print(common4)
+```
+
+This check is marginal with respect to time. It does not certify support over additional covariates such as water availability, nitrogen supply and temperature. A treatment may occupy a different covariate region even when its time range matches the reference. A contrast should fix those covariates at values representing a meaningful target or integrate over a prespecified target distribution. The contrast routine introduced in 11C is currently restricted to supported shared NLS fixed-effect fits; it must not be interpreted as automatically solving the covariance problem for clustered mixed-model observations.
+
+### Worked example: hypothetical cultivar differences in growth timing
+
+Consider two hypothetical cultivars with logistic curves, common time scale of eight days, asymptotes of 20 and 22 Mg/ha, and midpoints of day 50 and day 55. The second cultivar eventually reaches a higher limit but starts its rapid increase later. Comparing only the asymptotes favors the second cultivar, while a comparison early in development can favor the first. Let $D(t)=m_B(t)-m_A(t)$. Its sign determines which predicted mean is larger at a specified day, but a positive value does not itself establish statistical or practical importance. At a crossing, the estimated difference is zero for those point parameters, while the timing of the crossing may be uncertain. The integral of $D(t)$ over an interval equals the difference between the two areas. If biomass is a stock, the area has biomass-times-time units and represents cumulative biomass exposure rather than total production or harvest yield.
+
+```{r r2-cultivar-geometry}
+f4 <- function(t,A,m,s) A*plogis((t-m)/s)
+A4 <- function(t) f4(t,20,50,8)
+B4 <- function(t) f4(t,22,55,8)
+D4 <- function(t) B4(t)-A4(t)
+print(data.frame(day=c(40,60,90),difference=D4(c(40,60,90))))
+cross4 <- uniroot(D4,c(40,100))$root
+area4 <- integrate(D4,30,90)$value
+stopifnot(abs(D4(cross4))<1e-4)
+print(c(crossing_day=cross4,AUC_difference=area4))
+```
+
+This example uses declared artificial parameters, not fitted values from the packaged trial. It illustrates why time-specific comparisons and integrated comparisons can produce different conclusions. In an early forage-use system the timing of biomass accumulation might matter more than the final limit. In a grain-production system, harvest yield and quality may be separate response variables. Neither choice can be derived from the equation alone. Prespecify the scientific interval and quantity before comparing cultivars; choosing the most favorable time after inspecting the curve changes the inferential question.
+
+### Shared parameters and shared covariance
+
+Suppose a common growth model estimates an asymptote for the reference cultivar and a difference for another cultivar. The two predicted means share parameter estimates. For a contrast of functions $h_B(\theta)-h_A(\theta)$ the gradient is the difference of their gradients, and the local variance is calculated with the full covariance matrix. Treating the two fitted curves as independent discards the covariance. Conversely, fits from separate experiments should not be assigned a shared covariance without information. In a mixed-effects model, a prediction for a known plot may include an estimated random effect, while a new-plot marginal prediction needs an integration over the distribution of random effects. Because the mean function is nonlinear, evaluating it at zero random effect need not equal that integrated mean.
+
+### Independent units and weighting in validation
+
+The following artificial prediction errors represent a small plot with two measurements and a large plot with eight. A row-weighted RMSE measures accuracy for a randomly selected row; an equal-plot RMSE gives each plot equal weight on its mean squared error. They answer different questions. To evaluate prediction for new plots, first allocate entire plots to held-out folds. If the aim is predicting a future measurement from the same plot, use a time-respecting strategy and specify the information available at prediction time. Do not tune the model using the held-out outcomes. For validation across seasons, independent seasons or a prospective evaluation may be necessary. The appropriate split depends on the target, as discussed by Roberts et al. (2017), [Ecography](https://doi.org/10.1111/ecog.02881).
+
+```{r r2-plot-weighting}
+e4 <- data.frame(plot=c(rep('small',2),rep('large',8)),
+                 error=c(3,3,rep(1,8)))
+row_rmse4 <- sqrt(mean(e4$error^2))
+plot_rmse4 <- sqrt(mean(tapply(e4$error^2,e4$plot,mean)))
+print(c(row_RMSE=row_rmse4,plot_RMSE=plot_rmse4))
+stopifnot(plot_rmse4>row_rmse4)
+```
+
+### Solved exercises and planned figure
+
+If ten time points are measured on each of four randomized plots, how many randomized units are there? Four, not forty. Forty observations may improve information about within-plot trajectories, but they do not increase the number of independent treatment assignments. If the comparison is between two cultivars with unequal observation counts, is an equal-row average necessarily the appropriate estimand? No. Define whether the target is an observation, plot or environment, then select weights that represent that target. Finally, if an estimated difference is statistically distinguishable from zero but smaller than the prespecified agronomic threshold, report the effect and its interval rather than equating statistical significance with practical importance.
+
+**F14 (planned): Experimental dependence.** Show a randomized block containing plots assigned to cultivars, each with multiple time observations. Color must encode plot membership, not fabricate a particular covariance model. Distinguish held-out plots from held-out rows and label the intended prediction target. The figure is a conceptual plan; the actual simulated file's design must be read from its metadata.
+
+## Laboratory: specify the hierarchy before estimating treatment curves
+
+An experimental design determines the sources of variation that can be separated by the data. Consider a randomized complete block design in which every cultivar is represented once in each block and biomass is measured repeatedly on each assigned plot. Differences among blocks can represent spatial variation in fertility, moisture or other environmental conditions. Differences among plots can reflect biological variability and local conditions not captured by block. Repeated measurements provide information on within-plot growth but do not constitute independent cultivar assignments. A nonlinear model can represent these sources by allowing selected parameters to vary across plots, while a residual correlation model can represent additional dependence across measurement times. Neither choice should be made mechanically. A random effect on asymptote may be reasonable when plots differ in final biomass; variation in timing or rate may require a different parameter structure. Adding random effects to all parameters with a small number of plots may make the covariance model difficult to estimate.
+
+### Inspect block and unit membership
+
+The distributed agronomy file is simulated. Its columns identify cultivar, block, day and biomass, which are sufficient to reconstruct the teaching plot identifier from cultivar and block under its documented construction. This operation would be invalid if a real trial contained several distinct plots of the same cultivar within a block and had no plot identifier. In that case, the analyst would need the original field map or data record. In the current example, inspect the number of distinct plot identities and measurement times before constructing a model. The following diagnostic code describes the file and does not assume that every plot contributes independent residuals at each time.
+
+```{r r2-design-membership}
+unit4 <- interaction(a4$cultivar,a4$block,drop=TRUE)
+print(table(a4$block,a4$cultivar))
+print(table(unit4))
+print(tapply(a4$day,unit4,function(z) length(unique(z))))
+```
+
+The count of rows per combination should not be used as the replication count in a treatment comparison. The number of independent experimental units depends on the randomization, not only on the availability of measurements. The analysis should also check whether measurements are repeated on the same plot or obtained from independent destructive sampling units within a plot. In either case the plot-level treatment assignment remains important. If the experimental unit is the plot, a cluster bootstrap resamples plots or a justified higher-level unit, not arbitrary rows. Blocks may need to be retained or resampled according to the inference target and randomization structure. The current package's bootstrap contracts differ by estimator and design; consult them rather than assuming that any fitted object supports any resampling scheme.
+
+### Modeling fixed cultivar effects and random plot effects
+
+A shared nonlinear model can express a cultivar effect as a contrast on the asymptote, midpoint or time scale. If $A_j$ denotes the asymptote for cultivar $j$, a parameter submodel such as $A_j=A_0+\beta_j$ is simple but may produce negative asymptotes for some factor levels. A log-scale model $A_j=\exp(\gamma_0+\gamma_j)$ preserves positivity. Its coefficients describe multiplicative effects on the asymptote rather than additive biomass differences. For example, a log-scale coefficient of $\log(1.10)$ represents an asymptote ratio of 1.10 under that parameterization. The actual biomass contrast at day 50 can differ from 10 percent if the other curve parameters differ. If multiple parameters are modeled as functions of cultivar, the full predicted curve must be used to answer a question about response at a given day. A coefficient test on one parameter is not equivalent to a test of all curve differences.
+
+When a plot random effect is added to a parameter, conditional and marginal predictions become distinct. Suppose a log-asymptote has an independent Gaussian plot effect with variance $\tau^2$. Conditional on a given plot effect, its asymptote is $A\exp(b)$. The marginal expected asymptote is $A\exp(\tau^2/2)$, not $A$. This follows from the moment-generating function of a Gaussian variable. If the midpoint or scale is also random, the marginal response at a fixed day may require numerical integration and cannot generally be obtained by substituting the average parameter vector into the nonlinear function. In reports, state whether the curve is a prediction for a particular estimated plot, for a zero-random-effect reference plot or an integrated prediction over a new-plot distribution. These distinctions are central when comparing cultivars for new environments rather than describing observed experimental units.
+
+### Validation and interpretation of treatment differences
+
+Suppose a study measures all cultivars in four blocks and the goal is generalization to a new plot within the same trial. A validation strategy that removes one plot at a time can assess this target if the modeling method can predict that held-out unit without conditioning on its observed responses. A strategy that removes all plots from one block instead evaluates generalization to another block under the assumptions of that trial. The latter may be more relevant if blocks represent spatially distinct conditions, but it also leaves fewer blocks for fitting. If future years are the target, neither split is a substitute for independent years. Record the intended target before choosing the fold construction. When candidate models or hyperparameters are selected from validation errors, a further untouched evaluation or nested strategy is needed to estimate final predictive performance without reusing the same scores for selection and evaluation.
+
+A useful descriptive check compares residuals against day within each plot, rather than pooling all plots into a single scatter of residuals. A persistent positive deviation throughout a plot's trajectory suggests a possible plot-level component; deviations that change smoothly with time may indicate missing dynamics or residual correlation. Neither pattern identifies a unique statistical model. Plot-level differences may also reflect an unrecorded treatment or measurement issue. Inspect the original trial records and the scientific model before selecting a variance or correlation structure. A better likelihood score is not the only criterion; consider the parameter meaning, precision and predictive objective.
+
+### Solved synthesis exercise: choose an interpretable contrast
+
+A researcher claims that cultivar B is superior because its estimated asymptote is larger. In a system that uses biomass at day 45, this is insufficient. The relevant quantity is the predicted biomass difference at day 45 under the intended population and measurement conditions. If B grows more slowly early in development, it may have lower biomass at that time despite a higher asymptote. If the objective is seasonal biomass exposure, compare integrated trajectories over the same scientifically meaningful interval and in the same units. If the goal is harvest value, collect harvest yield and quality. To evaluate uncertainty, use an inferential method appropriate to the fitted model and experimental units, including the covariance between predicted treatment responses. If the current `nl_curve_contrast()` implementation does not support the required mixed-effects estimand, do not force the model into an independent-row NLS analysis merely to use the function.
+
+An agronomic report should distinguish the simulated teaching data from real experimental evidence, describe randomization and sampling units, state the parameter submodels and error structure, and identify the contrast family and multiplicity adjustment where relevant. Present observed trajectories or their summaries alongside fitted curves; show uncertainty for the intended mean or prediction rather than labeling all bands as equivalent. End with a conclusion linked to the predefined agronomic target. A significant parameter difference can be scientifically interesting without being important for the particular production system, while an inconclusive estimate may justify further measurements rather than a declaration of no effect.
+
+## Final review: plan a contrast family with explicit scientific meaning
+
+Before comparing several cultivars at many dates, decide whether the hypothesis concerns a few prespecified dates, a defined integrated response, or the entire trajectory. Testing each available date separately and reporting only the smallest value of a significance statistic creates a selection problem. A set of prespecified point contrasts can be handled as a finite family, with a multiplicity adjustment appropriate to the inferential procedure. A simultaneous interval over a finite grid is not automatically a continuous confidence band. A continuous band requires a method that controls uncertainty over the specified domain, including points between the grid locations. A global test that some contrasts differ from zero does not identify which cultivar, time or feature differs.
+
+A comparison of absolute differences answers a different question from a comparison of ratios. A biomass difference of 1 Mg/ha has the same physical meaning at two dates, but its relative importance can depend on the reference biomass. A ratio requires a meaningful positive denominator, and uncertainty may be asymmetric on the original scale. When using a log-ratio analysis, report the inference scale and transform interval endpoints consistently. At very small reference values, a ratio can be unstable and an absolute difference may be more interpretable. The appropriate contrast should follow the agronomic question rather than the format that produces a larger numerical effect.
+
+Consider a hypothetical trial with three cultivars and a prespecified reference cultivar. The researcher is interested in biomass at two developmental dates and the area under each growth curve over a fixed interval. There are six contrasts if both alternatives are compared with the reference on all three quantities. The response differences have biomass units, whereas area differences have biomass-times-time units. A single numerical threshold of practical relevance cannot be applied indiscriminately across the two types of quantities. The researcher should justify separate margins that correspond to each scientific decision. The joint covariance of the contrast estimates matters because they share a common model and reference cultivar. The current `nl_curve_contrast()` adapter covers a restricted fixed-effect setting; hierarchical extensions must not be assumed merely because the input data contain group labels.
+
+A practical analysis plan would list each contrast with a label, date or interval, unit, null or reference value, uncertainty method and multiplicity family. It would also indicate whether the contrast is inside the observed support for all included treatments. If one cultivar has no observations near the final date, report the model-based extrapolation rather than treating all contrasts as equally supported. If the experiment was conducted in only one environment, specify that the comparisons are conditional on that environment unless a broader target and supporting model are justified. If the data are simulated, the conclusions are methodological illustrations only.
+
+### Solved final review
+
+A cultivar comparison yields a statistically significant biomass contrast at day 60 but an uncertain area contrast. These results are not contradictory. They concern different functions of the curves, and their uncertainties depend on different combinations of fitted parameters. The day-60 result does not establish a seasonal advantage, while the inconclusive area result does not prove that the curves are identical. Report both with their units and uncertainty and interpret them in relation to the intended use. A claim of practical equivalence requires a specified margin and an appropriate equivalence procedure, rather than failure to reject an equality hypothesis.
+
+**Completion criterion.** A student should identify the experimental and prediction units, specify contrasts on comparable support, distinguish conditional from marginal predictions and explain why the design, covariance and scientific margin matter for treatment comparisons.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F14 | Experimental dependence {#fig-f14}
+
+```{r infographic-f14-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F14. Experimental dependence affects inference, resampling and the definition of a valid prediction split.", fig.alt="Three-panel conceptual diagram: three blocks, each containing repeated measurements from identified plots. row split crosses plot boundaries (warning). held-out complete plots or groups for new-group prediction.", error=FALSE}
+knitr::include_graphics("figures/F14_experimental_dependence.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

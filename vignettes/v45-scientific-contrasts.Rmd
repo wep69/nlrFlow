@@ -1,0 +1,255 @@
+---
+resource_files:
+  - figures/F38_treatment_contrasts.png
+title: "Treatment Curves and Scientific Contrasts"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Treatment Curves and Scientific Contrasts}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
+```
+
+# Learning objectives and scientific question
+
+A treatment effect need not be a single coefficient. In a nonlinear response, two cultivars can differ in early growth yet converge at harvest, or have the same fitted asymptote and different timing. This tutorial develops finite families of scientifically defined curve contrasts and their uncertainty. The laboratory cases are synthetic teaching examples, not field evidence. Native package execution remains pending.
+
+The current `nl_curve_contrast()` contract uses one converged fixed-effect nonlinear least squares fit with verified sample and covariance. It does not accept separate model fits, arbitrary mixed-effects or posterior objects. A common model can encode treatment differences in one or more parameters and carries the cross-covariance required for valid joint inference. The choice of shared parameters should be made on scientific grounds, not only by an information criterion. `nl_curve_test()` addresses fitted-model comparisons and `nl_contrast()` more general supported contrasts; neither establishes a causal interpretation or a correct design automatically.
+
+# 1. Define the family before fitting
+
+Let $m(x,z;\beta)$ denote the mean at predictor $x$ and treatment $z$. For a target $z=1$ and reference $z=0$, a pointwise additive effect is $d(x)=m(x,1;\beta)-m(x,0;\beta)$. A ratio $r(x)=m(x,1;\beta)/m(x,0;\beta)$ is appropriate only if both means are strictly positive and the relative scale is scientifically meaningful. A ratio of net exchange rates that cross zero can be nonsensical. Additive effects retain response units; ratios are dimensionless. Always specify the direction of the comparison.
+
+Choose a finite grid $x_1<\cdots<x_K$ common to all treatment strata. The package requires at least two coordinates, observed stratum support and fixed values for the remaining covariates. Marginal overlap does not imply that a combination of soil class, climate and genotype is observed; inspect the strata directly. Even the same min/max in two strata can conceal large internal gaps. Avoid extrapolating to an unobserved management system. An observational comparison is conditional on the fitted model and observed covariates, not necessarily the effect of an intervention.
+
+A signed area contrast is the difference of trapezoidal integrals over that exact grid. It has units of response times predictor. The package's `rate` is a secant for each consecutive interval. Its difference has units of response per predictor; it is not an instantaneous growth rate. A dense grid gives many correlated tests, not many independent measurements. Choose a modest number of biologically meaningful dates and dose levels before observing results. A planned family could include early, middle and final harvest response plus one cumulative exposure measure. Do not select dates at the largest observed separation and then interpret ordinary pointwise intervals as confirmatory evidence.
+
+# 2. Shared covariance and delta inference
+
+For a smooth function $g(\beta)$, the first-order variance is $\nabla g^T\Sigma\nabla g$. For a difference of means, the gradient is the difference of the two prediction gradients. Equivalently, $\operatorname{Var}(\hat d)=V_1+V_0-2C_{10}$. Two separate marginal intervals do not supply $C_{10}$. A positive cross-covariance can reduce the variance of the difference; a negative one increases it. With marginal standard errors 0.3 and 0.4 and covariance 0.08, the difference variance equals $0.09+0.16-0.16=0.09$ and the standard error is 0.3. Assuming independence would produce 0.5 instead. Conversely, overlap of two marginal intervals is not a test of their difference.
+
+For a ratio, analyze $\ell=\log m_1-\log m_0$. Its gradient is $\nabla m_1/m_1-\nabla m_0/m_0$. The confidence interval is constructed on the log scale then exponentiated. This yields asymmetric bounds on the ratio scale. Inverting the contrast changes the log sign and reciprocates the bounds in reverse order. A relative effect expressed as $100(r-1)$ percent is not a symmetric difference in percentage points.
+
+```{r covariance-reference}
+V <- matrix(c(.09,.08,.08,.16),2,2)
+a <- c(1,-1)
+stopifnot(abs(drop(t(a)%*%V%*%a)-.09)<1e-12)
+log_r <- log(1.25); se <- .08
+ci <- exp(log_r+c(-1,1)*qnorm(.975)*se)
+ci
+stopifnot(all(abs(exp(-log_r+c(-1,1)*qnorm(.975)*se)-1/rev(ci))<1e-12))
+```
+
+# 3. Case A: nutrient response
+
+Suppose the treatment affects the saturation level while preserving the half-saturation parameter. Use $m(x,tr)=(a+c_1tr)x/(b+x)$. The difference is $c_1x/(b+x)$ and increases toward $c_1$ for positive parameters. The ratio at every positive dose equals $(a+c_1)/a$; this property is imposed by the model, not learned independently at each dose. If field knowledge suggests different half-saturation doses, consider a model with treatment-specific $b$ and evaluate identifiability. A constrained model can yield narrower intervals at the cost of misspecification.
+
+```{r nutrient-contrast, eval=FALSE}
+d <- expand.grid(x=1:12,tr=0:1,rep=1:5)
+set.seed(12045)
+d$y <- (8+2*d$tr)*d$x/(2+d$x)+rnorm(nrow(d),sd=.12)
+f <- nl_fit(y~(a+c1*tr)*x/(b+x),d,start=list(a=7,c1=1,b=1.5),engine="nls")
+r <- data.frame(x=c(2L,5L,8L),tr=0L)
+cx <- nl_curve_contrast(f,"x",list(fertilized=transform(r,tr=1L)),r,
+                        quantities=c("response","AUC"))
+cx$contrasts
+cx$contrast_covariance
+nl_table(cx)
+```
+
+The three fitting chunks are disabled in default rendering because native acceptance is pending. Run them sequentially in a fresh R session: the later two reuse the synthetic design and reference grid created in the first. The opt-in `tools/render_vignettes_12h.R --contrast` route is provided for this purpose.
+
+The synthetic design assumes every dose-treatment replicate is an independent experimental unit. If observations are repeated measurements of a pot, fit a valid dependence model or use a supported covariance adapter only when its assumptions and the cluster identities are justified. The `design_confirmed` argument records a declaration; it cannot convert pseudoreplication into replication. This is not a complete analysis of a randomized block or split-plot design.
+
+At the anchor parameter vector, the reference responses at doses 2, 5 and 8 are 4, 40/7 and 6.4. The corresponding differences are 1, 10/7 and 1.6. The grid area difference is $(5-2)(1+10/7)/2+(8-5)(10/7+1.6)/2$, approximately 8.1857 in response times dose units. This is not the continuous analytical integral over the dose interval; its interpretation depends on the specified quadrature grid. For an applied study, select the quadrature rule as part of the estimand and do not silently refine it after inspecting uncertainty.
+
+```{r dose-area-reference}
+x <- c(2,5,8); base <- 8*x/(2+x); alt <- 10*x/(2+x)
+trap <- function(y) sum(diff(x)*(head(y,-1)+tail(y,-1))/2)
+stopifnot(max(abs(alt/base-1.25))<1e-12)
+stopifnot(abs(trap(alt)-trap(base)-trap(alt-base))<1e-12)
+trap(alt-base)
+```
+
+# 4. Case B: cultivar timing
+
+The monomolecular-style illustrative mean $m(x,tr)=(a+c_1tr)(1-e^{-bx})$ has an early slope $(a+c_1tr)b$. A contrast of interval-average slopes quantifies differential response on a specified interval. It need not have the same interpretation as the final mean difference. For the hypothetical parameters $a=10$, $c_1=3$, $b=.2$, the early growth-rate difference is larger than the late one, although cumulative mean separation grows. Decide whether the biological aim is rapid establishment or final mass.
+
+```{r cultivar-rates, eval=FALSE}
+d$y <- (10+3*d$tr)*(1-exp(-.2*d$x))+.03*cos(seq_len(nrow(d)))
+f <- nl_fit(y~(a+c1*tr)*(1-exp(-b*x)),d,start=list(a=9,c1=2,b=.15),engine="nls")
+cr <- nl_curve_contrast(f,"x",list(cultivar=transform(r,tr=1L)),r,"rate")
+nl_table(cr)
+```
+
+# 5. Case C: positive storage response
+
+Consider residual nutrient mass during storage, $m(t,tr)=(a+c_1tr)e^{-bt}$. Ratios may be easier to communicate than additive mass differences when the scientific concern is relative preservation. For this particular model with common $b$, the ratio is constant across time. The ratio of the two signed trapezoidal areas is also constant because the entire positive curve is scaled. In a model with different decay constants this property no longer holds. A rate ratio is not supported by the curve-contrast interface.
+
+```{r storage-ratio, eval=FALSE}
+d$y <- (15+4*d$tr)*exp(-.1*d$x)+.04*sin(seq_len(nrow(d)))
+f <- nl_fit(y~(a+c1*tr)*exp(-b*x),d,start=list(a=14,c1=3,b=.08),engine="nls")
+ratio <- nl_curve_contrast(f,"x",list(storage=transform(r,tr=1L)),r,
+                           c("response","AUC"),scale="ratio")
+ratio$contrasts
+ratio$wald
+```
+
+# 6. Multiplicity, rank and decision boundaries
+
+The default Holm adjustment controls a finite family of p-values under the relevant model assumptions. Separate Bonferroni intervals are simultaneous over that family, not over the continuous curve. They are not the inversion of the Holm procedure. A joint Wald F test requires a full-rank contrast covariance; a family with more contrasts than identifiable coefficient directions can be redundant. This is especially common for a scaled curve where several ratio rows represent the same function. The implementation rejects redundant joint families rather than reporting a misleading omnibus statistic. Reduce the family only for a scientifically justified reason, and keep the original family in an exploratory analysis log.
+
+A practical relevance analysis is separate from a null difference test. Pass the typed result to `nl_practical_effect()` to preserve the analysis scale and row identity. For an additive family containing response, area and secant quantities, margins must be separately supplied in the correct dimensions and row order. For a ratio family, boundaries are logs of the prespecified positive ratios. See V46 for the distinction between equivalence and failure to reject a difference.
+
+**Problem 1.** Two means are 8 and 10. Solution: target minus reference is 2 and target/reference is 1.25. Reversing the comparison gives -2 and 0.8. Percentage changes are +25% and -20%, respectively.
+
+**Problem 2.** A researcher requests 100 response differences over a dense grid. Does a significant joint test identify 100 distinct mechanisms? Solution: no. All are functions of a common parameter vector, often with strong correlations and rank limitations. A finite simultaneous interval is not a continuous confidence band.
+
+**Problem 3.** A difference is significant at day 15 but day 15 was chosen because it maximized observed separation. Solution: treat this as exploratory unless selection is incorporated into the uncertainty method or confirmed in an independent experiment.
+
+Report the target and reference covariates, predictor grid, units, covariance assumptions, family and exact adjustment. Export both reporting-scale estimates and, separately, analysis-scale information. Do not treat `wald` standard errors for log ratios as ratio standard errors. Planned figure F38 will illustrate a common grid, response differences and ratio intervals without implying causality or continuous bands.
+
+# 7. From an experimental question to a contrast matrix
+
+A treatment curve is a function evaluated at a declared set of covariates. The design determines which units were randomized, which observations are correlated, and which comparisons are identifiable. The estimand determines which functional of the curve is to be estimated. These are two separate choices. In a field experiment where irrigation was assigned to a main plot and cultivar to a subplot, repeated plant measurements within a subplot do not supply independent whole-plot replications. Fitting one common ordinary NLS model may describe the mean pattern, but an ordinary residual covariance can be inappropriate for treatment inference. The current common-fit contrast adapter must not be used as if it implemented every split-plot covariance. Fit the scientifically required model first, and use a compatible contrast procedure or a carefully documented external analysis if the adapter does not support it.
+
+Suppose a completely randomized greenhouse study assigns nutrient treatment to independent pots and records one final biomass per pot. A common model with shared scale and treatment-specific response capacities is plausible if prior knowledge suggests that nutrient availability changes maximal yield but not the dose producing half the asymptote. A different biological hypothesis gives treatment-specific scales, representing a shift in the dose required for a given fraction of the response. The capacity-only model imposes proportional curves. The scale-specific model permits ratios that vary across doses. Those restrictions are scientific statements, not merely optimizer settings.
+
+For a simple mean $m_j(x)=(a+c_j)x/(b+x)$ and reference $c_0=0$, the prediction gradient for parameter order $(a,c_1,b)$ with one treatment indicator $z$ is
+
+$$\nabla m(x,z)=\left(\frac{x}{b+x},\frac{zx}{b+x},-\frac{(a+c_1z)x}{(b+x)^2}\right).$$
+
+The gradient of the difference is $(0,x/(b+x),-c_1x/(b+x)^2)$. The derivative with respect to the shared baseline capacity cancels exactly. This does not mean the baseline coefficient has been estimated without uncertainty; it means that the specific contrast under this common equation does not depend on it. The uncertainty of $b$ still contributes, including its covariance with $c_1$. For the log ratio $\ell=\log(a+c_1)-\log a$, the gradient is $(1/(a+c_1)-1/a,1/(a+c_1),0)$. Here the dose scale cancels and all positive-dose log ratio rows represent exactly the same estimand. This is why a family of such ratios is redundant for a full-rank joint test.
+
+```{r gradient-contrast-r2}
+beta <- c(a=8,c1=2,b=2)
+meanfun <- function(b,x,z) (b[1]+z*b[2])*x/(b[3]+x)
+grad <- function(b,x) c(0,x/(b[3]+x),-b[2]*x/(b[3]+x)^2)
+fd <- function(fun,b,h=1e-5) sapply(seq_along(b),function(i){
+ d <- rep(0,length(b)); d[i] <- h
+ (fun(b+d)-fun(b-d))/(2*h)
+})
+for(x in c(2,5,8)) stopifnot(max(abs(fd(function(b)meanfun(b,x,1)-meanfun(b,x,0),beta)-grad(beta,x)))<1e-8)
+glog <- c(1/10-1/8,1/10,0)
+stopifnot(max(abs(fd(function(b)log(meanfun(b,5,1)/meanfun(b,5,0)),beta)-glog))<1e-8)
+```
+
+The Jacobian of a family of nonlinear functionals has one row per reported effect and one column per estimated coefficient. To first order its covariance is $G\Sigma G^T$. Correlation across effects is expected even with independent experimental units because every effect reuses the same coefficient estimates. This correlation must not be estimated from the dense set of predicted grid values as if each prediction were an independent observation. In the next exercise, the hypothetical parameter covariance is positive definite. Its values were chosen to demonstrate the arithmetic, not obtained from an actual pot study.
+
+```{r family-covariance-r2}
+V <- matrix(c(.25,-.08,.04,-.08,.16,.02,.04,.02,.09),3,3)
+G <- do.call(rbind,lapply(c(2,5,8),function(x)grad(beta,x)))
+C <- G%*%V%*%t(G)
+stopifnot(min(eigen(V,symmetric=TRUE)$values)>0,qr(G)$rank==2)
+stopifnot(max(abs(C-t(C)))<1e-12)
+print(C)
+```
+
+The family of three additive response effects has at most two independent gradient directions because the shared baseline capacity cancels. A generalized-inverse omnibus procedure can be defined with appropriate rank-aware assumptions, but it is not legitimate to pretend the matrix is full rank or to add arbitrary jitter to obtain a more favorable test. The current package's strict joint-test contract rejects redundant families. Retain the individual effects and multiplicity-adjusted results if scientifically appropriate, and reduce an omnibus family only when its independent components have a meaningful interpretation. For a fixed set of smooth effects, the general simultaneous-inference framework discussed by Hothorn, Bretz and Westfall (2008, https://doi.org/10.1002/bimj.200810425) motivates using their joint covariance rather than assuming independence. The present adapter's Bonferroni interval and Holm p-value procedure are not a claim to implement every method from that work.
+
+# 8. AUC and secant contrasts as linear maps of predictions
+
+On a fixed grid, trapezoidal quadrature is a linear functional of the prediction vector. Let the grid be $(2,5,8)$; its interval lengths are 3 and 3. The quadrature weights are $(1.5,3,1.5)$. An AUC contrast is therefore $w^T d$ where $d$ contains the pointwise differences. Its covariance follows from $w^T C w$. This is different from adding the three standard errors or treating the AUC as the sum of independent observations. For an irregular grid, the interior weight is half the sum of its adjacent interval lengths and the endpoint weights are half their adjacent lengths.
+
+A secant contrast on interval $[x_i,x_{i+1}]$ is $(d_{i+1}-d_i)/(x_{i+1}-x_i)$. The corresponding row of the linear map has a negative reciprocal interval length at the first point and a positive reciprocal at the second. The same joint covariance is used for its variance. For smooth model means, these are exact transformations of the prediction differences on the grid. They are not approximations to an instantaneous slope unless an additional limit argument is justified. The distinction matters when harvest dates are far apart or a transition occurs within an interval.
+
+```{r area-secant-covariance-r2}
+x <- c(2,5,8)
+d <- sapply(x,function(x)meanfun(beta,x,1)-meanfun(beta,x,0))
+W <- rbind(c(1.5,3,1.5),c(-1/3,1/3,0),c(0,-1/3,1/3))
+val <- drop(W%*%d)
+CW <- W%*%C%*%t(W)
+stopifnot(abs(val[1]-8.185714285714286)<1e-12)
+stopifnot(max(abs(val[-1]-diff(d)/diff(x)))<1e-12)
+stopifnot(max(abs(CW-(W%*%G)%*%V%*%t(W%*%G)))<1e-12)
+data.frame(feature=c("AUC","secant 2 to 5","secant 5 to 8"),estimate=val,se=sqrt(diag(CW)))
+```
+
+This construction also clarifies why AUC and pointwise contrasts belong to a common inference family if they support the same confirmatory claim. The AUC is a deterministic weighted sum of the pointwise differences under the chosen quadrature, so it introduces no independent coefficient direction. If the AUC is calculated on a different fine grid, the prediction map changes; the mathematical target and numerical approximation must be disclosed. In a manuscript, specify whether the AUC is the integral of an analytic model or the integral of a piecewise-linear representation at fixed measurement dates. Refining the grid may improve a continuous-integral approximation, but changes a discrete-grid estimand if the original definition explicitly used the harvest dates.
+
+## 8.1. Covariate standardization rather than arbitrary averaging
+
+A model may contain soil texture and treatment interactions. A prediction at the mean clay content need not equal the average prediction over soils with different clay contents because the mean is nonlinear. If the scientific aim is to compare management strategies across a target population, choose a common standardization distribution and compute the two predicted means over the same covariate records before subtracting them. The current contrast routine works with declared reference and target grids; it does not automatically choose a population distribution or conduct causal standardization. An independent weighted contrast calculation can be defined with appropriate gradients and support checks.
+
+For example, in a two-stratum hypothetical population, target minus reference differences are 0.2 Mg/ha on sandy soils and 0.8 Mg/ha on clay soils. If the target population is 75 percent sandy, the standardized difference is $0.75(.2)+0.25(.8)=.35$ Mg/ha. If the target population is only 25 percent sandy, it is .65 Mg/ha. Both are correct for their stated populations; neither is a universal treatment effect. If each treatment was observed in only one soil stratum, the within-stratum treatment contrasts are unsupported and standardization does not repair the lack of overlap.
+
+A prospective field study can address this by randomizing both treatments within soil strata and by measuring the same agronomic outcome in each. When strata differ in variance or have unequal plot sizes, appropriate design-based or model-based covariance is required. A prediction grid with fixed covariate values cannot establish the randomization or replace missing treatment support. Any population-level generalization needs its own assumptions about representativeness and transportability.
+
+# 9. Choosing the multiplicity family before looking at the data
+
+The family should follow the intended scientific claims. Suppose three prespecified dates and two candidate treatments are each compared with the same reference, giving six response contrasts. The researcher also intends to make two AUC claims and two rate claims. If all ten claims support a single confirmatory conclusion, a reasonable plan considers error control over the entire family. If the AUC is the sole primary endpoint and the date-specific effects are exploratory, separate labels and procedures can be appropriate if that hierarchy was declared in advance. Changing the family after observing the most promising date can invalidate its nominal error guarantee.
+
+For Holm adjustment, order raw p-values $p_{(1)}\le\cdots\le p_{(m)}$ and compute adjusted values by the cumulative maximum of $(m-i+1)p_{(i)}$, capped at one. The order is then reversed to the original effect labels. With raw p-values .012, .031 and .2, Holm gives .036, .062 and .2. At a .05 family level, only the first is rejected. Bonferroni simultaneous intervals instead use a two-sided tail area of $\alpha/(2m)$ per interval. The intervals can be conservative relative to other methods; their containment of zero is not a general inversion of the Holm tests.
+
+```{r multiplicity-lab-r2}
+p <- c(early=.012,middle=.031,late=.2)
+stopifnot(max(abs(p.adjust(p,method="holm")-c(.036,.062,.2)))<1e-12)
+nu <- 30
+crit <- qt(1-.05/(2*length(p)),nu)
+stopifnot(crit>qt(.975,nu))
+```
+
+A confidence statement simultaneous over three observed target dates is not a confidence band for every time between them. If a grower needs assurance of a positive effect throughout an entire season, a finite date family is insufficient unless the argument also controls interpolation or imposes scientifically justified shape restrictions. A continuous-band procedure is a different inferential target. Similarly, a favorable AUC does not imply that every instantaneous treatment effect is favorable. For example, an early reduction and late increase can produce a positive integrated effect despite crossing curves. Report the curve and the primary summary together when their combination clarifies the biological pattern.
+
+# 10. Applied workshop: early establishment versus final yield
+
+A hypothetical cultivar screening program evaluates establishment at days 5 and 10, and harvest mass at day 30. Consider a reference logistic curve with $A=24$ g, midpoint 14 days and scale 3 days. A candidate has $A=30$ g, midpoint 17 days and scale 3 days. These are anchor values, not fitted results. The candidate may have less biomass early but more at harvest. Compute differences at the three prespecified dates. A positive final effect alone is not sufficient evidence of improved early establishment; if establishment is important, define a separate early endpoint and its practical margin. A scientifically justified joint rule might require no unacceptable early loss and a positive harvest gain. This would combine distinct hypotheses and may require a prespecified adjustment or joint decision method.
+
+```{r cultivar-workshop-r2}
+x <- c(5,10,30)
+y0 <- 24*plogis((x-14)/3); y1 <- 30*plogis((x-17)/3)
+d <- y1-y0
+stopifnot(all(d[1:2]<0),d[3]>0)
+data.frame(day=x,reference=y0,target=y1,difference=d,ratio=y1/y0)
+```
+
+A complete experiment needs independent plots, not simply multiple predicted dates. For destructive sampling, specify independent plants or plot-level means at each date. For repeated nondestructive measurements, specify within-plant covariance and the population to which the curves refer. If a common fixed-effect NLS covariance does not match the design, use a suitable inference route rather than force the current adapter. For an observational dataset, document the adjustment variables and avoid calling a conditional model contrast a randomized treatment effect.
+
+**Problem 4.** Predicted means have standard errors .4 and .5, with covariance .12. Solution: the difference variance is $.16+.25-2(.12)=.17$, giving SE approximately .412. Adding the two standard errors or treating them as independent gives a different quantity.
+
+**Problem 5.** A log ratio is $\log(1.2)$ and its SE is .1. Solution: on a normal reference, the approximate ratio interval is $\exp[\log(1.2)\pm1.96(.1)]$. The lower and upper distances from 1.2 are unequal. Reverse the ratio by taking reciprocal limits in reverse order.
+
+**Problem 6.** A response difference rises from 1 at day 4 to 2.5 at day 10. Solution: the secant difference is $(2.5-1)/6=.25$ response units per day. This is the difference in interval-average rates, not necessarily the instantaneous difference at day 7.
+
+**Problem 7.** Five comparisons use identical model-implied log ratios. Solution: five rows may communicate the model-implied result at five doses, but they contain one distinct coefficient direction. Do not claim five independent biological findings or force a five-degree-of-freedom joint test.
+
+The report should retain the full contrast identities, the grid, analysis-scale estimates, presentation-scale values, covariance, interval type and multiplicity family. When exporting a mixed response and AUC family, preserve their different units and margins. Plot the reference and candidate curves with a separate contrast panel; mark the dates and intervals actually tested and avoid implying a continuous confidence band. The numerical examples in this extension are independent references. Native execution of the common-fit adapter and disabled fitting chunks remains pending.
+
+## 10.1. A shared reference is not a set of independent comparisons
+
+A fertilizer experiment may compare three candidate formulations with one control. Even when group-level means are estimated from independent plots, the differences share the estimated control mean. Suppose their independent mean variances are .09, .16 and .25 for the three formulations and .04 for the control. The covariance between any two formulation-minus-control differences is .04. Their variances are .13, .20 and .29. This arithmetic is an independent reference for the principle of shared covariance; an actual nonlinear common-fit model has a covariance that depends on its parameter restrictions and experimental design. The same control cannot be duplicated as if it were a newly randomized control group for each contrast. If a candidate versus candidate effect is needed, subtract the two differences so the control cancels; its variance is .09+.16=.25 for the first two formulations, not .13+.20=.33.
+
+```{r shared-control-r2}
+C <- diag(c(.09,.16,.25))+matrix(.04,3,3)
+g <- c(1,-1,0)
+stopifnot(max(abs(diag(C)-c(.13,.20,.29)))<1e-12,
+          abs(drop(g%*%C%*%g)-.25)<1e-12)
+```
+
+A common-fit covariance can also induce dependence through shared slope or timing parameters, not merely a shared control intercept. This is why an analysis comparing nonlinear curves must retain the full parameter covariance. For an external bootstrap, resample the original experimental units according to the design and refit the whole common model. Compute all contrasts within the same replicate. Bootstrapping each contrast independently destroys the joint dependence and is unsuitable for inference about a joint family. If a fitted model fails in a replicate, record the failure and the resulting missing family rather than constructing a joint distribution from unrelated subsets of successful effects.
+
+## 10.2. Sensitivity to a scientifically different reference model
+
+A model comparison can reveal whether the contrast is sensitive to the assumption of a common scale. Suppose the first model has both curves with the same half-saturation parameter and the second allows the parameter to differ by treatment. Under the first, every positive-dose ratio is constant; under the second, it may change substantially over the feasible dose range. A useful sensitivity analysis evaluates both models on the same prespecified doses and records model uncertainty rather than selecting whichever model makes a favored treatment significant. If the more flexible model is poorly identified, the resulting wide intervals are part of the evidence. The fact that the simpler model yields a precise ratio does not independently validate the proportionality assumption.
+
+In a follow-up trial, include dose levels that distinguish capacity differences from horizontal shifts. Very low concentrations primarily reveal the ratio of capacity to scale, while high concentrations can help constrain capacity. Independent replicates at informative intermediate doses can distinguish curvature. If high-dose measurements are not feasible, limit the contrast to the actual management range and acknowledge that the models might not be distinguishable elsewhere. This connects scientific contrasts to experimental design instead of treating the fitted model as a fixed final truth. The choice of model and target dates should be documented before any confirmatory claim is made.
+
+For this sensitivity exercise, preserve both fitted equations and all attempted fits, including failures. Distinguish uncertainty conditional on a chosen model from uncertainty due to selecting among models. A table of alternative model results can be useful without implying that their confidence intervals account for selection. The final choice of estimand and experimental unit should remain consistent across the comparison.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F38 | Treatment contrasts {#fig-f38}
+
+```{r infographic-f38-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F38. Scientific contrasts compare prespecified curve quantities using the covariance and scale appropriate to the joint model.", fig.alt="Three-panel conceptual diagram: two fitted response curves from common fit. difference B−A and ratio B/A on separately labelled scales. covariance terms from shared fit propagate to contrast uncertainty.", error=FALSE}
+knitr::include_graphics("figures/F38_treatment_contrasts.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

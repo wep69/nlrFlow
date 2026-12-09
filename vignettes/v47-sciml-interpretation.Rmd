@@ -1,0 +1,249 @@
+---
+resource_files:
+  - figures/F40_interpretable_hybrid_reports.png
+title: "Mechanistic Interpretation and Scientific Reporting"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Mechanistic Interpretation and Scientific Reporting}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
+```
+
+# Objectives
+
+A fitted hybrid differential equation can accurately predict a trajectory while leaving the learned correction scientifically ambiguous. The role of interpretation is to describe what the fitted system actually did, identify competing explanations and preserve the information needed for subsequent experiments. This vignette connects `nl_sciml_interpret()`, `nl_table()` and `nl_report()` to the mechanistic workflows of V31 through V40. Universal differential equations provide a way to combine mechanistic and learnable components (Rackauckas et al., 2020, [arXiv:2001.04385](https://arxiv.org/abs/2001.04385)). The package does not infer causality from neural contributions. All constructed objects below are explicitly synthetic interface fixtures, not trained SciML fits. Native execution remains pending.
+
+# 1. Contributions along a hybrid path
+
+Suppose $dy/dt=f_{known}(y,t;\theta)+f_{neural}(y,t;\phi)$. Along the hybrid trajectory, define the signed integrals $K=\int f_{known}\,dt$, $N=\int f_{neural}\,dt$ and $T=K+N$. The corresponding sampled absolute integrals are $K_a=\int|f_{known}|\,dt$, $N_a=\int|f_{neural}|\,dt$ and $T_a=\int|f_{known}+f_{neural}|\,dt$. The package uses trapezoidal integration of sampled values, not continuous exact integration. The neural fraction is $N_a/(K_a+N_a)$, while cancellation is $1-T_a/(K_a+N_a)$. These describe activity and cancellation along one trajectory. They are not fractions of causal importance, explained variance or savings. When $K_a+N_a=0$, the ratios are undefined; a single sampled time also leaves the integral undefined. Missing values must not be replaced with zero.
+
+If known and neural terms are +2 and -1 g/day over four days, their signed integrals are 8 and -4 g, net change 4 g. Absolute contributions are 8 and 4 g, total absolute derivative 4 g. Neural fraction is 1/3; cancellation is 2/3. Cancellation is not the neural fraction. Opposite signs reduce total derivative magnitude; same signs produce zero cancellation even if the neural fraction is large. Both ratios are dimensionless but must be computed separately for each physical state. Combining water and carbon magnitudes without a scientifically justified normalization is meaningless.
+
+```{r ude-fixture}
+p <- data.frame(time=c(0,1,4),y_observed=c(1,2,5),y_predicted=c(1,2,5))
+d <- data.frame(time=p$time,state="y",observed=p$y_observed,
+                fitted=p$y_predicted,known=2,neural=-1,total=1)
+fixture <- structure(list(states="y",predictions=p,decomposition=d),class="nlr_ude")
+z <- nl_sciml_interpret(fixture)
+z$contributions
+stopifnot(abs(z$contributions$neural_fraction-1/3)<1e-10,
+          abs(z$contributions$cancellation_fraction-2/3)<1e-10)
+```
+
+The derivative terms must align exactly by state and time with the saved predictions. Observations and fitted values must agree within the supplied absolute and relative tolerances; the total must agree with known plus neural. The tolerances are alignment tolerances, not model accuracy requirements. Loosening them to force a mismatch to pass is not scientific validation. Even perfect derivative closure at sampled times cannot prove conservation between them. Check integrated balances and boundary fluxes independently, including initial and terminal states, units and solver tolerances.
+
+# 2. Baseline and temporal partitions
+
+A mechanistic baseline evaluated on the same data can be informative, but removing a learned correction and simulating the system changes the entire state path. Therefore $N$ is not generally the difference between terminal outcomes from hybrid and baseline models. A simple reference illustrates this: $dy/dt=-ky+c$ with $y(0)=0$, and baseline $dy/dt=-ky$ with the same initial state. With $k=1$, $c=1$, at time 2 the hybrid state is $1-e^{-2}\approx0.865$ while baseline remains zero. The integral of the constant correction is 2, not 0.865. The known term has changed because it is evaluated along a different path. A counterfactual interpretation requires a well-defined intervention, common initial conditions and assumptions about invariance of other components.
+
+```{r counterfactual-reference}
+T <- 2; known_integral <- -(T-1+exp(-T)); neural_integral <- T
+stopifnot(abs(known_integral+neural_integral-(1-exp(-T)))<1e-12)
+```
+
+For predictions, RMSE, MAE and mean signed error are sampled-row summaries, not time-weighted integrals or calibrated uncertainty. Irregular observation times can overweight densely sampled periods. Baseline gain is baseline RMSE minus hybrid RMSE, positive for smaller hybrid error, but computed only when a baseline is supplied for that group. It is not a percentage change. If no held-out rows were stored, the group is labeled in sample. In temporal Neural ODE and UDE objects, `training_n` identifies the leading training rows; remaining rows are holdout. The package integrates each partition separately, omitting the interval connecting the last training point to the first holdout point. Adding the two integrals need not reproduce an integral across the full trajectory.
+
+```{r partition-fixture}
+p2 <- data.frame(time=0:4,y_observed=c(1,2,3,4,5),
+                 y_predicted=c(1,2,3,4.5,5.5),y_mechanistic=c(1,1,2,3,4))
+d2 <- data.frame(time=p2$time,state="y",observed=p2$y_observed,
+                 fitted=p2$y_predicted,known=2,neural=-1,total=1)
+f2 <- structure(list(states="y",predictions=p2,decomposition=d2,
+                     spec=list(config=list(training_n=3))),class="nlr_ude")
+pz <- nl_sciml_interpret(f2)
+pz$metrics
+pz$contributions
+```
+
+This fixture has training RMSE zero and holdout RMSE .5. The derivative contribution durations are two and one time units, not four in total. That omission is deliberate and should be shown in a report. A real temporal validation must ensure that normalization, feature selection and model training did not use holdout observations, and that external forcing is genuinely available at prediction time. A saved partition alone is not proof of a leakage-free analysis.
+
+# 3. PINNs and multiple depths
+
+A PINN may have low prediction error yet poor physical residuals or boundary closure. Conversely, a low PDE residual on training collocation points does not ensure accuracy elsewhere. Distinguish physical residual units, boundary flux, conservation and predictive errors. With soil-water content at multiple depths, the interpretation separates each depth, using the supplied point observations. In the supported Richards path, depth groups are in-sample; do not relabel them holdout. The method retains native diagnostics without aggregating unlike units into a score. Review V33 and V37 for independent conservation checks and numerical validation.
+
+```{r pinn-fixture}
+q <- data.frame(time=rep(0:2,2),depth=rep(c(10,30),each=3),
+                observed=.25,predicted=c(.24,.25,.26,.21,.22,.23))
+pinn <- structure(list(response="theta",predictions=q),class="nlr_pinn")
+zz <- nl_sciml_interpret(pinn)
+zz$metrics
+```
+
+The mean errors are zero and -.03 at depths 10 and 30 respectively; pooling would mask the depth-specific bias. Layer water storage requires multiplying volumetric fractions by representative layer thickness, not summing depth-specific RMSE. An integrated physical balance additionally requires boundary fluxes. A PINN inverse specification marked `dry_run` is not an executed result and the interpretation rejects it. A successful optimizer flag is likewise not enough to demonstrate recovery of hydraulic parameters.
+
+# 4. Seed stability is not statistical uncertainty
+
+`seed_fits` accepts additional supported results of the same class with identical saved input data and configuration except distinct seeds. Prediction identities and observed values must match exactly. The returned RMS differences describe between-seed variation relative to one reference run. They do not quantify parameter posterior uncertainty, experimental-unit variability or prediction interval coverage. Seed comparison does not verify that the backend actually used the requested seed or that library versions, hardware and numerical determinism were identical. A proper reproducibility record includes those conditions and all attempted runs, including failures. Never discard failed seeds from a denominator without a transparent rule. Stable predictions can coexist with unstable neural corrections, indicating a decomposition problem rather than necessarily a prediction problem.
+
+```{r seed-fixture}
+s1 <- fixture
+s1$data <- data.frame(time=p$time,y=p$y_observed)
+s1$spec <- list(config=list(seed=1L))
+s2 <- s1; s2$spec$config$seed <- 2L
+s2$decomposition$known <- 2.1; s2$decomposition$neural <- -1.1
+# Totals and predictions remain unchanged; component allocations differ.
+stab <- nl_sciml_interpret(s1,seed_fits=list(s2))
+stab$seed_comparisons
+```
+
+# 5. Reproducible reporting and data exports
+
+All five typed interpretation classes are accepted by `nl_table()` and `nl_report()`. Default primary sections are canonical parameters, numerical audit, contrasts, practical summary and SciML metrics respectively. Named sections select existing data frames; unavailable fields error rather than becoming zeros. Table exports can be CSV or other supported formats with their optional dependencies. The report is Markdown; it preserves evidence, settings and limitations but does not generate a new fit or infer scientific recommendations. Context is a named character vector supplied by the researcher, not verified evidence. The session information is from report generation, not proof of the fitting environment.
+
+```{r reporting-fixture}
+report <- tempfile(fileext=".md")
+ctab <- tempfile(fileext=".csv")
+nl_table(z,section="contributions",render="csv",file=ctab)
+nl_report(z,file=report,title="Synthetic nutrient balance illustration",
+          context=c(domain="Agronomy",data_origin="Synthetic fixture"))
+stopifnot(file.exists(report),file.exists(ctab))
+```
+
+Retain the original typed object, source code, raw inputs (when sharing is permitted), actual fitting session information and method settings. Distinguish a missing baseline, failed diagnostic and zero-valued metric. If multiple states have heterogeneous scales, report individual metrics in their units; do not compute an unweighted global average without justification. Retain full precision in machine-readable tables while using rounded presentation values in the manuscript. Label numerical verification, validation on synthetic data and validation on real independent data separately. A report should never claim that a fitted correction is the missing biological process merely because it is nonzero.
+
+**Problem 1.** Both known and neural sampled derivatives vanish. Solution: total derivative is zero, but neural fraction and cancellation are undefined, not zero.
+
+**Problem 2.** Two seeds yield identical predictions but different signed neural contributions. Solution: prediction reproducibility does not certify decomposition identifiability. Investigate independent measurements, structural constraints and alternate mechanisms.
+
+**Problem 3.** Holdout RMSE improves while water balance error grows. Solution: report the trade-off; do not select a model solely by RMSE. Predefine separate acceptance criteria for predictive accuracy and physical conservation.
+
+Planned figure F40 will show signed and absolute contributions, cancellation and the provenance-to-report workflow. The figure must identify synthetic values and must not depict seed spread as a confidence interval. Consult V14 for publication output practices and V40 for the independent discovery and confirmation cycle.
+
+# 6. A nutrient-balance case: attribution depends on the entire path
+
+A common objective in fertility research is explaining a discrepancy between a mechanistic nitrogen balance and observed mineral nitrogen in soil. Suppose the state $N(t)$ denotes a stock in kg N/ha, with a known component $K(t,N)$ representing specified inputs and removals and a learned correction $U(t,N)$. The fitted hybrid equation is $dN/dt=K+U$. For interpretation, a sampled value of $U$ has units of kg N/ha/day. Its signed integral has units of kg N/ha. The integral does not identify a particular process unless measurements or strong physical constraints distinguish the alternatives. A positive correction could represent mineralization, under-recorded fertilizer input, underestimated initial stock, a biased measurement model or an incorrect removal function. The shape of a learned correction is a hypothesis generator, not an identification experiment.
+
+Imagine a synthetic trajectory with time coordinates $(0,1,3,6)$ days, known derivative values $(2,1,-1,-2)$ and neural derivatives $(-1,-1,2,1)$. The sampled total is $(1,0,1,-1)$. On the grid, the known signed trapezoid is $1.5+0-4.5=-3$ and the neural signed trapezoid is $-1+1+4.5=4.5$. Their sum is 1.5 kg N/ha, agreeing with the signed trapezoid of the total. The sampled absolute known magnitude is $1.5+2+4.5=8$, and the neural magnitude is $1+3+4.5=8.5$. The sampled total magnitude is $.5+1+3=4.5$. The neural fraction is $8.5/16.5\approx.515$, and cancellation fraction is $1-4.5/16.5\approx.727$. These quantities describe sampled-grid derivative magnitudes along a common path; neither states that 51.5 percent of the observed nitrogen stock came from a biological source nor that 72.7 percent of the fertilizer was lost.
+
+```{r varying-sign-contributions-r2}
+time <- c(0,1,3,6)
+known <- c(2,1,-1,-2); neural <- c(-1,-1,2,1); total <- known+neural
+trap <- function(t,v) sum(diff(t)*(head(v,-1)+tail(v,-1))/2)
+K <- trap(time,known); U <- trap(time,neural); T <- trap(time,total)
+M <- c(known=trap(time,abs(known)),neural=trap(time,abs(neural)),total=trap(time,abs(total)))
+stopifnot(abs(K+3)<1e-12,abs(U-4.5)<1e-12,abs(T-1.5)<1e-12)
+stopifnot(max(abs(M-c(8,8.5,4.5)))<1e-12)
+c(neural_fraction=unname(M[2]/sum(M[1:2])),cancellation=unname(1-M[3]/sum(M[1:2])))
+```
+
+An independent mathematical closure test compares the integral of the total derivative with the observed or predicted change in stock. Suppose the predicted stock increases from 20 to 22 kg N/ha over this period. The grid-integrated derivative is 1.5, leaving a discrepancy of .5 kg N/ha. It could be caused by coarse sampling, quadrature error, incorrect time units, a jump not represented in the derivative, or an error in the output contract. The adapter checks pointwise closure of `known + neural`, but that does not certify endpoint balance. A separate check should inspect the trajectory and derivative at a finer set of coordinates, account for discrete fertilizer additions and verify solver output. If a fertilizer event occurs instantaneously, a jump in state is not represented by a finite derivative evaluated at surrounding times; include the jump in the integral balance explicitly.
+
+The use of absolute sampled endpoints also matters when derivatives change sign between measurements. With the last total values 1 and -1 separated by three days, the trapezoid of absolute endpoints is 3, whereas the absolute integral of a linear interpolant is 1.5. Both signed integrals are zero for that segment. This discrepancy does not demonstrate a bug in the adapter, whose documented contract is sampled absolute trapezoids. It does show why a report must label the numerical rule and distinguish continuous-time flux magnitudes from sampled summaries. For a model whose derivatives change rapidly near irrigation events, use a sufficiently informative time grid and independent integration methods to investigate this sensitivity.
+
+## 6.1. Units, stock conversion and physically meaningful aggregation
+
+A soil concentration of 10 mg N/kg in a layer with bulk density 1.3 Mg/m3 and thickness .2 m corresponds, under a homogeneous-layer approximation with negligible coarse fragments, to $10\cdot1.3\cdot.2\cdot10=26$ kg N/ha. The factor ten comes from converting soil mass per hectare and concentration units. A second layer with different density and thickness requires its own conversion. Summing concentrations in mg/kg across unequal layers does not produce a total stock. Likewise, the sum of derivative magnitudes across states is meaningless when one state is water in mm and another is nitrogen in kg/ha. A dimensionless ratio within a state may be comparable descriptively across states, but no universal biological importance follows. A meaningful aggregate needs an explicit physical mass balance or a prespecified normalization with scientific justification.
+
+```{r stock-conversion-r2}
+stock <- function(conc,bd,depth) 10*conc*bd*depth
+S <- stock(c(10,6),c(1.3,1.5),c(.2,.3))
+stopifnot(max(abs(S-c(26,27)))<1e-12,abs(sum(S)-53)<1e-12)
+```
+
+If uncertainty in concentration, density and layer thickness is material, the stock is a product of uncertain quantities. For a first-order approximation, the gradient with respect to $(c,b,d)$ is $(10bd,10cd,10cb)$. Independent uncertainty propagation is only justified when their covariance is negligible; soil sampling and laboratory procedures may induce correlations. A stock uncertainty interval also does not automatically include the uncertainty in a fitted neural derivative. Distinguish sampling uncertainty in measured stocks, predictive uncertainty in the dynamic model and quadrature uncertainty in integrating derivative contributions. The current interpretation adapter does not supply these uncertainty decompositions.
+
+# 7. Prediction metrics on irregular grids and held-out units
+
+The sampled RMSE weights every stored row equally. This may be an appropriate measure when each observation contributes equally to the target loss, but it is not an integrated time-average error on an irregular observation grid. Suppose errors are $0,0,0,4$ at days $0,1,2,10$. Sampled RMSE is 2. If the error changes linearly between day 2 and day 10, the time-integrated squared error is $8\cdot16/3$, so the root time-average squared error over ten days is $\sqrt{128/30}\approx2.066$. Trapezoidal quadrature on the squared sampled errors instead gives $64/10$ before taking the square root, yielding about 2.53. All three have legitimate definitions, but they are different estimands and depend on different assumptions. A report should not silently replace one with another. For predicting an irregularly observed soil process, clarify whether the deployment target is a measurement at a scheduled time or the entire trajectory.
+
+```{r irregular-error-r2}
+t <- c(0,1,2,10); e <- c(0,0,0,4)
+row_rmse <- sqrt(mean(e^2))
+linear_mse <- sum(diff(t)*(head(e,-1)^2+head(e,-1)*tail(e,-1)+tail(e,-1)^2)/3)/diff(range(t))
+trap_mse <- trap(t,e^2)/diff(range(t))
+stopifnot(row_rmse==2,abs(linear_mse-128/30)<1e-12,abs(trap_mse-6.4)<1e-12)
+c(sampled=row_rmse,linear_path=sqrt(linear_mse),trapezoidal_squared=sqrt(trap_mse))
+```
+
+A temporal split alone does not establish independent generalization. The backend may predict later time points for the same plot, using its earlier state measurements. This is distinct from predicting a new plot or season. An independent test across experimental units should withhold all measurements of the selected units during fitting and preprocessing. If the model is conditioned on a known initial state from the new unit, state that this is part of the prediction information. If future weather is supplied as observed forcing, the evaluation is conditional on those observations; it does not measure forecast performance when future weather is unknown. These distinctions are especially important in irrigation and crop-growth models where forcing availability determines operational usefulness.
+
+For a baseline comparison, align observation rows, prediction times, states, partitions and response units. A baseline evaluated on only easy cases cannot be compared with a hybrid evaluated on a more difficult set by subtracting the two published RMSE values. The adapter uses the supplied mechanistic column within each group. If the baseline is absent, the metric is unavailable, not zero. The absolute RMSE gain is in response units. A percentage improvement can be computed independently only when baseline RMSE is positive; if the baseline is perfect, the percentage is undefined. A negative gain indicates larger sampled RMSE for the hybrid, not necessarily an invalid training procedure. Physical constraints, uncertainty, computational cost and the deployment setting still matter.
+
+## 7.1. Physical residuals are not observation residuals
+
+In a Richards-type model, the PDE residual may have units of change in volumetric water content per unit time. An observation residual has units of volumetric water content. Boundary flux residuals may use length per time. Their squared values cannot be added as if they measured the same quantity without a normalization or a model for their relative scales. A training loss can include weighted terms with different units; its numerical value is not a calibrated probability of model correctness. Separate physical and predictive evaluation using tolerances motivated by measurement uncertainty and conservation requirements.
+
+Suppose a synthetic layer has depth .30 m and volumetric water content changes from .20 to .24. The stored water increases by $(.24-.20)\cdot300=12$ mm. If recorded input is 20 mm, drainage 5 mm and evapotranspiration 4 mm, expected net storage is 11 mm, leaving a balance discrepancy of 1 mm. The discrepancy could reflect measurement error, spatial variation, lateral flux or inaccurate process terms. A low observed prediction RMSE cannot establish which process is responsible. Record measured and modeled fluxes separately, along with uncertainty, layer thickness and sign conventions. For multiple layers, internal transfers cancel in the total balance only when they are represented consistently as outgoing from one layer and incoming to the adjacent layer.
+
+```{r water-balance-r2}
+change <- (.24-.20)*300
+net <- 20-5-4
+stopifnot(abs(change-12)<1e-12,abs(change-net-1)<1e-12)
+```
+
+# 8. A reproducibility exercise with changing decompositions
+
+The seed comparison is deliberately restricted to identical saved configuration and input data except for the seed. This excludes a comparison in which hyperparameters, training fractions or state definitions also change. Such broader sensitivity analyses may be useful but require a separate experimental design. Compare outputs aligned by physical state and time, not by row number alone. A synthetic example can illustrate the distinction between stable predictions and unstable attribution: let a known term take values 2 and 3 under two seeds and a neural term take values -1 and -2. The total remains 1 under both, and the fitted path can be identical. The absolute between-seed neural RMS difference is one in derivative units. Predictions are stable but the allocation of terms is not. If the known coefficients were supposed to be fixed rather than trained, changing them would signal a different modeling contract; interpret the example as a learned or flexible decomposition only.
+
+```{r seed-reallocation-r2}
+p <- data.frame(time=0:3,y_observed=10:13,y_predicted=10:13)
+d <- data.frame(time=p$time,state="y",observed=p$y_observed,fitted=p$y_predicted,
+                known=2,neural=-1,total=1)
+a <- structure(list(states="y",predictions=p,decomposition=d,data=data.frame(time=0:3,y=10:13),
+                    spec=list(config=list(seed=11L))),class="nlr_ude")
+b <- a; b$spec$config$seed <- 12L; b$decomposition$known <- 3; b$decomposition$neural <- -2
+st <- nl_sciml_interpret(a,seed_fits=list(b))$seed_comparisons
+stopifnot(all(st$prediction_RMS_difference==0),all(st$neural_RMS_difference==1))
+```
+
+The synthetic object is a contract fixture, not a trained UDE. In a real multiseed experiment, record each attempted seed, runtime, convergence status, solver warnings, final objective, prediction metrics and physical checks. Conditional averages among successful runs should be accompanied by the proportion of attempts that succeeded. For example, a method completing only six of ten runs should not be reported simply as having mean RMSE of .4 across six runs without disclosing four failures. If an operational workflow retries training automatically, the policy and its computational cost are part of the evaluation. Excluding failed runs can be justified for a conditional performance question, but that is not the same as performance of a randomly initiated run.
+
+## 8.1. From correction to independent mechanistic test
+
+The UDE approach augments a known model with flexible learned components (Rackauckas et al., 2020, https://arxiv.org/abs/2001.04385). A scientific discovery pipeline must separate the learning stage from independent confirmation. If a fitted nutrient correction is correlated with soil moisture, propose at least two competing explanations, such as moisture-driven mineralization and a moisture-dependent measurement bias. Design a new experiment that changes moisture independently of relevant confounders and measures candidate process fluxes. A symbolic equation approximating the correction may be useful for hypothesis formulation, but its trajectory must be reintegrated and evaluated without reusing the held-out observations for model selection. A low derivative approximation error does not ensure a small trajectory error. Read V35, V36 and V40 for the relevant discovery steps.
+
+**Problem 4.** A baseline RMSE is 2 kg/ha and hybrid RMSE is 1.5 kg/ha on aligned rows. Solution: the absolute gain is .5 kg/ha. A relative improvement of 25 percent is a separate calculation based on a positive baseline. It does not establish significance or physical validity.
+
+**Problem 5.** The derivative decomposition closes at every stored point, but the endpoint balance differs by 3 kg/ha. Solution: investigate quadrature, event jumps, forcing and solver accuracy. Pointwise closure is a necessary output consistency check, not proof of integral conservation.
+
+**Problem 6.** A soil profile has low water-content RMSE at depth 10 cm and high RMSE at 30 cm. Solution: report each depth and units, not merely a pooled score. The differences can suggest a problem in transport or observation but do not identify its cause. Integrated storage requires representative layer thicknesses and actual flux information.
+
+**Problem 7.** One temporal partition consists of a single saved time. Solution: a sampled prediction error can be computed, but the derivative integral and its fractions are undefined because there is no interval. Report unavailable values explicitly.
+
+The final report should document the evidence as sampled metrics, contributions, seed comparisons and native diagnostics. Include the physical equations, units, forcing, partitions, fit environment, number of attempts and any independent validation experiments. Report numerical and biological limitations separately. A figure may show the aligned known, neural and total terms, together with the signed and absolute summaries, but should not imply causal attribution or attach confidence bands based only on seeds. The reference laboratories above are not runtime evidence of trained Julia models. Native execution and rendering remain pending.
+
+## 8.2. An independent verification protocol for the derivative contract
+
+Before interpreting a hybrid correction, construct a table of state names, time coordinates, observed values, predicted values, known derivative, learned derivative and total derivative. Match rows using physical keys rather than relying on the order in which a backend returned them. When multiple states share the same time coordinates, the time alone is not a unique key. Duplicate state-time pairs make the decomposition ambiguous. A missing row cannot be treated as zero derivative; a complete contract is required. The adapter rejects mismatches in the observations, fitted values and derivative closure according to declared tolerances. This is a verification of stored numerical alignment rather than a check of model accuracy against a physical standard.
+
+Suppose two saved values of a derivative are 1000 and 1000.01 in the same units. With absolute tolerance .001 and relative tolerance .00001, the alignment bound is .0110001, so the difference .01 is allowed. With relative tolerance zero, it would fail. The mixed tolerance reflects numerical agreement at different scales; it does not say a difference of .01 is biologically acceptable. The researcher must not reuse this threshold as an agronomic tolerance without considering the units and scientific problem. The package applies the absolute and relative tolerances to saved decomposition values, while biological conservation and prediction criteria should be designed separately.
+
+```{r alignment-tolerance-r2}
+a <- 1000; b <- 1000.01
+bound <- function(a,b,atol,rtol) atol+rtol*max(abs(a),abs(b))
+stopifnot(abs(a-b)<=bound(a,b,.001,.00001),abs(a-b)>bound(a,b,.001,0))
+```
+
+A useful independent numerical test intentionally perturbs the decomposition in a synthetic fixture and confirms that an inconsistent output is rejected. This tests the interface boundary without requiring a trained neural model. In the following optional native exercise, the original synthetic derivative fixture has its total derivative altered while its known and learned terms are unchanged. The expected result is an error. The exercise is disabled until the native environment is available; its presence does not establish that the test has passed.
+
+```{r rejected-closure-r2, eval=FALSE}
+bad <- fixture
+bad$decomposition$total[1] <- bad$decomposition$total[1]+1
+failure <- try(nl_sciml_interpret(bad),silent=TRUE)
+stopifnot(inherits(failure,"try-error"))
+```
+
+The same principle applies to the saved prediction identities used for seed comparisons. If a seed run omitted the final observation or evaluated a different state grid, it is not an aligned replicate for the current comparison. A separate analysis could interpolate to common coordinates if scientifically and numerically justified, but the transformation must be explicit and should not be confused with a direct comparison of original outputs. Document the original failures and missing values. A trustworthy report describes the selected assessment target and denominator, including what was not evaluated.
+
+Finally, distinguish a physical constraint enforced by architecture from one encouraged by a penalty in a loss. A model whose output is algebraically nonnegative may satisfy that particular condition by construction, whereas a penalty evaluated at collocation points may not guarantee it between points. Even a hard nonnegativity condition does not imply total mass conservation or parameter recovery. Report which constraints are enforced, which are sampled diagnostics and which require external verification. This final distinction is essential when a reader uses a SciML interpretation as part of a scientific discovery argument.
+
+For an independent validation experiment, define measurable process outcomes before selecting a correction term. If new data contradict a proposed mechanism, retain the contradictory result and revisit the model rather than retuning it on the same assessment data and calling that assessment independent. A report should distinguish exploration, model revision and confirmation as separate stages of scientific work.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F40 | Interpretable hybrid reports {#fig-f40}
+
+```{r infographic-f40-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F40. Hybrid-model interpretation separates component magnitudes, cancellation, predictive diagnostics and documented limitations without making causal claims.", fig.alt="Three-panel conceptual diagram: known and neural derivative components sum to total, with opposite signs possible. signed integral versus integral of absolute magnitude and cancellation. report partition-specific errors, seed sensitivity and limitations.", error=FALSE}
+knitr::include_graphics("figures/F40_interpretable_hybrid_reports.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

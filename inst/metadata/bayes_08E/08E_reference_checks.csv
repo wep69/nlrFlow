@@ -1,0 +1,31 @@
+check,status
+bin mass M=99 B=10,PASS
+bin mass M=18 B=7,PASS
+bin mass M=2 B=3,PASS
+bin mass M=5 B=4,PASS
+bin mass M=100 B=9,PASS
+nonlinear_amplitude_exact: ranks in range,PASS
+nonlinear_amplitude_exact: counts conserve replicates,PASS
+exact amplitude rank mass within 0.02,PASS
+gaussian_laplace_reference: ranks in range,PASS
+gaussian_laplace_reference: counts conserve replicates,PASS
+Gaussian Laplace reference mass within 0.02,PASS
+biased_location: ranks in range,PASS
+biased_location: counts conserve replicates,PASS
+location bias flagged,PASS
+underdispersed: ranks in range,PASS
+underdispersed: counts conserve replicates,PASS
+underdispersion flagged,PASS
+meanfield_reference: ranks in range,PASS
+meanfield_reference: counts conserve replicates,PASS
+meanfield underdispersion flagged,PASS
+dependent_repeated_draws: ranks in range,PASS
+dependent_repeated_draws: counts conserve replicates,PASS
+dependence extreme ranks,PASS
+discrete_ties: ranks in range,PASS
+discrete_ties: counts conserve replicates,PASS
+ties calibrated mass within .02,PASS
+abc_epsilon_2_reference: ranks in range,PASS
+abc_epsilon_2_reference: counts conserve replicates,PASS
+prior_only_loglik_quantity: ranks in range,PASS
+prior_only_loglik_quantity: counts conserve replicates,PASS

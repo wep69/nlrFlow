@@ -1,0 +1,10 @@
+inst/infographics/F11_photosynthetic_light_response.svg: OK
+inst/infographics/F12_residual_diagnostics.svg: OK
+inst/infographics/F13_heteroscedastic_errors.svg: OK
+inst/infographics/F14_experimental_dependence.svg: OK
+inst/infographics/F15_nonlinear_mixed_effects.svg: OK
+inst/infographics/F16_resistant_and_quantile_regression.svg: OK
+inst/infographics/F17_censoring_and_truncation.svg: OK
+inst/infographics/F18_measurement_error.svg: OK
+inst/infographics/F19_bootstrap_units.svg: OK
+inst/infographics/F20_confidence_versus_prediction.svg: OK

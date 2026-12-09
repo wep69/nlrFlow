@@ -1,0 +1,26 @@
+function,decision,roxygen_source
+nl_bayes_diagnose,Replaced undefined fit objects with three explicit synthetic nonlinear brms fits; Stan and diagnostics required.,R/advanced.R
+nl_ppcheck,Replaced undefined fit objects with three explicit synthetic nonlinear brms fits; Stan and diagnostics required.,R/advanced.R
+nl_bayes_compare,Replaced undefined fit objects with three explicit synthetic nonlinear brms fits; Stan and diagnostics required.,R/advanced.R
+nl_bayes_rtmb,Three real calls instead of three commented placeholders; explicit BayesRTMB model code and synthetic data.,R/phase-d-computation.R
+nl_dynamic,Replaced undefined dynamic objects with three explicit population ODE models and simulated repeated-unit data; native validation required.,R/dynamic.R
+nl_surrogate_validate,Eliminated reuse of training inputs as validation; explicit interpolation and extrapolation.,R/phase-d-design-dynamics.R
+nl_truncated,"Simulated actual left, right and double truncation rather than imposing unsupported sampling mechanisms on existing data.",R/phase-d-inference.R
+nl_save_plot,"Distinct source curves, output formats, temporary paths and cleanup.",R/reporting-teaching.R
+nl_conformal,"Explicit independent-unit simulation, finite/infinite calibration, fixed indices and new prediction rows.",R/phase-d-inference.R
+nl_surrogate,Set deterministic seeds for randomized parameter designs.,R/phase-d-design-dynamics.R
+nl_models,Removed unused data assignments; three distinct registry queries.,R/core.R
+nl_ode_solve,"Distinguished logistic growth, first-order loss and first-order recovery.",R/dynamic.R
+nl_curve_test,Replaced three self-comparisons with paired contrasts and a genuinely nested model comparison.,R/contrasts-derived.R
+nl_lrt,Two distinct nested response models and asserted expected rejection of a self-comparison.,R/inference.R
+nl_confint,"Three distinct curve families and inference methods, with explicit pedagogical bootstrap size.",R/inference.R
+nl_neural_ode,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_ude,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_pinn,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_ude_discover,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_control,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_missing_physics,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_sciml_diagnose,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_dynamic_design,Explicit label distinguishes dry-run or adapter fixtures from actual scientific fitting.,R/phase-e-sciml.R
+nl_bayes_approx,Restored fuller roxygen example comments to the Rd manual; code unchanged.,R/phase-d-computation.R
+nl_practical_effect,Restored fuller roxygen example comments to the Rd manual; code unchanged.,R/practical-effect-11d.R

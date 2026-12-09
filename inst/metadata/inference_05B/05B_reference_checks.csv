@@ -1,0 +1,80 @@
+case,check,scaled_error,tolerance,status
+iid,model covariance,8.673617379884035e-19,1e-07,PASS
+iid,model marginal t,6.661338147750939e-16,1e-07,PASS
+iid,model joint F,1.7763568394002505e-15,1e-07,PASS
+iid,model joint p,9.992007221626409e-16,1e-07,PASS
+iid,model functional gradient,8.938427775717628e-11,1e-07,PASS
+iid,model functional variance,4.448696185738177e-13,1e-07,PASS
+iid,model paired curve,7.146170892935703e-16,1e-07,PASS
+iid,model paired covariance,2.168404344971009e-19,1e-07,PASS
+iid,HC3 covariance,9.213138064956272e-14,1e-07,PASS
+iid,HC3 marginal t,2.4579005497571416e-11,1e-07,PASS
+iid,HC3 joint F,1.3302581258756163e-11,1e-07,PASS
+iid,HC3 joint p,7.989386929807551e-12,1e-07,PASS
+iid,HC3 functional gradient,8.938427775717628e-11,1e-07,PASS
+iid,HC3 functional variance,2.0424525785933678e-13,1e-07,PASS
+iid,HC3 paired curve,7.146170892935703e-16,1e-07,PASS
+iid,HC3 paired covariance,4.2893423188306024e-14,1e-07,PASS
+iid,CR1 covariance,2.42861286636753e-17,1e-07,PASS
+iid,CR1 marginal t,2.3314683517128287e-14,1e-07,PASS
+iid,CR1 joint F,5.362377208939506e-14,1e-07,PASS
+iid,CR1 joint p,2.9531932455029164e-14,1e-07,PASS
+iid,CR1 functional gradient,8.938427775717628e-11,1e-07,PASS
+iid,CR1 functional variance,4.078360912873613e-13,1e-07,PASS
+iid,CR1 paired curve,7.146170892935703e-16,1e-07,PASS
+iid,CR1 paired covariance,7.37257477290143e-18,1e-07,PASS
+weighted,model covariance,0.0,1e-07,PASS
+weighted,model marginal t,0.0,1e-07,PASS
+weighted,model joint F,0.0,1e-07,PASS
+weighted,model joint p,0.0,1e-07,PASS
+weighted,model functional gradient,9.487965968446588e-11,1e-07,PASS
+weighted,model functional variance,2.6203626941889713e-13,1e-07,PASS
+weighted,model paired curve,5.162560172069846e-16,1e-07,PASS
+weighted,model paired covariance,0.0,1e-07,PASS
+weighted,HC3 covariance,2.575739101173813e-15,1e-07,PASS
+weighted,HC3 marginal t,2.1330215941194053e-12,1e-07,PASS
+weighted,HC3 joint F,1.8629116176122426e-13,1e-07,PASS
+weighted,HC3 joint p,3.851086116668512e-14,1e-07,PASS
+weighted,HC3 functional gradient,9.487965968446588e-11,1e-07,PASS
+weighted,HC3 functional variance,2.394537476288483e-13,1e-07,PASS
+weighted,HC3 paired curve,5.162560172069846e-16,1e-07,PASS
+weighted,HC3 paired covariance,2.3113021913045984e-15,1e-07,PASS
+weighted,CR1 covariance,2.688821387764051e-17,1e-07,PASS
+weighted,CR1 marginal t,2.1038726316646716e-14,1e-07,PASS
+weighted,CR1 joint F,2.252743442443432e-13,1e-07,PASS
+weighted,CR1 joint p,5.240252676230739e-14,1e-07,PASS
+weighted,CR1 functional gradient,9.487965968446588e-11,1e-07,PASS
+weighted,CR1 functional variance,2.1832134624449884e-13,1e-07,PASS
+weighted,CR1 paired curve,5.162560172069846e-16,1e-07,PASS
+weighted,CR1 paired covariance,2.4936649967166602e-18,1e-07,PASS
+cluster,model covariance,3.469446951953614e-18,1e-07,PASS
+cluster,model marginal t,1.206391073491002e-15,1e-07,PASS
+cluster,model joint F,8.346610602797094e-15,1e-07,PASS
+cluster,model joint p,8.497434526855141e-18,1e-07,PASS
+cluster,model functional gradient,8.773459736488576e-11,1e-07,PASS
+cluster,model functional variance,1.1113250077132708e-12,1e-07,PASS
+cluster,model paired curve,3.3306690738754696e-16,1e-07,PASS
+cluster,model paired covariance,8.673617379884035e-19,1e-07,PASS
+cluster,HC3 covariance,5.892161758502823e-14,1e-07,PASS
+cluster,HC3 marginal t,4.619638005465276e-12,1e-07,PASS
+cluster,HC3 joint F,4.814950276370239e-12,1e-07,PASS
+cluster,HC3 joint p,4.309093771907857e-15,1e-07,PASS
+cluster,HC3 functional gradient,8.773459736488576e-11,1e-07,PASS
+cluster,HC3 functional variance,9.097536092517178e-13,1e-07,PASS
+cluster,HC3 paired curve,3.3306690738754696e-16,1e-07,PASS
+cluster,HC3 paired covariance,4.288323168788466e-14,1e-07,PASS
+cluster,CR1 covariance,7.433290094560618e-16,1e-07,PASS
+cluster,CR1 marginal t,2.5040030867717617e-13,1e-07,PASS
+cluster,CR1 joint F,4.662783953366391e-13,1e-07,PASS
+cluster,CR1 joint p,9.152401059253634e-14,1e-07,PASS
+cluster,CR1 functional gradient,8.773459736488576e-11,1e-07,PASS
+cluster,CR1 functional variance,6.744405381398089e-13,1e-07,PASS
+cluster,CR1 paired curve,3.3306690738754696e-16,1e-07,PASS
+cluster,CR1 paired covariance,3.887948990533019e-16,1e-07,PASS
+multiplicity,holm,0.0,1e-07,PASS
+multiplicity,bonferroni,0.0,1e-07,PASS
+multiplicity,BH,0.0,1e-07,PASS
+multiplicity,BY,1.3877787807814457e-17,1e-07,PASS
+intervals,Bonferroni tail df=10,1.3877787807814457e-16,1e-07,PASS
+intervals,Bonferroni tail df=24,3.469446951953614e-17,1e-07,PASS
+intervals,Bonferroni tail df=297,3.469446951953614e-17,1e-07,PASS

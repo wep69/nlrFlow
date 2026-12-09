@@ -1,0 +1,7 @@
+vignette,source,url,scope
+v14,"Wilson et al. (2017), Good enough practices in scientific computing",https://doi.org/10.1371/journal.pcbi.1005510,Scientific computing provenance and organization
+v43;v15,"Bates and Watts (1988), Nonlinear Regression Analysis and Its Applications",https://doi.org/10.1002/9780470316757,Parameter transformations and nonlinear inference
+v43;v15,"Raue et al. (2009), Structural and practical identifiability analysis of partially observed dynamical models by exploiting the profile likelihood",https://doi.org/10.1093/bioinformatics/btp358,Profile likelihood and identifiability
+v45;v15,"Hothorn, Bretz and Westfall (2008), Simultaneous Inference in General Parametric Models",https://doi.org/10.1002/bimj.200810425,Joint covariance and simultaneous inference concepts
+v46;v15,"Lakens (2017), Equivalence Tests: A Practical Primer for t Tests, Correlations, and Meta-Analyses",https://doi.org/10.1177/1948550617697177,TOST background; not validation of the package five-claim family
+v47,"Rackauckas et al. (2020), Universal Differential Equations for Scientific Machine Learning",https://arxiv.org/abs/2001.04385,Hybrid modelling; previously verified reference

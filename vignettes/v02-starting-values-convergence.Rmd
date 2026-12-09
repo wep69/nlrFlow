@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F03_starting_values_and_convergence.png
 title: "Starting values and convergence"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,6 +14,12 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
+## Learning objectives and prerequisites
+
+Construct admissible initial values, distinguish initialization from estimation, and diagnose unstable solutions. Prerequisites: the foundations vignette, least squares and basic R. The optional searches use nls.multstart or GA as documented in their help topics.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
+
 ```{r}
 okra <- nl_data("okra_growth_means")
 nl_audit(okra,"fruit_length","day_after_flowering")
@@ -21,12 +29,238 @@ nl_identify(fit)
 ```
 
 ```{r, eval=FALSE}
+set.seed(20260817)
 # Maximin Latin-hypercube start search
 nl_multistart(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))), nl_data("okra_growth_means"), c(Asym=12,k=.05,xmid=0), c(Asym=25,k=2,xmid=12), iter=250, lhstype="maximin")
 ```
 
 ```{r, eval=FALSE}
+set.seed(20260817)
 # Genetic algorithm fallback only after heuristic/multistart approaches are inadequate
 gs <- nl_global_start(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))), nl_data("okra_growth_means"), c(Asym=10,k=.01,xmid=-2), c(Asym=30,k=3,xmid=15), pop_size=80, maxiter=500, run=75)
 nl_fit(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))), nl_data("okra_growth_means"), start=as.list(gs$start), engine="nls")
 ```
+## Starting values are part of the numerical workflow
+
+A nonlinear least-squares optimizer needs an initial parameter vector. A good proposal is close enough to a useful minimum and obeys the equation's mathematical and biological constraints. It is not an estimate with a standard error. Some models can return nonfinite predictions even before a single iteration when the initial values violate a domain; others can converge to an inadmissible solution. Do not solve the problem by taking absolute values of parameters after fitting. Doing so changes the fitted trajectory without re-estimating the model.
+
+For a sigmoid, use measurements near the plateau for an asymptote proposal, a central response for timing, and a slope in the rapidly growing region for the rate. If the time series ends before the plateau, acknowledge that the asymptote is a proposal rather than an observed limit. For a saturation response, the maximum observed response is a lower guide for a positive asymptote, not proof of saturation. A half-saturation predictor estimated from the visible curvature is often more useful than an arbitrarily large value. A declining curve should use a response direction consistent with its parameterization. For a model of water retention, both water contents must remain fractions and their ordering matters in addition to independent lower and upper bounds.
+
+The package separates `nl_start()` from `nl_fit()`. The first generates a proposal; the second records the numerical fitting attempt. The `diagnostics` flag of `nl_start()` exposes the search report. The default heuristic is deterministic given the data. The optional random and Latin-hypercube proposals use a controlled seed, and grid searches enumerate combinations subject to a grid limit. Adaptive search adjusts around a proposal. Variable projection is available for a restricted set of equations with separable parameters. It is not a general constrained least-squares solver and does not certify a global optimum.
+
+```{r start-strategies}
+# Artificial saturation data; no empirical inference is intended.
+set.seed(20260817)
+sat <- data.frame(dose=seq(0,18,length.out=30))
+sat$yield <- 9*sat$dose/(3+sat$dose) + rnorm(30,sd=.1)
+proposal <- nl_start(sat,"yield","dose","michaelis_menten",diagnostics=TRUE)
+proposal
+vp <- nl_start(sat,"yield","dose","michaelis_menten",strategy="varpro",
+               control=list(iter=3,seed=20260817),diagnostics=TRUE)
+vp
+```
+
+Compare the returned proposals and search status. They do not yet provide confidence intervals. Fit the same data and equation from alternative admissible starting points, retain any unsuccessful attempts, and check whether the final objective and predicted curve agree. A fitted object that exists but has an unconfirmed convergence status should not be used as an ordinary inferential result.
+
+```{r start-comparison}
+starts <- list(list(Vmax=8,Km=2),list(Vmax=14,Km=7),list(Vmax=20,Km=12))
+attempts <- lapply(starts,function(st) tryCatch(
+  nl_fit(data=sat,model="michaelis_menten",response="yield",predictor="dose",
+         start=st,engine="nls"),error=function(e)e))
+status <- vapply(attempts,function(z) {
+  if(inherits(z,"error")) conditionMessage(z) else z$fit_status$state
+},character(1))
+print(status)
+for (z in attempts) if (!inherits(z,"error") &&
+    identical(z$fit_status$state,"converged")) {
+  print(coef(z)); print(sum(residuals(z)^2))
+}
+```
+
+If several converged fits have different residual sums of squares, compare their predictions and domain validity before declaring a preferred solution. If they have nearly identical predictions but different coefficients, the problem may be weak identification. Repeating a stochastic search without recording failed or inadmissible starts can create an overly optimistic account of reliability. A successful optimization from several starts is empirical evidence of stability under those starts, not proof that other minima do not exist.
+
+## Distinguish five failure modes
+
+| Symptom | Possible explanation | First response |
+|---|---|---|
+| Nonfinite prediction at initialization | Domain violation or overflow | Check equation and units, then start inside the domain |
+| Singular gradient | Redundant parameters or narrow predictor range | Inspect design and the Jacobian |
+| Iteration limit | Poor scaling or slow convergence | Rescale and compare admissible starts |
+| Boundary solution | Physical restriction or insufficient information | Inspect whether the boundary has a meaningful interpretation |
+| Small residuals but huge uncertainty | Nearly collinear sensitivity columns | Profile parameters or improve the experimental design |
+
+Changing the number of iterations is appropriate only for some failure modes. A model whose parameters cannot be separated by the available data will not become identifiable merely because the optimizer is allowed to run longer. Centering and scaling the predictor can improve numerical behavior, but changes the interpretation of coefficients; transform estimates and uncertainty back to the scientific scale where appropriate. A change from days to weeks alters a reciprocal-time coefficient and must be reflected in its reported units.
+
+## Optional searches and interpretation
+
+The maximin Latin-hypercube and genetic search examples above are disabled by design during ordinary vignette builds. They require their documented optional backends, may be computationally expensive and have not been executed in this editorial subphase. Use a clean R session, set a seed before a stochastic search, record the bounds and package version, and inspect the returned objective. A global-search heuristic is not guaranteed to find the global minimum. Do not compare its initialization objective with a final likelihood unless the same data and objective are used.
+
+For real experiments, the aim is a defensible scientific fit, not simply the smallest available objective value. Before interpreting a growth asymptote, check whether late measurements constrain it. Before interpreting a nutrient-sufficiency breakpoint, confirm that the tested doses bracket a potential transition. Before comparing cultivars, check whether their observed domains overlap. Record the entire candidate set and failures when using `nl_fit_many()`; `nl_select()` can block a ranking when candidates failed or the criterion is missing.
+
+**Exercise.** Repeat the synthetic saturation example using only observations with dose below three units. Recompute the starting values without looking at the held-out responses. Compare predicted saturation and the local identifiability diagnostics with the full-domain fit. Explain why the smaller dataset may fit well over its own support while yielding unreliable high-dose predictions. The exercise has no prescribed numerical result because the fitted model and convergence evidence must be inspected in R.
+
+Read `?nl_start`, `?nl_multistart`, `?nl_global_start`, `?nl_fit` and `?nl_identify` for the exact search and engine contracts. Continue with the okra vignette for a growth application and the diagnostics vignette for interpretation of Jacobian conditioning.
+
+## A second lesson: deriving a starting value rather than guessing it
+
+The optimizer solves a local problem repeatedly. At a parameter vector $\theta$, define the residuals as $r=y-f(\theta)$ and let $J$ contain the derivatives of $f$ with respect to the parameters. The first-order approximation is $r(\theta+\Delta)\approx r(\theta)-J\Delta$. Minimizing the squared norm of this approximation gives the Gauss-Newton equation $J^\mathsf{T}J\Delta=J^\mathsf{T}r$ when the columns are independent. This is a local linear least-squares step, not the solution of the original nonlinear problem. A step that is adequate near a minimum can be very poor when the initial values are far away. Numerically, solving the least-squares problem through a QR decomposition is preferable to forming and inverting the normal equations explicitly. A singular or poorly conditioned Jacobian limits the information available for the update even when a numerical inverse is returned.
+
+Damping can replace a large proposed step by a shorter one or add a positive regularization term to the step equation. A trial step should reduce the original objective, not merely its local quadratic approximation. Bounds and transformations address a different issue: ensuring that candidate parameters respect the domain. For example, writing $K=\exp(\eta)$ guarantees positivity for finite $\eta$. The transformed derivative is $K\,\partial f/\partial K$. This change may improve optimization but changes the scale of the derivative, covariance and stopping rule. An optimizer on the log scale should return the physical parameter and an appropriate transformed uncertainty, rather than labeling the variance of $\eta$ as the variance of $K$.
+
+### Derive a one-dimensional starting-value profile
+
+For the saturation model $f_i=V x_i/(K+x_i)$ with $K>0$, define $z_i(K)=x_i/(K+x_i)$. For any fixed positive $K$, least squares has a closed-form solution for $V$:
+
+$$\widehat V(K)=\frac{\sum_i z_i(K)y_i}{\sum_i z_i(K)^2}.$$
+
+With fixed positive weights, multiply the numerator and denominator terms by the corresponding weights. The denominator vanishes when every predictor is zero. In that case the design does not identify the scale at all. This is an example of variable projection, with the linear coefficient eliminated before searching over the nonlinear coefficient. If constraints on $V$ are needed, the unconstrained formula may be inadmissible; the linear subproblem must then be constrained. Do not silently clip the result and describe the original unconstrained objective as unchanged.
+
+```{r r2-profile}
+# Explicit deterministic teaching observations, not measured yields.
+x2 <- c(.5,1,2,4,8,16)
+y2 <- 12*x2/(3+x2) + c(.1,-.1,.05,-.05,.08,-.08)
+profile2 <- function(K) {
+  z <- x2/(K+x2)
+  V <- sum(z*y2)/sum(z^2)
+  c(V=V,SSE=sum((y2-V*z)^2))
+}
+k2 <- exp(seq(log(.2),log(30),length.out=121))
+prof2 <- t(vapply(k2,profile2,c(V=0,SSE=0)))
+j2 <- which.min(prof2[,'SSE'])
+print(c(K=k2[j2],prof2[j2,]))
+plot(k2,prof2[,'SSE'],log='x',type='l',xlab='K',ylab='Residual sum of squares')
+stopifnot(k2[j2] > 2, k2[j2] < 4)
+```
+
+The plotted minimum is a grid minimum and its resolution is determined by the grid. It is not an exact optimization result or a likelihood confidence interval. A grid with an arbitrarily narrow range may exclude the relevant basin. A grid with excessively large bounds can make the interesting region poorly resolved. Logarithmic spacing is helpful for positive rates and half-saturation scales that may vary by orders of magnitude. In a full model, the search dimensions may include multiple nonlinear parameters. The computational cost of a Cartesian grid increases exponentially with their number. Random or space-filling designs reduce enumeration, but still provide only evidence about explored starting points.
+
+### Worked example: changing the measurement units
+
+Suppose a logistic growth curve has upper limit 20 g, midpoint 28 days and time scale 7 days. In weeks, the midpoint is 4 weeks and the scale is 1 week. The two curves describe exactly the same physical trajectory. An inverse-time rate constant would transform in the opposite direction: a rate of $1/7$ per day equals 1 per week. The asymptote in grams remains unchanged. This elementary conversion can expose mistakes when comparing estimates across experiments. Centering time at a convenient value is equally legitimate if the midpoint is translated consistently.
+
+```{r r2-units}
+logistic2 <- function(t,A,m,s) A/(1+exp(-(t-m)/s))
+day2 <- seq(0,56,by=4)
+a2 <- logistic2(day2,20,28,7)
+b2 <- logistic2(day2/7,20,4,1)
+stopifnot(max(abs(a2-b2)) < 1e-12)
+```
+
+The same principle applies to the objective scaling. Changing a response from grams to kilograms divides residuals by 1000 and divides their squares by one million. A gradient tolerance defined in the original units may no longer mean the same thing. Compare convergence reports on a meaningful scale rather than assuming identical numerical settings have identical consequences. The R `nls` documentation describes the relative-offset convergence criterion and the special difficulty of nearly zero-residual data. Its `warnOnly` setting can return an object despite failure to converge. Such an object may aid diagnosis, but should not be presented as a completed inferential fit. The base-R controls are engine-specific; consult the actual nlrFlow adapter before forwarding a control argument.
+
+### A diagnostic decision tree for a failed fit
+
+Start by reproducing the failure with unchanged data, equation and start. Check missing and nonfinite values and whether the model's domain includes every predictor. Evaluate predictions directly at the starting vector. If they fail, repair the starting specification or equation rather than altering measured responses. If predictions are finite, inspect parameter scales and the local sensitivities. Near proportional columns suggest that reparameterization or new measurements may be more useful than additional iterations. A large gradient after termination suggests that the stopping condition did not certify stationarity; inspect engine-specific messages. A boundary estimate may reflect a physical limit, insufficient information or an unsuitable model. If alternative admissible starts find different basins, retain them all and examine scientific feasibility and objective comparability.
+
+For a classroom laboratory, provide students with a table containing the start, final coefficients, convergence code, objective and domain assessment for every attempt. Students should learn to explain failures, not remove them from the table. If no scientifically admissible solution is available, the result of the laboratory is a documented failure and a proposal for further observations. This is preferable to interpreting coefficients from an arbitrary successful-looking object.
+
+### Solved exercises
+
+**Exercise A.** Why is a negative starting value of $K$ unsafe in the saturation example? The denominator vanishes at $x=-K$, which can occur inside the nonnegative experimental range. Even if the sampled points do not hit the pole, interpolation can cross it. Use admissible positive values and verify the domain.
+
+**Exercise B.** If two starts yield the same fitted objective but different parameter values, is this sufficient to choose the first fit? No. Compare the actual predicted values, inspect rank and profile the uncertain parameter. Equal objectives may occur along a shallow valley or at different minima.
+
+**Exercise C.** Why is the profile computed above not a profile confidence interval? It is an objective curve with a linear nuisance coefficient eliminated. To construct a confidence interval one must specify the statistical model, appropriate likelihood or sampling approximation and cutoff, and verify the conditions of that procedure.
+
+**F03 (planned): Starting values and convergence.** Display an illustrative objective surface or one-dimensional profile with admissible starts, termination states and an identified low-information valley. The figure must not claim a global optimum without a corresponding proof. For further reading, consult the [NIST starting-values example](https://www.itl.nist.gov/div898/handbook/pmd/section6/pmd632.htm) and the [R nonlinear least squares manual](https://search.r-project.org/R/refmans/stats/help/nls.html).
+
+## Laboratory: profile a shallow valley and evaluate competing initialization strategies
+
+The initial vector should be determined using information available before the fit. When the goal is out-of-sample prediction, that includes only the training observations; a proposal calculated from the maximum held-out response is already a form of leakage. In the classroom, it is useful to distinguish a deterministic heuristic, a structured exploration of starting points and a stochastic search. A deterministic heuristic makes the procedure repeatable and cheap. It can be very effective for ordinary designs with visible curve landmarks. A structured grid makes the investigated region explicit and can reveal multiple basins in small dimensions. A random or space-filling strategy explores more combinations under a fixed computational budget but requires seed control and a record of the draw mechanism. Neither exploration method guarantees that the global minimum is found.
+
+### Evaluate the low-dose approximation explicitly
+
+For $x\ll K$, the saturation model is approximately linear through the origin. The rate $V/K$ can be learned with relatively little information about either coefficient separately. This is a particularly instructive example because a seemingly stable optimization can produce vastly different extrapolated limits. Consider $V/K=3$ and compare three positive pairs: $(V,K)=(6,2)$, $(12,4)$ and $(30,10)$. At concentration 0.1, all three responses are close to 0.3, while their limits are 6, 12 and 30. At a sufficiently large concentration their predictions diverge. The exercise separates weak parameter identification from a coding error. It also makes clear why the best starting value cannot replace informative observations.
+
+```{r r2-low-dose-geometry}
+pairs2 <- data.frame(V=c(6,12,30),K=c(2,4,10))
+low2 <- c(.02,.05,.1)
+high2 <- c(2,10,50)
+pred2 <- function(x) sapply(seq_len(nrow(pairs2)),function(i)
+  pairs2$V[i]*x/(pairs2$K[i]+x))
+print(pred2(low2)); print(pred2(high2))
+```
+
+Suppose an optimizer returns the third pair from observations only below 0.1. The result is not necessarily wrong mathematically, but the asymptote may depend heavily on the chosen bounds and initial values. If a physical capacity from an independent experiment is available, it can motivate a constraint or an informative prior. State the source and treat the inference as conditional on that information. Do not estimate a capacity from the same noisy data and then treat the estimate as fixed without acknowledging the lost uncertainty. If a reliable external capacity measurement is not available, redesign the experiment or report the uncertainty and avoid a precise high-dose recommendation.
+
+### A practical start-selection protocol
+
+First write the exact equation and annotate every parameter with its physical domain and units. Evaluate it at a few representative predictor values to verify the expected direction and scale. For a growth model, use early, middle and late observations rather than only the maximum response. If the inflection is expected after the end of the data, the initial rate and midpoint may be poorly informed. For an inhibitory curve, include both low- and high-dose regions when available. Record the rule used to derive initial values. Second evaluate the complete training design at the proposed vector, check that all predictions are finite, and identify any impossible response implied by the equation. Third run the chosen estimator with a fixed set of tolerances, preserving all messages and the convergence code. Fourth repeat from alternative feasible starts if the objective or parameter estimates are suspicious. Finally compare the actual estimated curves and uncertainty, not just the optimizer status.
+
+```{r r2-start-protocol, eval=FALSE}
+# Optional full fit comparison; use only the training data sat defined earlier.
+trial2 <- lapply(list(list(Vmax=7,Km=1),list(Vmax=12,Km=4),
+                      list(Vmax=25,Km=15)),function(st) {
+  tryCatch(nl_fit(data=sat,model='michaelis_menten',response='yield',
+                  predictor='dose',start=st,engine='nls'),error=function(e)e)
+})
+for(i in seq_along(trial2)) {
+  z <- trial2[[i]]
+  if(inherits(z,'error')) message(i,': ',conditionMessage(z)) else {
+    print(z$fit_status); print(coef(z))
+    print(sum(residuals(z)^2))
+  }
+}
+```
+
+The procedure retains failures and reports the state of every attempt. The printed residual sum of squares for a returned object is descriptive until convergence and admissibility are checked. The exact metadata fields and controls are documented by the installed package. If a model has a weighted objective, the unweighted residual sum of squares is not the fitting criterion. If the adapter estimates a residual covariance, a likelihood or deviance may be appropriate instead. Use the same data and objective when comparing starts. Do not present the smallest residual sum among incompatible objectives as evidence for one model.
+
+### When an optimizer reaches a parameter bound
+
+Bounds can encode a physical limitation, restrict a numerical search or impose a convenient but arbitrary range. These uses must be separated. A saturation scale constrained to be positive has a physical justification for a nonnegative uptake process. An upper bound of 50 response units may be based on instrument capacity or an independently known biological limit; if it is simply a convenient search range, it should be examined in sensitivity analysis. When a fit reaches the upper bound, an ordinary two-sided Wald interval may suggest values outside the fitted domain. Such an interval ignores the boundary and may have incorrect coverage. A profile or constrained bootstrap can provide useful information under appropriate conditions, but neither is automatically valid near a boundary. Investigate whether the profile remains flat toward the bound. If changing an arbitrary bound changes the scientific conclusion, report that dependence instead of selecting the bound that produces the preferred estimate.
+
+### Computing budgets and repeatability
+
+A classroom exercise can compare initialization strategies under a fixed maximum number of objective evaluations. The number of requested initial points is not the same as the number of objective evaluations, because each local optimization may take a different number of iterations. Record both if possible, together with elapsed time, hardware and dependency versions. The cheapest method for a simple saturation curve may not be the cheapest method for a six-parameter flexible model. A successful result from one stochastic seed is weak evidence for a reliable search procedure; use a prespecified set of seeds and compare the distribution of outcomes. Do not select a seed by the scientific conclusion it produces. When working with deterministic code, repeated execution should give numerically consistent results under the same environment, but different numerical libraries can still produce small floating-point differences.
+
+### Solved synthesis exercise: use data rather than wishful constraints
+
+A student fits a sigmoid to six measurements all collected before the midpoint. The optimizer returns a large asymptote and an apparently precise early-time prediction. A second optimizer returns a smaller asymptote with almost the same fitted values. The appropriate response is not to choose the biologically attractive asymptote and call it an estimate. Both results suggest that early measurements constrain the curve locally but do not resolve its limit. Inspect the local sensitivity columns and compare fitted curves over the observed range and beyond it. If the asymptote is essential to the research objective, collect measurements after the inflection and near the plateau, or introduce justified external information. If early growth prediction is the objective, restrict the estimand to that range and make the limitation explicit. More iterations may be useful for numerical failures but cannot create information absent from the design.
+
+A reproducible computational report should include the complete start table, parameter constraints, convergence messages, the actual fitting objective, and the reason for the final interpretation. Include the software and backend versions, particularly when comparing base `nls`, bounded least squares and optional search algorithms. The evidence is about the observed candidate solutions, not a mathematical certificate of global optimization. For a real experiment the best next action after a shallow profile may be additional measurement rather than another optimization package.
+
+## Final review: construct starting values from curve landmarks
+
+For a simple logistic curve with upper asymptote $A$, midpoint $m$ and positive time scale $s$, two fractional-response landmarks can suggest a starting scale. If an initial guess for $A$ is available, locate times $t_{25}$ and $t_{75}$ at which the observed trajectory approximately reaches 25 and 75 percent of that guess. Under the exact logistic form the difference between the times is $2s\log(3)$, and their average is $m$. Thus $s_0=(t_{75}-t_{25})/[2\log(3)]$ and $m_0=(t_{25}+t_{75})/2$. The approximation is useful only when both landmarks are reasonably represented by the data and the chosen curve family is appropriate. If the early observations are already above 25 percent or the late observations never reach 75 percent, the proposed scale is not informed by those two observed landmarks. Do not fabricate them through unsupported extrapolation and describe the result as a data-driven starting value.
+
+For a Gompertz curve in the reciprocal-time parameterization, the corresponding landmarks are asymmetric. The formula for its fractional times involves $-\log[-\log(p)]$ rather than the logit of $p$. Applying the logistic landmark rule to Gompertz may produce a usable starting approximation, but it does not estimate the same parameter exactly. Derive the relation from the actual equation. The same reasoning applies to Richards and other flexible families: first inspect how the location and shape parameters enter the exponent or power. Initial values chosen from a published formula must be converted to the implementation's parameterization.
+
+```{r r2-logistic-start-reference}
+A2 <- 20; m2 <- 12; s2 <- 3
+q2 <- c(.25,.75)
+tq2 <- m2+s2*qlogis(q2)
+start_m2 <- mean(tq2)
+start_s2 <- diff(tq2)/(2*log(3))
+stopifnot(abs(start_m2-m2)<1e-12,abs(start_s2-s2)<1e-12)
+print(c(midpoint=start_m2,scale=start_s2))
+```
+
+This is an exact reference with known fractional times, not an estimate from the okra observations. With noisy data the landmarks can be approximated by inspecting a smooth descriptive curve or interpolating locally across a crossing. If the response fluctuates across the target repeatedly, the crossing may be ambiguous. A reasonable procedure is to record the chosen approximation, retain alternative feasible starts and evaluate their resulting objective values. A starting value need not be highly precise; it needs to be admissible and useful for exploration. The uncertainty of a final estimate should come from a valid inferential procedure, not from the variability of the heuristics alone.
+
+### Compare three initializations on equal terms
+
+A laboratory evaluation of starting strategies should keep the model, data, engine, tolerances and fitting objective constant. Begin with the heuristic and record its runtime and final state. Next use a structured search within prespecified bounds, and finally a stochastic search with a fixed set of seeds. Compare the fraction of attempts returning admissible converged solutions, the lowest objective attained and the dispersion of final predicted curves. If the heuristic is faster and leads to the same solution, a more expensive search may not add value in that case. If the objective is multimodal, the search may reveal alternative basins; if the curve is weakly identifiable, it may reveal a broad valley of similar objective values. The comparison should not be reduced to the number of successful return objects. A returned object can contain a failed or unconfirmed numerical state, and a small objective can occur in a biologically inadmissible region.
+
+Do not compare a global-start heuristic with a local optimizer as if both estimated the same final model unless the global proposal is followed by a comparable estimation step. The initial search evaluates candidates within a declared range, whereas the final optimization may use a different parameter representation and stopping rule. Record the proposed values separately from the estimated values. A result is reproducible when the data, starting procedure, bounds, seed, engine and convergence evidence are available, not merely when a final coefficient table has been saved.
+
+### Solved final review
+
+Suppose three optimizations return objective values 12.1, 12.1 and 25.0. The first two predictions are almost identical, but their parameter estimates differ considerably. The third terminates with an iteration-limit warning. This does not imply that the first parameter vector is uniquely identified. First verify that the first two objects satisfy the engine-specific convergence and domain criteria. Then investigate their shared objective valley through local sensitivities or profiling. Preserve the third attempt and its termination state in the record. If the first two imply different extrapolated asymptotes, do not make a precise asymptotic claim without more information. If the objective was prediction inside the measured range, the agreement of their predicted curves may be reassuring for that narrower goal, though external validation is still required.
+
+**Completion criterion.** The student should be able to generate feasible starts from model geometry, explain why scaling affects a numerical search, distinguish convergence from identifiability and prepare a table of successful and unsuccessful attempts. A difficult fit is an opportunity to investigate information and assumptions rather than a reason to adjust the data until the optimizer succeeds.
+
+A useful final diagnostic is to repeat the numerical fit after translating the predictor origin, keeping the corresponding parameter conversion exact. A substantial difference between the predicted physical trajectories may reveal numerical sensitivity or a change in the feasible parameter region. Translation is not a remedy for absent information: a poorly sampled plateau remains poorly sampled after centering. Record the original and transformed equations, the conversion back to the original units and the resulting convergence evidence before drawing a scientific conclusion.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F03 | Starting values and convergence {#fig-f03}
+
+```{r infographic-f03-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F03. Multiple starts can reveal competing minima; numerical convergence must be assessed alongside model admissibility and fit diagnostics.", fig.alt="Three-panel conceptual diagram: schematic two-dimensional objective contours with two basins. three starting points and routes ending at different minima. checklist of finite objective, convergence, admissibility and diagnostics.", error=FALSE}
+knitr::include_graphics("figures/F03_starting_values_and_convergence.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

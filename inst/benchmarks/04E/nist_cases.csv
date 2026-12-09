@@ -1,0 +1,7 @@
+case,difficulty,n,p,rss,residual_sd,df,ascii_df,rhs,registered,mapping,source,certification_note
+Misra1a,Lower,14,2,0.12455138894,0.1018787633,12,12,b1*(-expm1(-b2*x)),,Fixed zero origin; unrestricted monomolecular has extra parameter,https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat,ASCII agrees with n-p
+Misra1d,Average,14,2,0.056419295283,0.068568272111,12,12,b1*b2*x/(1+b2*x),michaelis_menten,Vmax=b1; Km=1/b2,https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1d.dat,ASCII agrees with n-p
+BoxBOD,Higher,6,2,1168.0088766,17.088072423,4,4,b1*(-expm1(-b2*x)),,Fixed zero origin,https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/BoxBOD.dat,ASCII agrees with n-p
+Rat42,Higher,9,3,8.0565229338,1.1587725499,6,6,b1*stats::plogis(b3*x-b2),logistic,Asym=b1; xmid=b2/b3; scal=1/b3,https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Rat42.dat,ASCII agrees with n-p
+Rat43,Higher,15,4,8786.404908,28.262414662,11,9,b1*exp(-log1p(exp(b2-b3*x))/b4),richards,Asym=b1; xmid=b2/b3; scal=1/b3; nu=b4,https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Rat43.dat,ASCII df=9; official certified HTML df=11: https://itl.nist.gov/div898/strd/nls/data/LINKS/v-ratkowsky3.shtml
+Eckerle4,Higher,35,3,0.0014635887487,0.0067629245447,32,32,(b1/b2)*exp(-0.5*((x-b3)/b2)^2),,Fixed zero baseline; unrestricted gaussian_peak has extra parameter,https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Eckerle4.dat,ASCII agrees with n-p

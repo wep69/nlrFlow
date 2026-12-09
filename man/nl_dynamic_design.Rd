@@ -8,21 +8,30 @@ nl_dynamic_design(
   object,
   candidates,
   n_points = 3,
-  criterion = c("curvature", "discrimination", "uncertainty"),
+  criterion = c("curvature", "discrimination", "uncertainty", "information"),
   min_distance = 0,
-  dimension = c("time", "depth")
+  dimension = c("time", "depth"),
+  sensitivities = NULL,
+  observation_sd = 1,
+  prior_precision = NULL,
+  state = NULL
 )
 }
 \arguments{
-\item{object}{Executed SciML model or a list of competing executed models.}
+\item{object}{Executed SciML model or a list of competing executed models; NULL for information design.}
 
 \item{candidates}{Candidate time or depth values.}
 
 \item{n_points}{Number of times to select.}
 
-\item{criterion}{\code{curvature}, \code{discrimination}, or \code{uncertainty}.}
+\item{criterion}{\code{curvature}, \code{discrimination}, \code{uncertainty}, or \code{information} (local regularized D-optimal design).}
 
 \item{min_distance}{Minimum spacing between selected times.}
+
+\item{sensitivities}{Numeric matrix with one row per candidate in input order.}
+\item{observation_sd}{Positive scalar or candidate-aligned known observation SD.}
+\item{prior_precision}{Symmetric positive definite baseline information matrix.}
+\item{state}{State to compare; required for multi-state trajectories.}
 
 \item{dimension}{Design axis: \code{time} for all dynamic models or \code{depth} for long-form Richards PINN output.}
 }
@@ -36,7 +45,9 @@ or Neural ODE to decide when the next destructive or sensor measurement should
 be collected.
 }
 \examples{
+# Synthetic diagnostic fixtures, not evidence from fitted scientific models.
 x<-data.frame(time=seq(0,30,by=3),fruit_mass_g=seq(5,190,length.out=11));fake<-structure(list(predictions=data.frame(time=x$time,fruit_mass_g_predicted=x$fruit_mass_g),time="time",states="fruit_mass_g"),class="nlr_neural_ode");nl_dynamic_design(fake,0:30,3)
 x<-data.frame(time=0:20,y_predicted=(0:20)^2);fake<-structure(list(predictions=x,time="time",states="y"),class="nlr_ude");nl_dynamic_design(fake,0:20,4,criterion="curvature")
 a<-structure(list(predictions=data.frame(time=0:20,y_predicted=0:20),time="time",states="y"),class="nlr_neural_ode");b<-structure(list(predictions=data.frame(time=0:20,y_predicted=(0:20)^1.15),time="time",states="y"),class="nlr_neural_ode");nl_dynamic_design(list(a,b),0:20,3,criterion="discrimination")
+t<-c(1,2,4,8);nl_dynamic_design(NULL,t,2,criterion="information",sensitivities=cbind(1-exp(-.4*t),2*t*exp(-.4*t)),prior_precision=diag(.1,2))
 }

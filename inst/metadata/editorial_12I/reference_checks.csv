@@ -1,0 +1,65 @@
+section,check,actual,expected,status
+2,midpoint,10.0,10.0,PASS
+2,15 g threshold root,15.29583686600433,15.29583686600433,PASS
+2,threshold rounded,15.3,15.3,PASS
+2,central derivative at midpoint,1.6666666665088314,1.6666666666666667,PASS
+2,days vs hours 0,0.3597241992418312,0.3597241992418312,PASS
+2,days vs hours 6,2.384058440442351,2.384058440442351,PASS
+2,days vs hours 12,10.0,10.0,PASS
+2,days vs hours 18,17.615941559557648,17.615941559557648,PASS
+2,days vs hours 30,19.950547536867308,19.950547536867308,PASS
+2,Gompertz inflection response,7.357588823428847,7.357588823428847,PASS
+3,V sensitivity 1,0.1999999999990898,0.2,PASS
+3,K sensitivity 1,-0.4800000001914384,-0.48,PASS
+3,V sensitivity 4,0.4999999999988347,0.5,PASS
+3,K sensitivity 4,-0.7500000001137153,-0.75,PASS
+3,V sensitivity 20,0.8333333333432336,0.8333333333333334,PASS
+3,K sensitivity 20,-0.4166666666716168,-0.4166666666666667,PASS
+4,infiltration at 16,24.0,24.0,PASS
+4,infiltration derivative,0.9999999999976694,1.0,PASS
+4,uniform layer storage,12.0,12.0,PASS
+4,unequal layer storage,12.000000000000002,12.0,PASS
+4,zero dose yield,3.0,3.0,PASS
+4,half increment response,5.5,5.5,PASS
+4,compensation via root,44.444444444444436,44.44444444444444,PASS
+4,compensation zero,0.0,0.0,PASS
+5,delta variance,0.020833333333333332,0.020833333333333336,PASS
+5,covariance reduces variance,1.0,1.0,PASS
+5,bootstrap success rate,0.8,0.8,PASS
+5,defined dates among successes,0.95,0.95,PASS
+6,within plot mean variance,3.5,3.5,PASS
+6,two independent plot means,1.75,1.75,PASS
+6,check loss,2.5,2.5,PASS
+7,posterior mean,11.882352941176471,11.882352941176471,PASS
+7,posterior variance,0.23529411764705882,0.23529411764705882,PASS
+8,row-weighted RMSE,1.7320508075688772,1.7320508075688772,PASS
+8,unit-weighted RMSE,2.23606797749979,2.23606797749979,PASS
+8,Akaike weight A,0.7310585786300049,0.7310585786300049,PASS
+8,weights sum,1.0,1.0,PASS
+8,calibration rank m=19,19.0,19.0,PASS
+8,calibration rank m=9,10.0,10.0,PASS
+9,information determinant,6.0,6.0,PASS
+9,center prediction variance,0.3333333333333333,0.3333333333333333,PASS
+10,adaptive solution vs analytic max error,7.73141550780565e-11,0.0,PASS
+10,adaptive conservation max error,2.842170943040401e-14,0.0,PASS
+10,remaining stock at day30,40.657,40.657,PASS
+10,depleted stock day30,59.343,59.343,PASS
+10,decay sensitivity peak,33.333333159742025,33.333333333333336,PASS
+11,water closure expected,55.0,55.0,PASS
+11,closure residual,3.0,3.0,PASS
+11,zero-input conditional ledger,43.0,43.0,PASS
+12,shared covariance difference,0.20999999999999996,0.21,PASS
+12,independent contrast variance,0.61,0.61,PASS
+12,TOST CI lower rounded,-0.022,-0.022,PASS
+12,TOST CI upper rounded,0.142,0.142,PASS
+12,unadjusted equivalence,1.0,1.0,PASS
+12,asymmetric log margins,1.0,1.0,PASS
+13,economic stationary derivative,-8.881784197001252e-16,0.0,PASS
+13,continuous optimum independent search,57.57403223177886,57.57403160301613,PASS
+13,economic optimum rounded,57.57,57.57,PASS
+13,finite grid optimum,60.0,60.0,PASS
+13,known signed integral,8.0,8.0,PASS
+13,neural signed integral,-4.0,-4.0,PASS
+13,total signed integral,4.0,4.0,PASS
+13,neural absolute fraction,0.3333333333333333,0.3333333333333333,PASS
+13,cancellation,0.6666666666666667,0.6666666666666666,PASS

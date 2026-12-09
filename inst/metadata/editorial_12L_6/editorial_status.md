@@ -1,0 +1,3 @@
+# 12L.6 consolidation
+
+40 SVGs, 40 PNGs, 40 vector A4 landscape PDF pages and 40 offline HTML entries; 139 figure placements in 39 vignettes. Contact sheets of all SVGs and PDF pages reviewed; F20 radical and F27 sum inspected in detail. Only F27 SVG changed (font alias). PNG previews avoid user-side font dependencies. 241 generation/render checks and 442 integration/structure checks passed. Historical replay of the four original snapshots: 97 + 110 + 146 + 147 = 500 passed. HTML parsing and embedded bytes checked; browser file navigation was administratively blocked. Native R/Rscript/Julia unavailable; rendering of Rmd galleries, full scientific review, and historical acceptance remain pending.

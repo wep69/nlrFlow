@@ -1,0 +1,13 @@
+id,requirement,status,evidence_needed
+M01,Source lineage and manifest,PASS_STATIC_ONLY,hash manifest and source diff
+M02,Static API preservation,PASS_STATIC_ONLY,NAMESPACE and lexical signature comparison
+M03,Native parse and installation,BLOCKED_NOT_RUN,fresh R library and parse/install logs
+M04,Native unit/regression tests,BLOCKED_NOT_RUN,all required tests and skip ledger
+M05,38 historical gates,BLOCKED_NOT_RUN,individual reviewed scientific evidence
+M06,Native NIST fit validation,BLOCKED_NOT_RUN,attempts including singular fits
+M07,R/Julia real backend parity,BLOCKED_NOT_RUN,native backend evidence and versions
+M08,Scientific simulation confirmation,BLOCKED_NOT_RUN,independent confirmatory runs with MCSE
+M09,R CMD build/check full,BLOCKED_NOT_RUN,tarball and 00check.log by platform
+M10,Documentation and examples,BLOCKED_NOT_RUN,compiled vignettes and audited pkgdown
+M11,Dependency and API compatibility,BLOCKED_NOT_RUN,native API and optional backend tests
+M12,Editorial and distribution approval,BLOCKED_NOT_RUN,reviewed package release record

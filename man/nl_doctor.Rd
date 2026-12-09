@@ -7,10 +7,10 @@
 nl_doctor()
 }
 \value{
-A structured environment report.
+A structured environment report, including the backend registry, covariance policy and scientific validation status.
 }
 \description{
-Checks optional engines, R version, package source version, and capability availability without installing anything.
+Reports the R environment, registered built-in backend identities, dependency probes and restrictions without installing anything. It does not certify any scientific method.
 }
 \examples{
 nl_doctor()

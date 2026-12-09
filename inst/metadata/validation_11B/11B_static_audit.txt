@@ -1,0 +1,20 @@
+PASS version
+PASS old manifest integrity
+PASS old paths preserved
+PASS export continuity
+PASS blocks
+PASS registered equations and existing derived API unchanged
+PASS point and grid checks
+PASS endpoint and transition masks
+PASS positive-response RGR
+PASS original coordinate alignment
+PASS exact growth and integration reuse
+PASS independent reference checks
+PASS fixture coverage
+PASS analytic scenarios
+PASS native tests prepared
+PASS example coverage
+PASS manual arguments
+PASS backlog continuity
+PASS vignette updates
+19/19 static checks

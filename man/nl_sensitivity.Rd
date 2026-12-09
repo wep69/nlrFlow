@@ -11,7 +11,8 @@ nl_sensitivity(
   summary_fun = mean,
   n = 500,
   delta = 0.05,
-  seed = 20260817
+  seed = 20260817,
+  B = 0L
 )
 }
 \arguments{
@@ -28,14 +29,17 @@ nl_sensitivity(
 \item{delta}{Relative step for local/Morris calculations.}
 
 \item{seed}{Random seed.}
+
+\item{B}{Optional Monte Carlo bootstrap resamples (0 or at least 2); not available for local derivatives.}
 }
 \value{
 An \code{nlr_sensitivity} object with method-specific indices.
 }
 \description{
 Calculates local finite-difference sensitivities, Morris elementary effects,
-or Monte Carlo Sobol first-order and total-effect indices for an arbitrary
-scalar model summary.
+(continuous OAT trajectories with unit-range effects), or Monte Carlo Sobol
+first-order and total-effect indices under independent uniform inputs for an arbitrary
+scalar deterministic model summary. Optional Monte Carlo bootstrap uses complete paired rows or trajectories. It estimates computational error, not parameter uncertainty. Local results include a refined step comparison; Sobol estimates are not clipped.
 }
 \examples{
 nl_sensitivity(function(p)p["A"]*(1-exp(-p["k"]*(1:10))),matrix(c(10,30,.05,.5),2,2,byrow=TRUE,dimnames=list(c("A","k"),c("lower","upper"))),"local")

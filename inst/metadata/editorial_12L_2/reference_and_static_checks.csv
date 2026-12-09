@@ -1,0 +1,98 @@
+group,check,status
+SVG,F01 ratio 3:2,PASS
+SVG,F01 native vector paths; no raster image,PASS
+SVG,F01 title and accessible description,PASS
+SVG,F01 editable text nodes and footer,PASS
+SVG,F01 no external links or script,PASS
+SVG,F02 ratio 3:2,PASS
+SVG,F02 native vector paths; no raster image,PASS
+SVG,F02 title and accessible description,PASS
+SVG,F02 editable text nodes and footer,PASS
+SVG,F02 no external links or script,PASS
+SVG,F03 ratio 3:2,PASS
+SVG,F03 native vector paths; no raster image,PASS
+SVG,F03 title and accessible description,PASS
+SVG,F03 editable text nodes and footer,PASS
+SVG,F03 no external links or script,PASS
+SVG,F04 ratio 3:2,PASS
+SVG,F04 native vector paths; no raster image,PASS
+SVG,F04 title and accessible description,PASS
+SVG,F04 editable text nodes and footer,PASS
+SVG,F04 no external links or script,PASS
+SVG,F05 ratio 3:2,PASS
+SVG,F05 native vector paths; no raster image,PASS
+SVG,F05 title and accessible description,PASS
+SVG,F05 editable text nodes and footer,PASS
+SVG,F05 no external links or script,PASS
+SVG,F06 ratio 3:2,PASS
+SVG,F06 native vector paths; no raster image,PASS
+SVG,F06 title and accessible description,PASS
+SVG,F06 editable text nodes and footer,PASS
+SVG,F06 no external links or script,PASS
+SVG,F07 ratio 3:2,PASS
+SVG,F07 native vector paths; no raster image,PASS
+SVG,F07 title and accessible description,PASS
+SVG,F07 editable text nodes and footer,PASS
+SVG,F07 no external links or script,PASS
+SVG,F08 ratio 3:2,PASS
+SVG,F08 native vector paths; no raster image,PASS
+SVG,F08 title and accessible description,PASS
+SVG,F08 editable text nodes and footer,PASS
+SVG,F08 no external links or script,PASS
+SVG,F09 ratio 3:2,PASS
+SVG,F09 native vector paths; no raster image,PASS
+SVG,F09 title and accessible description,PASS
+SVG,F09 editable text nodes and footer,PASS
+SVG,F09 no external links or script,PASS
+SVG,F10 ratio 3:2,PASS
+SVG,F10 native vector paths; no raster image,PASS
+SVG,F10 title and accessible description,PASS
+SVG,F10 editable text nodes and footer,PASS
+SVG,F10 no external links or script,PASS
+SVG,ten separate SVGs,PASS
+F02,quadratic coefficient superposition,PASS
+F02,exponential not linear in k,PASS
+F03,stationary points,PASS
+F03,two minima and saddle along x,PASS
+F03,left basin lower objective,PASS
+F04,logistic inflection fraction,PASS
+F04,logistic half-response fraction,PASS
+F04,logistic second derivative near zero,PASS
+F04,logistic monotonicity,PASS
+F04,Gompertz inflection fraction,PASS
+F04,Gompertz half-response fraction,PASS
+F04,Gompertz second derivative near zero,PASS
+F04,Gompertz monotonicity,PASS
+F04,Richards inflection fraction,PASS
+F04,Richards half-response fraction,PASS
+F04,Richards second derivative near zero,PASS
+F04,Richards monotonicity,PASS
+F05,maximum growth,PASS
+F05,zero acceleration,PASS
+F05,acceleration sign change,PASS
+F05,threshold crossing,PASS
+F05,integrated rate,PASS
+F06,530 rows,PASS
+F06,ten days,PASS
+F06,53 per day,PASS
+F06,ten mean rows and counts,PASS
+F06,fruit_length mean rows agree with raw,PASS
+F06,fruit_diameter mean rows agree with raw,PASS
+F07,quadratic stationary knot,PASS
+F07,quadratic derivative at join,PASS
+F07,linear sharp join,PASS
+F07,Mitscherlich below asymptote at finite doses,PASS
+F08,zero initial water depth,PASS
+F08,integral of rate over interval,PASS
+F08,rate positive and decreasing,PASS
+F09,saturation at zero suction,PASS
+F09,decreasing retention bounded by residual and saturated fractions,PASS
+F09,limit toward residual,PASS
+F10,zero-concentration responses,PASS
+F10,Langmuir upper bound,PASS
+F10,Freundlich unbounded growth illustration,PASS
+F10,positive concave examples,PASS
+STATIC,100 exports,PASS
+STATIC,48 vignettes,PASS
+STATIC,124 Rd files,PASS
+STATIC,mapped vignette files exist,PASS

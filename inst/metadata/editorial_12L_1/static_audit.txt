@@ -1,0 +1,27 @@
+PASS: original IDs unchanged and ordered
+PASS: prompt IDs unchanged and ordered
+PASS: titles and original vignette IDs preserved
+PASS: 40 distinct prompt paths
+PASS: 40 distinct native asset stems
+PASS: exactly 40 prompt files
+PASS: all prompt paths exist
+PASS: four batches of ten
+PASS: four batch files
+PASS: 100 public exports preserved
+PASS: all mapped interfaces are exported and documented
+PASS: 48 vignettes preserved
+PASS: original vignette targets resolved including bilingual V42
+PASS: captions and alt text populated and distinct
+PASS: original scientific guardrails retained
+PASS: all prompts have independent image instruction and pending review
+PASS: all prompts contain expected title, ID, three panels and rejection gate
+PASS: four batches reproduce individual prompts verbatim
+PASS: asset ledger IDs ordered
+PASS: asset ledger pending with no invented asset metadata
+PASS: no generated assets in planning directory
+PASS: F06 raw counts verified against packaged dataset
+PASS: F06 mean counts verified against packaged dataset
+PASS: canonical prior combined PDF matches original hash
+PASS: version synchronized
+PASS: planning source excluded from R CMD build
+26/26 static checks passed

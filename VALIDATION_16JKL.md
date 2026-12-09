@@ -1,0 +1,1 @@
+Historical evidence 0.12.0.9028 is not evidence for the current version. See inst/metadata/validation_16JKL. All 38 gates remain open. No scientific runtime changes in 16JKL; source distribution, audit and native drivers only.

@@ -1,0 +1,5 @@
+case,rhs,rss,n,p
+Lanczos3,b1*exp(-b2*x)+b3*exp(-b4*x)+b5*exp(-b6*x),1.6117193594e-08,24,6
+BoxBOD,b1*(-expm1(-b2*x)),1168.0088766,6,2
+Rat43,b1*exp(-log1p(exp(b2-b3*x))/b4),8786.404908,15,4
+Misra1b,b1*(-expm1(-2*log1p(b2*x/2))),0.075464681533,14,2

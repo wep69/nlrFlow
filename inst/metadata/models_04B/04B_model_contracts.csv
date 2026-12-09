@@ -1,0 +1,25 @@
+model,predictor_domain,recommended_parameters,enforcement,limitation,canonical_rhs
+logistic,signed real,Asym>0; scal>0 for increasing growth,registered_point_checks_04B,,Asym*stats::plogis((x-xmid)/scal)
+gompertz,signed real,Asym>0; k>0 for increasing growth,registered_point_checks_04B,B can overflow for distant origins; use centered canonical form.,Asym * exp(-exp(-k * (x - xmid)))
+richards,signed real,Asym>0; scal>0; nu>0,registered_point_checks_04B,,"Asym*exp(-(pmax(((xmid-x)/scal),0)+log1p(exp(-abs(((xmid-x)/scal)))))/nu)"
+chapman_richards,x >= 0,Asym>0; k>0; m>0,registered_point_checks_04B,,Asym*(-expm1(-k*x))^m
+mitscherlich,x >= 0 for dose,Asym>0; delta>0; k>0 for rising response,registered_point_checks_04B,,Asym - delta * exp(-k * x)
+michaelis_menten,x >= 0,Vmax>0; Km>0,registered_point_checks_04B,,Vmax*stats::plogis(log(x)-log(Km))
+hill,x >= 0,top>bottom; EC50>0; h>0 for increasing response,registered_point_checks_04B,,bottom+(top-bottom)*stats::plogis(h*(log(x)-log(EC50)))
+monomolecular,x >= 0 for elapsed time,Asym>y0; k>0 for increasing response,registered_point_checks_04B,Equivalent to the Mitscherlich parameterization on common support.,Asym - (Asym-y0) * exp(-k*x)
+power,x > 0 (arbitrary real exponent),a>0 for positive response; b real,registered_point_checks_04B,Zero rejected by registered paths even when a particular exponent admits a limit; explicit formula for alternative support.,a * x^b
+linear_plateau,x >= 0 for dose,slope>0; breakpoint>=0 for maximizing plateau,registered_point_checks_04B,Nondifferentiable at breakpoint; signed or declining variants need separate scientific interpretation.,"ifelse(x < breakpoint, intercept + slope*x, intercept + slope*breakpoint)"
+quadratic_plateau,x >= 0,b1>0; b2<0,registered_point_checks_04B,,"ifelse(x < -b1/(2*b2), b0+b1*x+b2*x^2, b0-b1^2/(4*b2))"
+rectangular_hyperbola,x >= 0 (irradiance),Amax>0; alpha>0; Rd>=0,registered_point_checks_04B,"Net asymptote Amax-Rd, not Amax.",Amax*alpha*x/(Amax + alpha*x) - Rd
+nonrectangular_hyperbola,x >= 0 (irradiance),Amax>0; alpha>0; 0<=theta<=1; Rd>=0,registered_point_checks_04B,Rationalized physical equation; theta=0 is the rectangular limit. At theta=1 and alpha*x=Amax the curve is nondifferentiable; no ordinary gradient there.,"pmin(Amax,alpha*x)*(2/(1+(pmin(Amax,alpha*x)/pmax(Amax,alpha*x))+sqrt((1-(pmin(Amax,alpha*x)/pmax(Amax,alpha*x)))^2+4*(1-theta)*(pmin(Amax,alpha*x)/pmax(Amax,alpha*x)))))-Rd"
+gaussian_peak,signed real,amplitude>0; sigma>0,registered_point_checks_04B,,baseline + amplitude*exp(-0.5*((x-mu)/sigma)^2)
+weibull_growth,x >= 0,Asym>0; scal>0; shape>0,registered_point_checks_04B,Negative predictor rejected on registered paths; no silent clamp.,-Asym*expm1(-(x/scal)^shape)
+von_bertalanffy,"x >= log(b)/k for b>0, k>0",Asym>0; b>0; k>0,registered_point_checks_04B,"Physical support x >= log(b)/k checked against parameters for fit, simulation and prediction.",Asym * (1 - b*exp(-k*x))^3
+emax,x >= 0,EC50>0; Emax nonzero and signed as appropriate,registered_point_checks_04B,,E0+Emax*stats::plogis(log(x)-log(EC50))
+exponential_decay,x >= 0 for elapsed time,k>0; amplitude>0 for decreasing response,registered_point_checks_04B,,plateau + amplitude*exp(-k*x)
+langmuir,x >= 0,qmax>0; K>0,registered_point_checks_04B,,qmax*stats::plogis(log(K)+log(x))
+freundlich,x >= 0,Kf>0; n>0,registered_point_checks_04B,No finite saturation; scale changes with concentration units.,Kf * x^(1/n)
+van_genuchten,suction magnitude x >= 0 OR signed unsaturated head x <= 0; choose one convention,0<=theta_r<theta_s<=1; alpha>0; n>1,registered_point_checks_04B,"m in (0,1); abs(x) is not a saturated positive-pressure model. Response fraction, not percent.","theta_r+(theta_s-theta_r)*exp(-(1-1/n)*(pmax((n*(log(alpha)+log(abs(x)))),0)+log1p(exp(-abs((n*(log(alpha)+log(abs(x)))))))))"
+log_logistic4,x >= 0; zero evaluated by one-sided limit,top>bottom; EC50>0; slope nonzero (positive descending),registered_point_checks_04B,Exact zero-dose limit depends on the slope sign; negative doses rejected. The descriptive alternative is equivalent on strictly positive support.,bottom+(top-bottom)*stats::plogis(-slope*(log(x)-log(EC50)))
+substrate_inhibition,x >= 0,Vmax>0; Km>0; Ki>0,registered_point_checks_04B,,Vmax*x/(Km + x + x^2/Ki)
+brain_cousens,x >= 0; zero evaluated by limit,top>bottom; EC50>0; slope>1; f>=0,registered_point_checks_04B,Actual ED50 depends on branch and target; top not necessarily the peak.,bottom + (top-bottom + f*x)/(1 + exp(slope*(log(x)-log(EC50))))

@@ -1,0 +1,14 @@
+scenario,method,exact_mean,exact_variance,approx_mean,approx_variance,coverage_or_acceptance,metric_definition
+crop_exponential,exact Gaussian Laplace,10.11882323538365,0.41296922811762155,10.11882323538365,0.41296922811762155,0.95,exact posterior interval mass
+soil_michaelis,exact Gaussian Laplace,10.430652664982805,0.21844187630543002,10.430652664982805,0.21844187630543002,0.95,exact posterior interval mass
+physiology_logistic,exact Gaussian Laplace,10.118704512973093,0.8157064009311522,10.118704512973093,0.8157064009311522,0.95,exact posterior interval mass
+gamma_2.0,log-coordinate Laplace transformed,1.0,0.5,1.2840254166877414,1.0695605577589171,0.9067091959378479,exact posterior interval mass
+gamma_5.0,log-coordinate Laplace transformed,2.5,1.25,2.7629272951891193,1.6901371217568786,0.9321959892367332,exact posterior interval mass
+gamma_20.0,log-coordinate Laplace transformed,10.0,5.0,10.25315120524429,5.389982169962368,0.9454930555766177,exact posterior interval mass
+rho_0.0,meanfield reverse KL,0.0,1.0,0.0,1.0,0.9499999999999937,exact posterior interval mass
+rho_0.5,meanfield reverse KL,0.0,1.0,0.0,0.75,0.9103748944462626,exact posterior interval mass
+rho_0.9,meanfield reverse KL,0.0,1.0,0.0,0.18999999999999995,0.6070769965533787,exact posterior interval mass
+rho_0.99,meanfield reverse KL,0.0,1.0,0.0,0.01990000000000003,0.2178259143054153,exact posterior interval mass
+epsilon_0.1,ABC fixed cutoff quadrature,1.2,0.8,1.199200261272344,0.8021323808459003,0.028365,simulated acceptance fraction
+epsilon_0.5,ABC fixed cutoff quadrature,1.2,0.8,1.180162385427057,0.8527439935291898,0.141485,simulated acceptance fraction
+epsilon_1.0,ABC fixed cutoff quadrature,1.2,0.8,1.1225536545875663,1.0041912219164923,0.2787116666666667,simulated acceptance fraction

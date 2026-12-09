@@ -1,0 +1,94 @@
+function,actual_calls,distinct_call_texts,comment_excluding_minimum,guarded,roxygen_sync,modes,backend,semantic_acceptance,runtime,script_sha256
+nl_abc,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,615a419220d177090bdcea5a5e996a3d29c5ecd57a4b86e0399a9a77e86a0ec5
+nl_ad,3,3,PASS,true,MATCH,scientific application candidate,RTMB,PENDING,NOT RUN,e8ef66a9af07536d5915f50c3a58d3ccd78f868892c0d04e634ad5af8e088ce1
+nl_audit,4,4,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,4c1d846fcf23aae455ab8d207eee7a2ce504374a3381eee53b6e8bfa127c5bec
+nl_bayes,3,3,PASS,true,MATCH,scientific application candidate,brms;Stan/CmdStan,PENDING,NOT RUN,20807d1da986b3d118219ac8a4062472badd9c7ea6713f740e0c3e8422807c68
+nl_bayes_approx,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,3b45586b06c190f31a41fd23758c2222733ba866e0298527aa1f6dc02f6d143b
+nl_bayes_compare,3,3,PASS,true,MATCH,scientific application candidate,brms;posterior;loo;Stan/rstan,PENDING,NOT RUN,5b8972da65dadd1285b8fdda80fa5fbbe0ca36aa3faa1edd5e7fc19d42fb4b89
+nl_bayes_diagnose,3,3,PASS,true,MATCH,scientific application candidate,brms;posterior;Stan/rstan,PENDING,NOT RUN,b93ad0100aa2048d4d472a62ba628ad29a788d3a6d5edfff5695dc585881161a
+nl_bayes_rtmb,3,2,PASS,true,MATCH,scientific application candidate,BayesRTMB;RTMB,PENDING,NOT RUN,6eaf45bc778f8c037a09afb3d5bc32c5b9353b7f5e90ade4832d92b5b8fe4eea
+nl_boot,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,0efc137ba19b6cdbdb0007c50b3bcba1f19547a072b38210951d15539176a455
+nl_capabilities,3,1,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,bcd4ca5d75d5bf1cb43c08e39a24f8374aab63f91a763d0354341711fc62c76e
+nl_censored,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,fd571dacd198575c9164e8fc7c7a94ef828a7a92e36396abeef0937628175176
+nl_compare,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,81c7feca1eba0a34cacde00681e49564d330cb186bf0fd02b7694a81dbd1af3f
+nl_confint,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,ed128316409459726937610a089efdfcfd8941129b77e5a07839dd41c1dbaf52
+nl_conformal,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,e10167b4d1b08ce54653dbcb53284f3a5578cb912757f4b51117ae2197ae05a6
+nl_conformal_group,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,7cac09b0ed5f7a5446521333cffb283314347a2e8a49164fc39e0e79363860dc
+nl_confregion,3,1,PASS,true,MATCH,scientific application candidate,nlstools,PENDING,NOT RUN,0b51e107c7e0ce42563b23fcc5607e9ce9cd26399aa978e3b2e287b3c962b143
+nl_contrast,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,891700246894a05bd565db2b4965f96966a6019fff12aa9a53f12557d4228029
+nl_control,3,3,PASS,false,MATCH,dry-run contract,see package and upstream fit requirements,PENDING,NOT RUN,951d99e8a05732c9127b96950c58a72e0c32dfe6c835288649d2cd21986afdab
+nl_curvature,3,1,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,e89604a4143808e11dc79b94b38457a85b8f552eb3d58852bcd6bf65bf4488b9
+nl_curve_contrast,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,f5acc0eb7f76e2ed9abd95dc61729d0b94684f30fde7c71dbf3ecb20bb5cd331
+nl_curve_features,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,d579dc6a84b3f62f45da96030261688bd476493c9f1ee9194ae03307ae3dacb5
+nl_curve_test,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,1d4874fd5a6e5c6b648853e9e25607a3af2e104cf44092f60b439290cb3387d5
+nl_cv,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,6e41cfdd59bfb17b7d26cf1b3058d51ec11e3647233b2402c01f0546eba3feeb
+nl_data,3,3,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,4b61f5f8802aa94e712271785168b6ef89a10301345eb16104613e01dafa1ba7
+nl_decision,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,e81344266f912bbddb0e76257d62589299d30bff26457153b6a605ba4294671b
+nl_derive,4,2,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,f77217d8db6cb8ee265a96f3aadc02d68ae1c2f5ba3daccb927a9abdf54e8247
+nl_design,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,c3b6cf6e9bcc54e1bf35bc3c1714e0ed63eea0eae624cab83bb8fb49a8045a6e
+nl_diagnose,3,1,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,7dc438b1ec17c632ca12cb0d8a8371a965e590bc9613970164cc1c95052387cf
+nl_discover,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,5834031a0ca6b446023a9cf37865582f78773d7b972bbe9f678b8913eee73811
+nl_discriminate,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,60cd3c160c211259b12fe6665b66ad804b8c24321a925c201f273ec80f08ee54
+nl_doctor,3,1,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,9a685265cbff82555d5ae034b0d05561bd21b7c5d36629c1c88619b548e0ea6a
+nl_dynamic,3,2,PASS,true,MATCH,scientific application candidate,nlmixr2;rxode2,PENDING,NOT RUN,8dbafbe02dbed51aa739a1b428e25f258e1f30e9acf4b649f9edd8c6dd4ff07d
+nl_dynamic_design,4,4,PASS,false,MATCH,adapter fixture;scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,1732179fdffab857930a131ffc0e3f23973f6045c173c64e3166b0a44b0a1680
+nl_error_decompose,3,3,PASS,false,MATCH,adapter fixture,see package and upstream fit requirements,PENDING,NOT RUN,b166a09785f1fd89befb90d4719c83b1d633c25972e10881154fda5b6b065256
+nl_fit,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,f88fcf48f15bc6c9d2a9723b5c22cb008a394f2b089059904ed37757db29f5e8
+nl_fit_many,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,d831c1495d0ce692c50c26cab9cdb80b179ca92ab5ad416b1dd783e05988ad82
+nl_global_start,3,3,PASS,true,MATCH,scientific application candidate,GA,PENDING,NOT RUN,b2ce3046f35ad0f1b381466f078b93da53b56e45033c3e02c7f5a1a8f1256f64
+nl_gp_discrepancy,3,3,PASS,true,MATCH,scientific application candidate,DiceKriging,PENDING,NOT RUN,0af3a8ac8223dc38354e78b75458e4e4dc7320e9169e021c06b7ad06b0da52db
+nl_identify,3,1,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,b82b605cb5e823315d6152e8a98ce6546bf9e70f320d100e4ac224d0e4178e15
+nl_influence,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,b5c2ed20d6fe7772fd7c4bf8d6c22b4917f1ff565322fc7ff19ba4dc1490f85c
+nl_interpret_parameters,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,9058a98e69902b868cb4045e45505f74faf932f32f3e79dc12034c80ece9ee70
+nl_lrt,3,3,PASS,false,MATCH,negative control;scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,06df54086d830213e9d0e63f4bef95b8cf77528d5905caa331485e997742a6b0
+nl_mean_variance,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,9461c4532e8b19265d83a77ab3b7ec0831b8eb68e549f086a4c450fcc2a37985
+nl_measurement_error,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,ebff92f123ea2b852de45d920503094eb98e0b3849e545efaf319e125b42bc72
+nl_missing_physics,3,3,PASS,false,MATCH,adapter fixture,see package and upstream fit requirements,PENDING,NOT RUN,283eda240c203ba2f61c9068e74fcf2b600d662b4f57d591c6e622d1998ca7e6
+nl_mixed,3,3,PASS,true,MATCH,scientific application candidate,nlme,PENDING,NOT RUN,283ee8ca0a05d13bee4f2e6fc16a15417be228eea63d5cc21b4e9dd6c7bbf3e3
+nl_model_average,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,53e5dc1b8b46b618a61f9eb581beae5b44f6720c4d6343cc571d9bee88242488
+nl_model_info,3,3,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,cd0284536f7fd25faa26f1a79faec36b99494b51bebe2066711e3f21a2ad3643
+nl_models,3,1,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,2d6885fe613e860bcc68a6198506455607548b9398e623cc0177895a742e0bb4
+nl_multistart,3,3,PASS,true,MATCH,scientific application candidate,nls.multstart;minpack.lm,PENDING,NOT RUN,67f16fb37663b8499239a3132904c63ee81cfa6528540613e7237a484d8fd787
+nl_neural_ode,3,3,PASS,false,MATCH,dry-run contract,see package and upstream fit requirements,PENDING,NOT RUN,cec5ddc989366fb1569cb6f5b4b5a6bde40fbc74cd40b985a76219d0d264dfc7
+nl_next_measurement,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,63afdb9dd990410d5f7a9e22e39f65ed3ee92dae13898436e7adaff17376f671
+nl_ode_fit,3,3,PASS,true,MATCH,scientific application candidate,deSolve,PENDING,NOT RUN,e40d1a962258c05f57b9c4b45a6716890bcae5b9eb92208049a71f3c1259006b
+nl_ode_sensitivity,3,3,PASS,true,MATCH,scientific application candidate,deSolve,PENDING,NOT RUN,ebf8a6b0e3a05a9b9dcb650bd873c27da7875ecd89ab12b5c5dc90bedbaf06f9
+nl_ode_solve,3,3,PASS,true,MATCH,scientific application candidate,deSolve,PENDING,NOT RUN,204ea32cfda43220734ae58d21177e52bf5b1c3c550ad8433caf0a62ec40130a
+nl_pinn,3,3,PASS,false,MATCH,dry-run contract,see package and upstream fit requirements,PENDING,NOT RUN,ba4b2b9943c1447861004049f32b4d803171b9342dbbc5948e5ee7f1fedc3f1a
+nl_plot,4,3,PASS,true,MATCH,scientific application candidate,ggplot2,PENDING,NOT RUN,f0a55de46c25f895a02604b0539556f5e7591b1e9e34039e7d78c6dc06a34125
+nl_plot_diagnostics,3,1,PASS,true,MATCH,scientific application candidate,ggplot2;patchwork optional,PENDING,NOT RUN,dcd357a9540caac1cc1b75f2e3a847133d9e6279bcf2e2efae529dab5a9b5ecb
+nl_ppcheck,3,3,PASS,true,MATCH,scientific application candidate,brms;Stan/rstan,PENDING,NOT RUN,5340548b5b5e740570a61cff3db5e50a46e5bca0be2caca17846265cc00f0b8d
+nl_practical_effect,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,9cce136d92bd5f64c4eb77e2d9f689a168e4a13506732b7252dd878efadf882d
+nl_predict,3,2,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,38262c24e674f6c9afc6f9c79feae1a1733de3642b2b236f87d9e0bc3f60cf1b
+nl_propagate,6,6,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,ede34ce60ef02a80779462c70ae0156c3660cedb8eb1c329907d4fbcba749616
+nl_quantile,3,3,PASS,true,MATCH,scientific application candidate,quantreg,PENDING,NOT RUN,301450de5fc054544484f1fc6f0be3243bbf7dc29ffd9a357b1a2f45b8003147
+nl_quantile_mixed,3,3,PASS,true,MATCH,scientific application candidate,qrNLMM,PENDING,NOT RUN,fbb3b34aa517d75439b91cb91a6965227aef291840acb1ab4a18031b350c6f92
+nl_quantile_mixed_robust,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,90035a04699fcd476deb58494a069e4f9d96850a66b5f3778b798d53b75672fd
+nl_report,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,c73352a3a88ac85b987e1a4b3b1765cb8c5a56287bca0926a4cd6fa9d93a1662
+nl_robust,4,4,PASS,true,MATCH,scientific application candidate,robustbase,PENDING,NOT RUN,2827f517eacc59853fd72e55c1d82c02e914bd2fac283f3892ffd4a66a4ee220
+nl_rtmb,3,3,PASS,true,MATCH,scientific application candidate,RTMB,PENDING,NOT RUN,16d8497c2560d476f4f15d44e8fdf4d916c5c1eeac5fff0940ba6e4457925488
+nl_saemix,3,3,PASS,true,MATCH,scientific application candidate,saemix,PENDING,NOT RUN,caf72c522a0e8862608853f9e07e933e0c171e2f4cdf2421e940cb0ec68e705f
+nl_save_plot,3,3,PASS,true,MATCH,scientific application candidate,ggplot2;graphics devices,PENDING,NOT RUN,43f8a351334e9563f6bd0949b32df71449cb30ec45d0e36e766c339aac496584
+nl_sbc,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,9fc5dbeb254ee52e0aaa37855f391210e5599bf43198b62a74f56e761affbdd0
+nl_sciml_available,3,1,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,f43f1ca6ec19419b17e40536529eefc5aca49c21defa3dceeaf208cbce2dd570
+nl_sciml_diagnose,3,3,PASS,false,MATCH,adapter fixture,see package and upstream fit requirements,PENDING,NOT RUN,176f7db7ef53dbd1b0a1e1ab0049e58aaa8fecd6de10a210cb61c3f1e22c0aee
+nl_sciml_info,3,1,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,393a81d3b6bed36a51bff4044fe474b14d1b1aaa6e93a67c1f35c66d59807316
+nl_sciml_interpret,3,3,PASS,false,MATCH,adapter fixture,see package and upstream fit requirements,PENDING,NOT RUN,d8f3e7db83b1ca0f9c8840cd6e6ba2a7d6cd1868a64c99809d11d08317224e17
+nl_sciml_setup,3,2,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,8c6613a6e4d8d0d97fc483560d481b8b6e7cec0cff381427484cef99ed2c5f01
+nl_select,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,b7b6f0b9537aeae007609e446a23bac207acc1ac4c9d745d432f067c6fd5b40e
+nl_sensitivity,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,9a113ae563877448d69bc6f7570f9d01adf2d6fa86cbc86cf93af2c5568f65a6
+nl_sequential_discovery,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,ed8e1625390479f02b293d419bc4182641776b430341c8a3985699d30c5d2b0a
+nl_simulate,4,4,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,41c73de770f1e4096abcf76aab935544c86ef58cffb32726b239c39e63a5bc13
+nl_start,4,4,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,e9429cb0f721cf7da2187a4cbb4a74503af005a04e7be1f29a815873f0fc3a51
+nl_state_space,3,3,PASS,true,MATCH,scientific application candidate,ctsmTMB,PENDING,NOT RUN,88e07179983e0d1f1485dbf9a8b262a93e362864545c18c0afee783969e27b76
+nl_structural_identify,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,af62d0c5ba4ed6a110707fb68a948186978b2557b8c3a8d0e833e3cc69c0c2d4
+nl_surrogate,3,3,PASS,true,MATCH,scientific application candidate,DiceKriging (GP cases),PENDING,NOT RUN,f594c2d108eaa252c37841cb043f660effcd86dd6fcca4f0a81beccba18610bd
+nl_surrogate_validate,3,3,PASS,true,MATCH,scientific application candidate,DiceKriging (GP cases),PENDING,NOT RUN,fedb05ec340546d198e95d5faa1bd89da042727eb76ae2a581d2ad44d11a546e
+nl_symbolic,3,3,PASS,true,MATCH,scientific application candidate,reticulate;PySR/Python or Julia;SymbolicRegression,PENDING,NOT RUN,a8eeb1e2dc4cdbc724026a85fd58db93f93cdb4795ae47c93b12baf85dce0249
+nl_table,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,c6a3bdac60aeb9ccc2e9bf2e9b6de0686fe6d4079d54e780afcbf472dbbede6d
+nl_teach,3,3,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,fc72e61c61da85f10a9f47fa68886858831648419fdca1530801731383911339
+nl_truncated,3,3,PASS,true,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,05ec315942ea467e5641300fca47ea8b93d3cab754eb9241d1a010a8b3415e7e
+nl_tutor,3,1,PASS,false,MATCH,inspection,see package and upstream fit requirements,PENDING,NOT RUN,09cf7ed93602d01c4c8f2e22ccf89e32e4e3f56a13de02b691233d41bc9087eb
+nl_ude,3,3,PASS,false,MATCH,dry-run contract,see package and upstream fit requirements,PENDING,NOT RUN,ff685fd8f3d1c9be0067e0dc7a6c0998cb8b76528ac5734dfa025fd8a428d98e
+nl_ude_discover,3,3,PASS,false,MATCH,dry-run contract,see package and upstream fit requirements,PENDING,NOT RUN,f15b87cb12fcccd6c56b71f379837b1889546d638bc3e65c7fc58b2ce73e4e65
+nl_validate_candidate,3,3,PASS,false,MATCH,scientific application candidate,see package and upstream fit requirements,PENDING,NOT RUN,1e8511e59d4201c7e544656b1804206f0bf1c0a92be5d38c1a81b690f9b0a240

@@ -6,6 +6,11 @@
 \usage{
 nl_cache_clear()
 }
+\value{Invisibly returns NULL.}
 \description{
 Clear all cached results
+}
+
+\details{
+Clears recognized SHA-256 cache entries in the trusted local cache directory. The directory can be selected with \code{options(nlrFlow.cache_dir = ...)}. Refuses to clear during a cooperating write. No fit is automatically cached.
 }

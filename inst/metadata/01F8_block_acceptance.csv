@@ -1,0 +1,75 @@
+﻿block,component,priority_01A,mapped_functions,math_findings,acceptance_test,runtime,scientific_acceptance
+1,Data audit and design awareness,P0,nl_audit; nl_data,,"DIC/DBC/medidas repetidas; NA, grupos ausentes e médias com pesos; impedir pseudorreplicação.",NOT RUN,PENDING
+2,Linear vs nonlinear-in-parameters teaching,P2,nl_teach; nl_tutor,,"Confrontar exemplos linear em parâmetros, transformável e genuinamente não linear.",NOT RUN,PENDING
+3,Central nonlinear model registry,P1,.nl_model_formula; .nl_registry; nl_models,C01,"Enumerar modelos e conferir valores analíticos, nomes, domínios e derivadas.",NOT RUN,PENDING
+4,Alternative parameterizations and model cards,P1,nl_model_info; nl_models,C01;C02,Conversão ida e volta com igualdade de predição e transformação da covariância.,NOT RUN,PENDING
+5,Natural parameter constraints,P0,.nl_prepare_bounds; nl_bayes; nl_fit,C01;C03,"Testar limites ativos, valores iniciais inviáveis e priors de suporte restrito.",NOT RUN,PENDING
+6,Self-start integration,P1,.nl_registry; nl_start,,Comparar estimativas iniciais e recuperação em dados com escalas e ruídos distintos.,NOT RUN,PENDING
+7,Automatic starting values,P1,nl_start,,"Testar dados negativos, baixa amplitude, pouca saturação e escalas extremas.",NOT RUN,PENDING
+8,Multistart/global initialization,P1,nl_fit; nl_global_start; nl_multistart,C04,"Problemas multimodais, sementes, limites e comparação da função objetivo.",NOT RUN,PENDING
+9,Convergence diagnostics,P0,nl_audit; nl_fit; nl_identify,C05;C13,Forçar falha do otimizador e soluções finitas não convergentes; emitir estado inequívoco.,NOT RUN,PENDING
+10,Unified result class,P0,.nl_refit; .nl_wrap; coef.nlrfit; nl_fit; predict.nlrfit,C04;C05,"Reajuste com pesos, limites, controles, subconjunto e estrutura de erro preservados.",NOT RUN,PENDING
+11,Classical NLS,P1,nl_fit,C03,NIST StRD em níveis de dificuldade e comparação stats::nls.,NOT RUN,PENDING
+12,Levenberg-Marquardt and bounds,P1,nl_fit,C03,Comparar soluções nlsLM com referências e limites ativos.,NOT RUN,PENDING
+13,Weighted nonlinear least squares,P0,.nl_refit; nl_fit,C04,WLS com pesos conhecidos; bootstrap e CV devem preservar alinhamento dos pesos.,NOT RUN,PENDING
+14,Generalized nonlinear least squares,P0,.nl_refit; nl_fit,,Equivalência gnls em heterocedasticidade conhecida e reajuste em novas unidades.,NOT RUN,PENDING
+15,Heteroscedasticity,P0,nl_diagnose; nl_fit; nl_predict,C08,Simular variância dependente da média; cobertura em diferentes faixas de x.,NOT RUN,PENDING
+16,Residual correlation,P0,nl_cv; nl_fit; nl_mixed,,"AR(1), medidas repetidas, predição de grupos novos e CV agrupada/temporal.",NOT RUN,PENDING
+17,Qualitative factors on parameters,P1,nl_bayes; nl_contrast; nl_fit; nl_mixed,,"Curvas por tratamento, parametrizações de referência e efeitos comuns/específicos.",NOT RUN,PENDING
+18,Simultaneous curve comparison,P0,nl_curve_test; nl_lrt,C10,"Modelo restrito verdadeiro, alternativa, não aninhado e dados distintos.",NOT RUN,PENDING
+19,Parameter contrasts,P1,nl_contrast,C11,"Contrastes conhecidos, matriz de covariância correlacionada e ajuste de multiplicidade.",NOT RUN,PENDING
+20,Profile likelihood and confidence regions,P1,nl_confint; nl_confregion,C07,Perfil assimétrico e região conjunta com cobertura simulada.,NOT RUN,PENDING
+21,Wald/delta intervals,P0,nl_confint; nl_predict,C07;C08,Comparar intervalos com solução linearizada e modelos com curvatura forte.,NOT RUN,PENDING
+22,Profile likelihood intervals,P1,nl_confint; nl_confregion,C07,Forçar falha do perfil; identificar método efetivamente usado e avisos.,NOT RUN,PENDING
+23,Residual bootstrap,P0,.nl_refit; nl_boot,C04;C06,Cobertura IID e rejeição/alternativa quando resíduos não intercambiáveis.,NOT RUN,PENDING
+24,Parametric bootstrap,P0,.nl_refit; nl_boot,C04;C06,Recuperar cobertura sob variância não constante e correlação; bloquear motores incompatíveis.,NOT RUN,PENDING
+25,Case bootstrap,P0,.nl_refit; nl_boot,C04;C06,Casos IID com pesos; detectar dados agrupados e preservar índices.,NOT RUN,PENDING
+26,Stratified/cluster bootstrap,P0,nl_boot,C06,"Reamostrar grupos dentro de estratos; conferir IDs, tamanhos, NA e cluster único.",NOT RUN,PENDING
+27,Wild bootstrap,P0,nl_boot,C06,Cobertura heterocedástica IID e desenho agrupado com estratégia apropriada.,NOT RUN,PENDING
+28,Percentile/BCa intervals,P0,nl_boot; nl_confint,C06;C07,Cobertura percentil/BCa e jackknife por conglomerado; registrar método efetivo.,NOT RUN,PENDING
+29,Confidence and prediction bands,P0,nl_boot; nl_predict,C08,"Cobertura pontual e simultânea, diferentes motores e estruturas de erro.",NOT RUN,PENDING
+30,Uncertainty for derived functions,P1,nl_boot; nl_derive,C12,"Curva logística com derivadas analíticas, AUC e ponto de inflexão; cobertura.",NOT RUN,PENDING
+31,Robust nonlinear regression,P1,nl_robust,,Contaminação vertical e de alavanca; comparar estimativas e sensibilidade.,NOT RUN,PENDING
+32,Nonlinear quantile regression,P1,nl_quantile,,Distribuição assimétrica e heterocedástica; calibração por quantil.,NOT RUN,PENDING
+33,Nonlinear mixed effects,P0,nl_fit; nl_mixed,C08,Simular indivíduos e blocos; recuperação de componentes e novos grupos.,NOT RUN,PENDING
+34,SAEM mixed effects,P1,nl_saemix,,Comparar modelo conhecido com saemix direto; verificar parâmetros e efeitos aleatórios.,NOT RUN,PENDING
+35,Bayesian nonlinear models,P1,nl_bayes,C16,"Modelos não lineares simulados, priors plausíveis e recuperação posterior.",NOT RUN,PENDING
+36,Bayesian model checking,P1,nl_bayes_compare; nl_bayes_diagnose; nl_ppcheck,C16,"Cadeias problemáticas e bem misturadas; PPC, diagnóstico e bloqueio de conclusão indevida.",NOT RUN,PENDING
+37,Non-Gaussian/distributional nonlinear models,P1,nl_bayes,C16,"Testar Gaussian, lognormal e família discreta compatível com a função de ligação.",NOT RUN,PENDING
+38,Qualitative factors and curve hypotheses,P0,nl_bayes; nl_curve_test; nl_fit; nl_mixed,C10,"Efeitos em parâmetros, interação, contrastes e hipóteses de curvas com dados iguais.",NOT RUN,PENDING
+39,Large equation library,P1,.nl_registry; nl_model_info; nl_models; nl_start,C01;C02;C03,"Verificar cada equação, domínio, limites, parametrização e referência.",NOT RUN,PENDING
+40,Biological derived quantities,P1,nl_derive,C02;C12,Comparar valores analíticos e quadratura independente; casos sem inflexão.,NOT RUN,PENDING
+41,Model comparison and prediction metrics,P0,nl_bayes_compare; nl_compare; nl_cv; nl_fit_many; nl_lrt; nl_select,C04;C05;C09;C10;C16,"Dados distintos, pesos distintos, CV por grupo e RMSE global dos erros out-of-fold.",NOT RUN,PENDING
+42,Diagnostics and identifiability,P1,nl_curvature; nl_diagnose; nl_identify; nl_influence,C13,"Casos com resíduos correlacionados, observações influentes e parâmetros aliasados.",NOT RUN,PENDING
+43,Dynamic/ODE models,P1,nl_dynamic; nl_ode_solve,,"ODE analítica, passo/tolerância e recuperação de parâmetros em dados simulados.",NOT RUN,PENDING
+44,Expanded didactic module,P2,nl_plot; nl_plot_diagnostics; nl_report; nl_table; nl_teach; nl_tutor,,"Renderizar todas as vinhetas; conferir saídas, exemplos e interpretação baseada em resultados.",NOT RUN,PENDING
+45,Automatic differentiation / RTMB,P1,nl_ad; nl_rtmb,,Comparar derivadas analíticas e diferenças finitas em funções conhecidas.,NOT RUN,PENDING
+46,Fast Laplace and BayesRTMB,P1,nl_bayes_approx; nl_bayes_rtmb,,"Comparar médias, variâncias e caudas a posterior conhecida e MCMC.",NOT RUN,PENDING
+47,Nonlinear quantile mixed models,P1,nl_quantile_mixed,,Simular agrupamentos com quantis conhecidos; comparar qrNLMM direto.,NOT RUN,PENDING
+48,Robust nonlinear quantile mixed sensitivity,P1,nl_quantile_mixed_robust,C18,"Simulações com contaminação, sensibilidade à penalização e comparação independente.",NOT RUN,PENDING
+49,Conformal prediction,P0,.nl_refit; nl_conformal,C14,"Cobertura finita IID, amostras pequenas e treino/calibração separados.",NOT RUN,PENDING
+50,Cluster/group conformal prediction,P0,.nl_refit; nl_conformal_group,C14,Grupos desiguais e dependentes; calibração por unidade e cobertura marginal/grupo.,NOT RUN,PENDING
+51,Measurement-error nonlinear models,P1,nl_measurement_error,C17,"Recuperar parâmetros com erros em x/y conhecidos, cenários heterogêneos e limites.",NOT RUN,PENDING
+52,Joint mean-variance nonlinear models,P1,nl_mean_variance,C17,Comparar parâmetros de média/variância e cobertura sob heterocedasticidade.,NOT RUN,PENDING
+53,Censored/truncated nonlinear regression,P1,nl_censored; nl_truncated,C17,"Comparar likelihood de referência, censura extrema e truncamento unilateral/bilateral.",NOT RUN,PENDING
+54,Structural identifiability,P0,nl_structural_identify,C13,"Modelo com parâmetros confundidos, Jacobiana retangular e reparametrização.",NOT RUN,PENDING
+55,Global sensitivity analysis,P1,nl_sensitivity,C19,"Funções aditivas/Ishigami, variância nula e entradas correlacionadas.",NOT RUN,PENDING
+56,Optimal experimental design,P1,nl_design; nl_next_measurement,C20,Comparar D/A/E/c com enumeração em desenho pequeno e ganhos após reajuste.,NOT RUN,PENDING
+57,Stochastic state-space nonlinear models,P1,nl_state_space,,Simular estado linear conhecido e comparar filtro de referência.,NOT RUN,PENDING
+58,Process error versus measurement error,P1,nl_error_decompose,,Recuperar variâncias de processo/observação e detectar confusão.,NOT RUN,PENDING
+59,Mechanistic + Gaussian-process discrepancy,P1,nl_gp_discrepancy,,"Dados com discrepância conhecida, validação independente e sensibilidade ao kernel.",NOT RUN,PENDING
+60,Surrogate-assisted nonlinear inference,P1,nl_surrogate; nl_surrogate_validate,,"Funções conhecidas, desenho de treino/teste independente e cobertura.",NOT RUN,PENDING
+61,Sparse/cubature uncertainty propagation,P1,nl_propagate,C15,"Transformações lineares exatas, funções não lineares e comparação Monte Carlo.",NOT RUN,PENDING
+62,Approximate Bayesian computation,P1,nl_abc,C21,Posterior analítica simples; sensibilidade à tolerância e taxa de aceitação.,NOT RUN,PENDING
+63,Variational/Laplace Bayesian inference,P1,nl_bayes_approx; nl_bayes_rtmb,,Posterior assimétrica/multimodal versus MCMC e calibração.,NOT RUN,PENDING
+64,Symbolic regression,P1,nl_symbolic,,"Recuperação de equação conhecida, unidade, domínio e teste externo congelado.",NOT RUN,PENDING
+65,Knowledge-guided equation discovery and validation,P0,nl_discover; nl_validate_candidate,,Equações plausíveis/inadmissíveis e avaliação externa sem vazamento.,NOT RUN,PENDING
+66,Automated model discrimination,P0,nl_compare; nl_cv; nl_discriminate,C10,"Modelos equivalentes/não comparáveis, ranking estável sob reamostragem.",NOT RUN,PENDING
+67,Sequential experimental discovery,P1,nl_sequential_discovery,C20,Ciclo simular-medida-reajustar; comparar com seleção aleatória.,NOT RUN,PENDING
+68,Neural ordinary differential equations,P1,nl_neural_ode; nl_sciml_available; nl_sciml_setup,C22,"Recuperar ODE conhecida, tolerâncias, sementes e erro fora do horizonte.",NOT RUN,PENDING
+69,Universal differential equations,P1,nl_sciml_setup; nl_ude,C22,Ablação mecanismo/UDE/neural e recuperação de termo ausente.,NOT RUN,PENDING
+70,Physics-informed neural networks,P1,nl_pinn; nl_sciml_setup,C22,"Comparação com solução independente, resíduos físicos e parâmetros recuperados.",NOT RUN,PENDING
+71,Missing-physics discovery,P1,nl_missing_physics,,"Termo ausente conhecido, controles sem termo e análise de escala/ruído.",NOT RUN,PENDING
+72,UDE to symbolic equation discovery,P1,nl_ude_discover,,"Recuperar equação conhecida, operadores congelados, unidades e erro independente.",NOT RUN,PENDING
+73,SciML diagnostics and reproducibility,P1,nl_sciml_available; nl_sciml_diagnose; nl_sciml_info,C22,"Executar múltiplas sementes, falhas conhecidas, registrar manifestos e métricas.",NOT RUN,PENDING
+74,Dynamic optimal design and control,P1,nl_control; nl_dynamic_design,C22,"Ganho pós-medida e controle versus baselines, integral de insumo e viabilidade.",NOT RUN,PENDING

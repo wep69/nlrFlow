@@ -1,0 +1,192 @@
+template:
+  bootstrap: 5
+  params:
+    noindex: true
+development:
+  mode: unreleased
+destination: docs
+reference:
+- title: API section 1
+  contents:
+  - nl_audit
+  - nl_data
+- title: API section 2
+  contents:
+  - nl_interpret_parameters
+  - nl_model_info
+  - nl_models
+  - nl_teach
+- title: API section 3
+  contents:
+  - nl_diagnose
+  - nl_fit
+  - nl_fit_many
+  - nl_global_start
+  - nl_influence
+  - nl_multistart
+  - nl_start
+- title: API section 4
+  contents:
+  - nl_curve_features
+  - nl_derive
+- title: API section 5
+  contents:
+  - nl_boot
+  - nl_confint
+  - nl_confregion
+  - nl_curvature
+  - nl_predict
+- title: API section 6
+  contents:
+  - nl_censored
+  - nl_lrt
+  - nl_mean_variance
+  - nl_measurement_error
+  - nl_mixed
+  - nl_quantile
+  - nl_quantile_mixed
+  - nl_quantile_mixed_robust
+  - nl_robust
+  - nl_saemix
+  - nl_truncated
+- title: API section 7
+  contents:
+  - nl_abc
+  - nl_ad
+  - nl_bayes
+  - nl_bayes_approx
+  - nl_bayes_compare
+  - nl_bayes_diagnose
+  - nl_bayes_rtmb
+  - nl_ppcheck
+  - nl_rtmb
+  - nl_sbc
+- title: API section 8
+  contents:
+  - nl_compare
+  - nl_conformal
+  - nl_conformal_group
+  - nl_cv
+  - nl_model_average
+  - nl_select
+  - nl_simulate
+- title: API section 9
+  contents:
+  - nl_design
+  - nl_error_decompose
+  - nl_gp_discrepancy
+  - nl_identify
+  - nl_propagate
+  - nl_sensitivity
+  - nl_structural_identify
+  - nl_surrogate
+  - nl_surrogate_validate
+- title: API section 10
+  contents:
+  - nl_dynamic
+  - nl_neural_ode
+  - nl_ode_fit
+  - nl_ode_sensitivity
+  - nl_ode_solve
+  - nl_pinn
+  - nl_sciml_available
+  - nl_sciml_info
+  - nl_sciml_setup
+  - nl_state_space
+  - nl_ude
+- title: API section 11
+  contents:
+  - nl_control
+  - nl_discover
+  - nl_discriminate
+  - nl_dynamic_design
+  - nl_missing_physics
+  - nl_next_measurement
+  - nl_sequential_discovery
+  - nl_symbolic
+  - nl_ude_discover
+  - nl_validate_candidate
+- title: API section 12
+  contents:
+  - nl_contrast
+  - nl_curve_contrast
+  - nl_curve_test
+  - nl_practical_effect
+- title: API section 13
+  contents:
+  - nl_decision
+  - nl_sciml_diagnose
+  - nl_sciml_interpret
+- title: API section 14
+  contents:
+  - nl_cache_clear
+  - nl_cache_info
+  - nl_capabilities
+  - nl_doctor
+  - nl_list_engines
+  - nl_migrate_fit
+  - nl_plot
+  - nl_plot_diagnostics
+  - nl_register_engine
+  - nl_report
+  - nl_save_plot
+  - nl_table
+  - nl_tutor
+  - nl_wizard
+- title: Other documented topics
+  contents:
+  - nlrFlow-datasets
+  - nlr_ode-methods
+  - nlrfit-methods
+  - vcov.nlrfit
+articles:
+- title: Vignettes and tutorials
+  contents:
+  - v01-foundations
+  - v02-starting-values-convergence
+  - v03-okra-case-study
+  - v04-agronomy-general
+  - v05-soils
+  - v06-soil-fertility
+  - v07-plant-physiology
+  - v08-bootstrap-inference
+  - v09-robust-quantile
+  - v10-gnls-factors
+  - v11-mixed-effects
+  - v12-bayesian
+  - v13-diagnostics-identifiability
+  - v14-publication-outputs
+  - v15-state-of-the-art
+  - v16-simulation-validation
+  - v17-api-reference-1
+  - v18-api-reference-2
+  - v19-api-reference-3
+  - v20-dynamic-ode
+  - v21-automatic-differentiation-rtmb
+  - v22-conformal-measurement-error
+  - v23-sensitivity-optimal-design
+  - v24-distributional-censoring-quantile
+  - v25-identifiability-state-space
+  - v26-gp-surrogate-abc-uncertainty
+  - v27-phase-d1-api-examples
+  - v28-symbolic-knowledge-discovery
+  - v29-model-discrimination-sequential-discovery
+  - v30-phase-d2-api-examples
+  - v31-neural-ode-agronomy
+  - v32-ude-mechanistic-crop-growth
+  - v33-pinn-soil-water-richards
+  - v34-pinn-and-neural-dynamics-plant-physiology
+  - v35-missing-physics-fertility-and-soils
+  - v36-ude-symbolic-mechanism-discovery
+  - v37-sciml-diagnostics-and-reproducibility
+  - v38-dynamic-design-and-optimal-measurement
+  - v39-dynamic-irrigation-and-fertigation-control
+  - v40-full-sciml-discovery-cycle
+  - v41-phase-e-api-examples
+  - v42-getting-started-tutorial-pt
+  - v42-getting-started-tutorial
+  - v43-parameter-interpretation
+  - v44-curve-features
+  - v45-scientific-contrasts
+  - v46-practical-relevance
+  - v47-sciml-interpretation

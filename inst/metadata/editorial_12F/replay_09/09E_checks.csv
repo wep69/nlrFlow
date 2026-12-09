@@ -1,0 +1,57 @@
+check,status
+tail LP 0 0.05,PASS
+permutation 0 0.05,PASS
+tail LP 0 0.25,PASS
+permutation 0 0.25,PASS
+tail LP 0 0.6,PASS
+permutation 0 0.6,PASS
+tail LP 0 1.0,PASS
+permutation 0 1.0,PASS
+tail LP 1 0.05,PASS
+permutation 1 0.05,PASS
+tail LP 1 0.25,PASS
+permutation 1 0.25,PASS
+tail LP 1 0.6,PASS
+permutation 1 0.6,PASS
+tail LP 1 1.0,PASS
+permutation 1 1.0,PASS
+tail LP 2 0.05,PASS
+permutation 2 0.05,PASS
+tail LP 2 0.25,PASS
+permutation 2 0.25,PASS
+tail LP 2 0.6,PASS
+permutation 2 0.6,PASS
+tail LP 2 1.0,PASS
+permutation 2 1.0,PASS
+tail LP 3 0.05,PASS
+permutation 3 0.05,PASS
+tail LP 3 0.25,PASS
+permutation 3 0.25,PASS
+tail LP 3 0.6,PASS
+permutation 3 0.6,PASS
+tail LP 3 1.0,PASS
+permutation 3 1.0,PASS
+fractional atom,PASS
+continuous margin cost 0.0,PASS
+grid proximity cost 0.0,PASS
+continuous margin cost 5.0,PASS
+grid proximity cost 5.0,PASS
+continuous margin cost 15.0,PASS
+grid proximity cost 15.0,PASS
+continuous margin cost 30.0,PASS
+grid proximity cost 30.0,PASS
+continuous margin cost 45.0,PASS
+grid proximity cost 45.0,PASS
+continuous margin cost 60.0,PASS
+grid proximity cost 60.0,PASS
+expected margins,PASS
+lower margins,PASS
+worst regret,PASS
+expected action,PASS
+tail action,PASS
+regret action,PASS
+joint threshold,PASS
+physical mask,PASS
+joint not product of marginal probabilities,PASS
+joint prices and yields,PASS
+price independence not assumed,PASS

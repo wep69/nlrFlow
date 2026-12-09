@@ -1,0 +1,5 @@
+id,finding,status,evidence
+E1,DBC delete-block BCa,PATCHED_NATIVE_PENDING,test-bootstrap-intervals-06d.R
+E2,Small-draw DBC BCa rejection,PATCHED_NATIVE_PENDING,test-hierarchical-bootstrap-06b.R
+16B-03,Composite and weighted block partitions,NEW_TESTS_NATIVE_PENDING,test-post-validation-16b.R
+16B-04,Confirmatory coverage,OPEN,No coverage certification

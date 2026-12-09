@@ -1,0 +1,57 @@
+check,status
+decay state,PASS
+decay sensitivity initial,PASS
+decay analytic rhs sensitivity,PASS
+decay central rhs sensitivity,PASS
+decay trajectory differences,PASS
+decay central rhs trajectory,PASS
+decay expected rank,PASS
+decay fit success,PASS
+decay fitted parameters,PASS
+decay objective,PASS
+decay local covariance,PASS
+decay recovery,PASS
+logistic state,PASS
+logistic sensitivity initial,PASS
+logistic analytic rhs sensitivity,PASS
+logistic central rhs sensitivity,PASS
+logistic trajectory differences,PASS
+logistic central rhs trajectory,PASS
+logistic expected rank,PASS
+logistic fit success,PASS
+logistic fitted parameters,PASS
+logistic objective,PASS
+logistic local covariance,PASS
+logistic recovery,PASS
+pools state,PASS
+pools sensitivity initial,PASS
+pools analytic rhs sensitivity,PASS
+pools central rhs sensitivity,PASS
+pools trajectory differences,PASS
+pools central rhs trajectory,PASS
+pools expected rank,PASS
+pools conservation sensitivity,PASS
+pools fit success,PASS
+pools fitted parameters,PASS
+pools objective,PASS
+pools local covariance,PASS
+pools recovery,PASS
+recovery state,PASS
+recovery sensitivity initial,PASS
+recovery analytic rhs sensitivity,PASS
+recovery central rhs sensitivity,PASS
+recovery trajectory differences,PASS
+recovery central rhs trajectory,PASS
+recovery expected rank,PASS
+recovery fit success,PASS
+recovery fitted parameters,PASS
+recovery objective,PASS
+recovery local covariance,PASS
+recovery recovery,PASS
+confounded state,PASS
+confounded sensitivity initial,PASS
+confounded analytic rhs sensitivity,PASS
+confounded central rhs sensitivity,PASS
+confounded trajectory differences,PASS
+confounded central rhs trajectory,PASS
+confounded expected rank,PASS

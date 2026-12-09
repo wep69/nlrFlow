@@ -13,13 +13,10 @@ A data frame describing model names, categories, parameters, and equations.
 Returns the built-in model registry used by model-based fitting and teaching functions.
 }
 \examples{
-# Example 1: okra fruit growth
-okra <- nl_data("okra_growth_means")
-# Example 2: soil fertility
-fert <- nl_data("soil_fertility_p")
-# Example 3: plant physiology
-phys <- nl_data("plant_physiology_light")
-head(nl_models())
-subset(nl_models(), category == "fertility")
-subset(nl_models(), category == "physiology")
+# Identify available growth models and parameter names.
+subset(nl_models(),category=="growth",select=c(model,parameters))
+# Select fertilizer-response model candidates.
+subset(nl_models(),category=="fertility")
+# Inspect physiological response equations.
+subset(nl_models(),category=="physiology",select=c(model,equation))
 }

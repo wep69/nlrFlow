@@ -1,0 +1,8 @@
+file,status,before_prose_approx,after_prose_approx,before_R_chunks,after_R_chunks,length_status,words_to_minimum,native_status
+v14-publication-outputs.Rmd,REVISED,181,779,5,6,BELOW GUIDE,3221,NOT RUN
+v15-state-of-the-art.Rmd,REVISED,302,860,2,2,BELOW GUIDE,3140,NOT RUN
+v43-parameter-interpretation.Rmd,NEW,0,1488,0,9,BELOW GUIDE,2512,NOT RUN
+v44-curve-features.Rmd,NEW,0,1454,0,6,BELOW GUIDE,2546,NOT RUN
+v45-scientific-contrasts.Rmd,NEW,0,1466,0,6,BELOW GUIDE,2534,NOT RUN
+v46-practical-relevance.Rmd,NEW,0,1413,0,5,BELOW GUIDE,2587,NOT RUN
+v47-sciml-interpretation.Rmd,NEW,0,1363,0,7,BELOW GUIDE,2637,NOT RUN

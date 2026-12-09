@@ -1,0 +1,127 @@
+vignette,check,value,expected,tolerance,status
+v13,joint variance,0.136,0.136,1e-09,PASS
+v13,independence approximation,1.0,1.0,1e-09,PASS
+v13,positive definite,1.0,1.0,1e-09,PASS
+v13,relative half time SD,0.33333333333333337,0.3333333333333333,1e-09,PASS
+v13,profile optimizer,1.0,1.0,1e-09,PASS
+v13,profile nuisance 0.04,25.69036800428355,25.690368011112465,1e-06,PASS
+v13,profile below slice 0.04,1.0,1.0,1e-09,PASS
+v13,profile nuisance 0.15,10.466367053527359,10.466367052428367,1e-06,PASS
+v13,profile below slice 0.15,1.0,1.0,1e-09,PASS
+v13,profile nuisance 0.3,7.995363323187174,7.995363323169146,1e-06,PASS
+v13,profile below slice 0.3,1.0,1.0,1e-09,PASS
+v13,profile nuisance 0.5,7.125895852169517,7.1258958525835965,1e-06,PASS
+v13,profile below slice 0.5,1.0,1.0,1e-09,PASS
+v13,profile nuisance 1.2,6.416589060883284,6.416589061885418,1e-06,PASS
+v13,profile below slice 1.2,1.0,1.0,1e-09,PASS
+v13,whitened residual identity,1.3333333333333335,1.3333333333333335,1e-09,PASS
+v13,known SD information ratio,0.25,0.25,1e-09,PASS
+v16,outer 1 finite predictions,10.0,10.0,1e-09,PASS
+v16,outer 2 finite predictions,10.0,10.0,1e-09,PASS
+v16,outer 3 finite predictions,10.0,10.0,1e-09,PASS
+v16,outer 4 finite predictions,10.0,10.0,1e-09,PASS
+v16,outer 5 finite predictions,10.0,10.0,1e-09,PASS
+v16,outer 6 finite predictions,10.0,10.0,1e-09,PASS
+v16,all outer predictions,60.0,60.0,1e-09,PASS
+v16,AICc weights,1.0,1.0,1e-09,PASS
+v16,convex weight,0.5,0.5,1e-09,PASS
+v16,combined MSE,0.25,0.25,1e-09,PASS
+v16,individual MSE,2.5,2.5,1e-09,PASS
+v16,pooled MSE,0.41600000000000004,0.416,1e-09,PASS
+v16,equal environment MSE,0.8,0.8,1e-09,PASS
+v16,expected margin 0,600.0,600.0,1e-09,PASS
+v16,expected margin 40,800.0,800.0,1e-09,PASS
+v16,expected margin 80,775.0,775.0,1e-09,PASS
+v16,expected margin 120,600.0,600.0,1e-09,PASS
+v16,optimal dose,40.0,40.0,1e-09,PASS
+v22,95 percent rank 8,9.0,9.0,1e-09,PASS
+v22,95 percent rank 9,10.0,10.0,1e-09,PASS
+v22,95 percent rank 18,19.0,19.0,1e-09,PASS
+v22,95 percent rank 19,19.0,19.0,1e-09,PASS
+v22,95 percent rank 39,38.0,38.0,1e-09,PASS
+v22,95 percent rank 99,95.0,95.0,1e-09,PASS
+v22,95 percent rank 24,24.0,24.0,1e-09,PASS
+v22,95 percent rank 16,17.0,17.0,1e-09,PASS
+v22,scaled score,0.10000000000000002,0.1,1e-09,PASS
+v22,new width 2,0.4,0.4,1e-09,PASS
+v22,new width 5,1.0,1.0,1e-09,PASS
+v22,row coverage,0.7142857142857143,0.7142857142857143,1e-09,PASS
+v22,unit coverage,0.5833333333333334,0.5833333333333334,1e-09,PASS
+v22,joint coverage,0.3333333333333333,0.3333333333333333,1e-09,PASS
+v22,independent four coverage,0.6561,0.6561,1e-09,PASS
+v22,profile EIV 2,0.5,0.5,1e-09,PASS
+v22,profile EIV 3,0.037091988130563795,0.03709198813056353,1e-09,PASS
+v22,profile EIV -1,0.8620689655172413,0.8620689655172413,1e-09,PASS
+v22,local measurement variance 0,0.0002,0.0002,1e-09,PASS
+v22,local measurement variance 1,0.0017000000000000001,0.0017,1e-09,PASS
+v22,population same coverage,0.8999999999999999,0.9,1e-09,PASS
+v23,elasticity A 0,1.0,1.0,1e-09,PASS
+v23,elasticity K 0,-0.9677419354838711,-0.9677419354838709,1e-09,PASS
+v23,elasticity A 1,1.0,1.0,1e-09,PASS
+v23,elasticity K 1,-0.75,-0.75,1e-09,PASS
+v23,elasticity A 2,1.0,1.0,1e-09,PASS
+v23,elasticity K 2,-0.375,-0.375,1e-09,PASS
+v23,elasticity A 3,1.0,1.0,1e-09,PASS
+v23,elasticity K 3,-0.13043478260869565,-0.13043478260869565,1e-09,PASS
+v23,Morris signed mean,0.0,0.0,1e-09,PASS
+v23,Morris mean absolute,0.5000000000000001,0.5,1e-09,PASS
+v23,determinant increment,1.9810014688665838,1.9810014688665833,1e-09,PASS
+v23,"pair (0, 1) determinant",3.4520295869530286e-05,3.4520295869522684e-05,1e-07,PASS
+v23,"pair (0, 2) determinant",0.003942999888752421,0.003942999888752792,1e-07,PASS
+v23,"pair (0, 3) determinant",0.02102586259064387,0.021025862590643724,1e-07,PASS
+v23,"pair (0, 4) determinant",0.09028650039292578,0.0902865003929271,1e-07,PASS
+v23,"pair (0, 5) determinant",0.2405025254868837,0.24050252548688353,1e-07,PASS
+v23,"pair (1, 2) determinant",0.042337719521076476,0.042337719521075734,1e-07,PASS
+v23,"pair (1, 3) determinant",0.2917333485749116,0.2917333485749123,1e-07,PASS
+v23,"pair (1, 4) determinant",1.4322704157015334,1.4322704157015307,1e-07,PASS
+v23,"pair (1, 5) determinant",4.060630024894647,4.060630024894647,1e-07,PASS
+v23,"pair (2, 3) determinant",0.48225308641976283,0.48225308641975334,1e-07,PASS
+v23,"pair (2, 4) determinant",5.141890467449261,5.141890467449264,1e-07,PASS
+v23,"pair (2, 5) determinant",19.02529763786964,19.02529763786963,1e-07,PASS
+v23,"pair (3, 4) determinant",3.660584131611822,3.66058413161183,1e-07,PASS
+v23,"pair (3, 5) determinant",21.61097261116043,21.61097261116043,1e-07,PASS
+v23,"pair (4, 5) determinant",10.000912865546958,10.000912865546965,1e-07,PASS
+v23,"pair (0, 1) target variance",1340.6814236108198,1340.6814236111136,1e-07,PASS
+v23,"pair (0, 2) target variance",1.0,1.0,1e-07,PASS
+v23,"pair (0, 3) target variance",23.12371652827478,23.123716528274926,1e-07,PASS
+v23,"pair (0, 4) target variance",56.99449469127066,56.994494691269836,1e-07,PASS
+v23,"pair (0, 5) target variance",79.12283082780428,79.12283082780438,1e-07,PASS
+v23,"pair (1, 2) target variance",0.9999999999999982,0.9999999999999998,1e-07,PASS
+v23,"pair (1, 3) target variance",1.798185941043087,1.7981859410430843,1e-07,PASS
+v23,"pair (1, 4) target variance",3.619587565404736,3.6195875654047396,1e-07,PASS
+v23,"pair (1, 5) target variance",4.695733233634212,4.695733233634211,1e-07,PASS
+v23,"pair (2, 3) target variance",0.9999999999999872,1.0,1e-07,PASS
+v23,"pair (2, 4) target variance",1.0000000000000004,1.0,1e-07,PASS
+v23,"pair (2, 5) target variance",1.0,1.0,1e-07,PASS
+v23,"pair (3, 4) target variance",1.5364060356652967,1.5364060356652949,1e-07,PASS
+v23,"pair (3, 5) target variance",0.9026688004877305,0.9026688004877305,1e-07,PASS
+v23,"pair (4, 5) target variance",2.4164982167352553,2.4164982167352544,1e-07,PASS
+v23,c target minimum no greater than measuring target,1.0,1.0,1e-09,PASS
+v23,correlated information,1.1111111111111112,1.1111111111111112,1e-09,PASS
+v28,unit invariance 0,2.439024390243903,2.439024390243903,1e-09,PASS
+v28,unit invariance 1,20.0,20.0,1e-09,PASS
+v28,unit invariance 2,55.55555555555556,55.55555555555556,1e-09,PASS
+v28,unit invariance 3,83.33333333333333,83.33333333333333,1e-09,PASS
+v28,Pareto correct set,1.0,1.0,1e-09,PASS
+v28,broad discrepancy exceeds short,1.0,1.0,1e-09,PASS
+v28,half response,4.0,4.0,1e-09,PASS
+v28,conserved amount,0.0,0.0,1e-09,PASS
+v28,correct flux,0.0,0.0,1e-09,PASS
+v28,wrong flux,0.3999999999999999,0.4,1e-09,PASS
+v28,centered prediction,0.0,0.0,1e-09,PASS
+v28,algebraic equivalence,1.1102230246251565e-16,0.0,1e-09,PASS
+v28,pole missed on integer grid,1.0,1.0,1e-09,PASS
+v28,pole denominator,0.0,0.0,1e-09,PASS
+v28,fixed-library fit success,1.0,1.0,1e-09,PASS
+v29,refit one,0.0,0.0,1e-09,PASS
+v29,refit two,18.0,18.0,1e-09,PASS
+v29,noise adjusted rank,1.0,1.0,1e-09,PASS
+v29,batch feasible 1,1.0,1.0,1e-09,PASS
+v29,batch feasible 2,1.0,1.0,1e-09,PASS
+v29,value of perfect info,3.5,3.5,1e-09,PASS
+v29,budget max,11.0,11.0,1e-09,PASS
+v29,budget selected,1.0,1.0,1e-09,PASS
+v29,Gaussian KL SD 1,2.0,2.0,1e-09,PASS
+v29,Gaussian KL SD 2,0.5,0.5,1e-09,PASS
+v29,weighted mean,5.8,5.8,1e-09,PASS
+v29,weighted spread,2.5600000000000005,2.56,1e-09,PASS

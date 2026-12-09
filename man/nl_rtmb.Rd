@@ -52,7 +52,8 @@ obj2 <- function(p) { mu <- p$A-p$d*exp(-p$k*f$P2O5_kg_ha); -sum(dnorm(f$grain_y
 nl_rtmb(obj2, list(A=8,d=5,k=.02,ls=0))
 # Plant physiology: arbitrary constrained parameterization in the objective.
 p <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
-obj3 <- function(z) { a<-exp(z$la); A<-exp(z$lA); mu<-A*a*p$PAR_umol_m2_s/(A+a*p$PAR_umol_m2_s)-exp(z$lRd); -sum(dnorm(p$A_umol_CO2_m2_s,mu,exp(z$ls),log=TRUE)) }
+obj3 <- function(z) { a<-exp(z$la); A<-exp(z$lA); mu<-A*a*p$PAR_umol_m2_s/(A+a*p$PAR_umol_m2_s)-exp(z$lRd);
+     -sum(dnorm(p$A_umol_CO2_m2_s,mu,exp(z$ls),log=TRUE)) }
 nl_rtmb(obj3, list(la=log(.05),lA=log(30),lRd=log(1),ls=0))
 }
 }

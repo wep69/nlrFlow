@@ -48,6 +48,11 @@ loss and Gaussian ridge penalty on random effects. This is an experimental
 sensitivity estimator, not an implementation of the contaminated-GAL model;
 use it to assess whether conclusions depend strongly on mean-based NLMEMs or
 extreme observations.
+
+The inverse penalized curvature is not a frequentist covariance; vcov is unavailable.
+}
+\details{
+Requires at least two groups, complete rows, named parameters and a positive penalty and smoothing width. The objective components and descriptive quantile scores are retained. Nonconverged optimizations are refused. Penalty scale depends on parameter units. No marginal quantile, sampling covariance or calibrated interval is provided.
 }
 \examples{
 \dontrun{

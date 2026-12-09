@@ -1,4 +1,7 @@
 ---
+resource_files:
+  - figures/F04_growth_model_families.png
+  - figures/F06_okra_data_hierarchy.png
 title: "Okra fruit growth: from raw observations to biological rates"
 output: rmarkdown::html_vignette
 vignette: >
@@ -11,6 +14,12 @@ vignette: >
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Reconstruct the summaries of the supplied okra observations, compare growth equations and interpret rates without inventing experimental-unit identifiers or response units. Prerequisites: classical nonlinear regression and elementary differentiation. Plotting and table export require their optional packages.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
 
 ## Why two okra datasets are distributed
 
@@ -36,7 +45,14 @@ fits <- nl_fit_many(
   engine = "nls"
 )
 nl_compare(fits)
-best <- nl_select(fits)
+print(fits$failures)
+# Prespecified illustration, not a winner if the comparison is incomplete.
+best <- tryCatch(nl_select(fits), error=function(e) {
+  message("Selection blocked: ",conditionMessage(e),"; using prespecified Gompertz for illustration.")
+  f <- fits$fits[["gompertz"]]
+  if(is.null(f)) stop("Prespecified fit unavailable; inspect failures.")
+  f
+})
 ```
 
 AIC/AICc/BIC and prediction metrics are evidence for model comparison, not proof that a curve is biologically correct. Use `nl_lrt()` only when mathematical nesting has been established explicitly.
@@ -64,7 +80,7 @@ nl_confint(best, method = "bootstrap", boot = b, bootstrap_interval = "bca")
 nl_predict(best, interval = "confidence", nsim = 4000, seed = 20260817)
 ```
 
-For inference from the raw individual observations, preserve their replication structure. A case bootstrap can resample observations, while a cluster bootstrap should be preferred when a real experimental-unit identifier exists.
+For inference from the raw individual observations, preserve their replication structure. A case bootstrap is appropriate only under its independence and sampling assumptions. A cluster bootstrap requires real independent experimental-unit identifiers; those are not available in the supplied file.
 
 ## Absolute and relative fruit-growth rates
 
@@ -74,7 +90,7 @@ der$summary
 head(der$curve)
 ```
 
-`AGR` approximates the first derivative of the fitted response. `RGR` divides that rate by the fitted response. The package also reports the inflection location, maximum absolute growth rate, its timing, the midpoint time and the area under the curve.
+`AGR` approximates the first derivative of the fitted response. `RGR` divides that rate by the positive fitted response. The package also reports the inflection location, maximum absolute growth rate, its timing, the midpoint time and the area under the curve.
 
 ```{r, eval=FALSE}
 der_b <- nl_derive(best, boot = b, level = 0.95)
@@ -116,4 +132,217 @@ The raw observations should normally remain visible in the final scientific figu
 
 # Bayesian alternatives can be diagnosed and compared after fitting:
 # nl_bayes_diagnose(okra_bayes)
-# nl_bayes_compare(list(Gompertz=okra_gomp_bayes, Richards=okra_rich_bayes))
+# nl_bayes_compare(list(Gompertz=okra_gomp_bayes, Richards=okra_rich_bayes), independent_rows=TRUE) # only if rows are independent; not repeated measures
+
+## Grid refinement and acceleration phases (11B)
+
+For explicit scalar parameters, `nl_curve_features()` provides a complementary
+point-geometry workflow. It keeps the fitted-curve inference in `nl_derive()`
+separate from interpretation of a specified mathematical trajectory. The
+following parameters are illustrative, not estimated from the okra observations.
+
+```{r}
+g <- nl_curve_features("logistic", c(Asym=20,xmid=12,scal=3),
+  seq(0,30,length.out=101), threshold=10, x_unit="day", y_unit="g")
+g$growth_phases
+g$exact_growth
+g$audit
+g$integral
+g$refined_integrals
+```
+
+For this hypothetical mass curve, the absolute rate is in g/day, relative rate in inverse days, acceleration in
+ g/day squared, and signed area in g-days. The analytical inflection separates
+acceleration from deceleration for the supported increasing growth families.
+The duration above the specified response is a linear-interpolation estimate;
+it need not equal the duration from an exact root solver. Endpoints are omitted
+from numerical derivatives. Small differences between nested grids are not a
+proof of convergence or a confidence interval.
+## Reconstruct the available evidence before fitting
+
+The source archive identifies the raw data as a transcription of a user-supplied R script. The row identifier is a record identifier, not a verified plant, plot or fruit identifier. The table contains ten sampling days and 53 records per day. The means file has ten rows and an explicit count column. The measurement units and the true experimental-unit hierarchy must be confirmed with the original study records. No variance structure or random effect can be deduced simply by arranging the records in their current order.
+
+```{r okra-observed-summary}
+stopifnot(nrow(raw)==530L,nrow(means)==10L)
+counts <- table(raw$day_after_flowering)
+check <- aggregate(fruit_length~day_after_flowering,raw,mean)
+print(counts)
+stopifnot(isTRUE(all.equal(check$fruit_length,
+  means$fruit_length[match(check$day_after_flowering,means$day_after_flowering)],
+  tolerance=1e-9)))
+plot(fruit_length~day_after_flowering,raw,pch=16,col=grDevices::adjustcolor("grey40",.3),
+     xlab="Days after flowering",ylab="Recorded fruit length (unit unconfirmed)")
+points(means$day_after_flowering,means$fruit_length,pch=19,col="steelblue")
+```
+
+The observed means rise rapidly between days 3 and 9, then remain near 18 recorded length units. This is descriptive evidence for a leveling pattern over the sampled days, not proof of a permanent biological asymptote. Small decreases between successive late means can arise from variation among sampled fruits. A monotone fitted mean does not require every observed value or mean to increase. If observations were destructive measurements of different fruits, a repeated-measures model would be inappropriate; if the same fruits were measured repeatedly, independence of rows would be inappropriate. Both possibilities are unresolved here.
+
+For equal counts at each sampling day, fitting unweighted means minimizes the same parameter-dependent squared-error criterion as fitting all independent raw rows under a common mean curve, up to a constant and factor of 53. However, the residual degrees of freedom, variability estimate, likelihood and uncertainty are not equivalent. The within-day sum of squares is lost when only the means are used. This is why a ranking of mean curves is a teaching exercise rather than a replacement for the original inferential design.
+
+## Compare growth mechanisms and landmarks
+
+A logistic curve has symmetric growth around its inflection: at the inflection the response equals half the upper asymptote and the slope is greatest. In the package's Gompertz parameterization the response at the inflection is `Asym/exp(1)`. The Gompertz curve therefore allocates its acceleration and deceleration asymmetrically. Richards adds a shape parameter that can describe other forms of asymmetry. Additional flexibility can improve the fitted residual error, but a weakly determined shape coefficient may also widen uncertainty in the inferred timing.
+
+The Weibull growth and Chapman-Richards families describe monotone cumulative response from a nonnegative origin when their registered domain conditions are satisfied. An asymptote is expressed in fruit-length units; a time scale is in days; a reciprocal-time coefficient is in inverse days. Do not compare the numerical values of the rate coefficients across families unless their definitions coincide. Instead compare scientifically meaningful features such as time to a specified response, maximum rate on a common interval and area under the mean curve.
+
+The observed range is day 1 to day 25. A midpoint or inflection estimated before day 1 is an extrapolated feature. A maximum predicted after day 25 also lies outside direct support. Report that fact rather than silently extending the interpretation. A threshold such as a marketable fruit length needs external agronomic justification and confirmed units; the hypothetical threshold in the point-geometry example is not a recommendation for harvest.
+
+## Uncertainty and model selection
+
+The candidate fit list retains failures. If one candidate cannot converge, `nl_select()` may refuse to rank the remaining subset. This protects against reporting an apparent winner without accounting for candidates omitted by numerical problems. A prespecified model can still be fitted for a teaching demonstration, but it must be described as prespecified, not selected by AICc. If the information criterion is unavailable for one candidate, do not silently use a different criterion to claim an equivalent result.
+
+A fitted growth curve estimates a mean; an individual fruit can be substantially larger or smaller than that mean. A confidence band describes uncertainty in the estimated mean, whereas a prediction interval needs a model for individual dispersion. Case bootstrap of means treats the ten sampling-day summaries as units and does not restore the original within-day information. If the experimental unit becomes known, resample the appropriate units or use a justified model for dependent errors. The numerical derivative of a curve can be more sensitive than its fitted levels, especially at the boundaries. Report whether a rate is computed analytically or numerically, and whether uncertainty for a derived maximum is conditional on successful bootstrap draws.
+
+## Reporting checklist and Exercises
+
+Report data provenance, the ten sampling days, the distinction between raw observations and time-specific means, the unknown measurement unit and experimental-unit hierarchy, the candidate equations, failed fits, domain restrictions, coefficient uncertainty and the finite support of reported growth features. A visual overlay should show the raw measurements and the day-specific summaries, with a clearly labelled fitted mean and uncertainty type. The hypothetical logistic example uses mass in grams and should not be confused with the recorded fruit-length response.
+
+As a first exercise, compare the raw and summarized residual distributions from a prespecified Gompertz mean curve, without claiming independence. As a second, compare the time of maximum growth for a logistic and Gompertz curve with equal upper asymptotes; explain why equal asymptotes do not imply equal trajectories. Finally, remove late sampling days for a deliberately restricted teaching fit and inspect the change in asymptote identifiability. Do not remove these days in the actual analysis merely to improve a fit.
+
+Consult `?nl_data`, `?nl_fit_many`, `?nl_compare`, `?nl_select`, `?nl_derive` and `?nl_curve_features`. The foundations and starting-values vignettes describe the numerical workflow; the later inference and interpretation vignettes extend the uncertainty analysis.
+
+## A second lesson: extracting scientific growth quantities
+
+A fitted sigmoid compresses a set of measurements into a description of progression through time. The most useful summaries are often not the raw parameter names but the size at a chosen developmental stage, the day of maximum increase, and the time needed to reach a specified fraction of a reference size. In the supplied okra files, the predictor is days after flowering. The original response scales are retained, and a documented conversion to centimeters or millimeters is not available in the package. Thus a numerical derivative is reported in recorded length units per day. These summaries are not equivalent to dry-matter accumulation, biomass production or a recommendation for harvest. Such conclusions require further observations on fruit quality, market size and the sampling protocol.
+
+### Compare observed increments without fitting a curve
+
+The differences between consecutive daily means provide a useful initial picture. Because observations occur at irregular intervals, increments must be divided by elapsed time to obtain interval-average changes. A raw difference between days 11 and 15 cannot be compared directly with a difference between days 3 and 5. The midpoint of an interval is a plotting convention, not the time at which the instantaneous derivative must equal the calculated slope. An average change can also be negative near a plateau due to measurement variation or differences in the sampled fruits. A negative observed average does not force the derivative of a monotonically increasing model to become negative.
+
+```{r r2-okra-increments}
+m3 <- nl_data('okra_growth_means')
+m3 <- m3[order(m3$day_after_flowering),]
+d3 <- diff(m3$day_after_flowering)
+stopifnot(all(d3>0))
+inc3 <- data.frame(from=head(m3$day_after_flowering,-1),
+                   to=tail(m3$day_after_flowering,-1),
+                   average_rate=diff(m3$fruit_length)/d3)
+print(inc3)
+print(inc3[which.max(inc3$average_rate),])
+```
+
+The largest observed interval-average change is not an estimate of the maximum instantaneous growth rate. Differencing amplifies noise, and the sampled time intervals constrain the resolution. It is nevertheless valuable as a model-independent comparison before inspecting fitted derivatives. Use it to assess whether an estimated inflection is plausible in relation to the period of rapid observed growth. If a fitted inflection falls before flowering or well beyond the last measurements, investigate whether the model is being extrapolated or whether the estimated timing is poorly informed. An asymptote very near the final observed mean is not automatically correct: the final means may include sampling noise, while the asymptote is a limiting model quantity.
+
+### Worked derivation: logistic and Gompertz landmarks
+
+In the logistic form $L(t)=A/[1+\exp(-(t-m)/s)]$, the time at which the curve reaches fraction $p$ of its upper asymptote is $t_p=m+s\log[p/(1-p)]$, for $0<p<1$, $s>0$. Its derivative is $L'(t)=L(t)[1-L(t)/A]/s$. At $t=m$, the response is $A/2$ and the maximum derivative is $A/(4s)$. The Gompertz form $G(t)=A\exp[-\exp\{-k(t-m)\}]$ has $t_p=m-\log[-\log(p)]/k$ and derivative $G'(t)=kG(t)\exp[-k(t-m)]$. At $t=m$, the response is $A/e$ and maximum rate is $Ak/e$. Thus matching the upper asymptote and the time of maximum growth does not make the curves equivalent. Their asymmetry differs, and the times to reach intermediate fractions differ.
+
+```{r r2-growth-landmarks}
+p3 <- c(.1,.5,.9)
+A3 <- 18; mtime3 <- 6; s3 <- 2; k3 <- .25
+Tlog <- mtime3+s3*qlogis(p3)
+Tgom <- mtime3-log(-log(p3))/k3
+L3 <- function(t) A3*plogis((t-mtime3)/s3)
+G3 <- function(t) A3*exp(-exp(-k3*(t-mtime3)))
+stopifnot(max(abs(L3(Tlog)/A3-p3))<1e-12,
+          max(abs(G3(Tgom)/A3-p3))<1e-12)
+print(data.frame(fraction=p3,logistic_day=Tlog,gompertz_day=Tgom))
+print(c(logistic_max_rate=A3/(4*s3),gompertz_max_rate=A3*k3/exp(1)))
+```
+
+All parameter values in this code are hypothetical, chosen to make the contrast interpretable. They are not estimates from the okra dataset. A time below zero is outside a post-flowering interpretation unless measurements and the biological definition justify it. The 10-to-90 percent interval is a useful standardized duration, but only if its endpoints correspond to a physically meaningful range. When one endpoint lies outside the sampled range, the duration inherits extrapolation. When reporting a duration estimated from a fit, propagate the joint parameter uncertainty, including failures to define a landmark. Differences of uncertain times can be correlated; subtracting separate interval endpoints does not give a calibrated interval for the duration.
+
+### The difference between observations, means and experimental units
+
+The provided raw file has a row identifier, not a documented fruit trajectory identifier. Students should avoid converting it into a plant identifier by assuming the same row position at successive dates represents the same plant. That would invent a dependency structure. If the original study used destructive measurements, distinct fruits may have been harvested at each date, but the current files alone cannot establish that. If repeated observations came from fruits nested within plants, there may be dependence that cannot be reconstructed from the distributed columns. Thus the illustrative mean-level fit estimates a descriptive growth trajectory. A bootstrap of its ten time means is not equivalent to a bootstrap of independent fruits or plants. Weights based on the number of rows at each date do not resolve dependence or replace known sampling variances. Equal group sizes also do not imply equal variances.
+
+### Solved exercise: choose the correct reporting target
+
+Suppose a researcher wants to report the day of maximum growth and the day at which fruit length reaches 90 percent of its modeled limit. Under the hypothetical logistic curve above, maximum growth occurs on day 6 and the 90 percent time is $6+2\log(9)\approx10.39$ days. For Gompertz with the hypothetical values, maximum growth still occurs on day 6, while the 90 percent time is $6-\log[-\log(.9)]/.25\approx15.00$ days. The difference in the latter times is a consequence of the distinct curve shapes and parameter values, not evidence that one real cultivar matures later than another. To estimate a treatment difference, a common experimental design, actual fitted parameters and uncertainty for the contrast would be required. To define harvest timing, the target must be linked to observed quality and economic objectives.
+
+**F04 (planned): Three sigmoid families.** Use a common response and time scale and label the inflections and relative target fractions. **F06 (planned): Okra evidence hierarchy.** Show the recorded raw rows and ten daily means, explicitly marking the missing plant or fruit identifier and unknown length unit. No reconstructed plant-level trajectories should appear. The analysis of Gompertz parameterizations can be deepened with Tjørve and Tjørve (2017), [PLOS ONE, e0178691](https://doi.org/10.1371/journal.pone.0178691).
+
+## Laboratory: organize an analysis of fruit growth without assuming a missing hierarchy
+
+The raw okra file and the table of daily means provide two complementary views of the same recorded information. The daily means show the central pattern, while the raw file allows the reader to examine the spread of the recorded measurements at each day. They are not independent datasets for validation. A fit to the means and a fit to the raw values use overlapping evidence. A student who fits the means and evaluates the resulting curve against the raw values has not performed an external predictive validation. The comparison can still be a descriptive check of how a mean trajectory relates to individual recordings. If the desired target is prediction for a new experiment, new independent observations are needed. If the target is a new fruit within the same trial, the sampling structure must be known before a suitable validation protocol can be designed.
+
+### Inspect distributional summaries without inventing units
+
+A table of daily means hides variability. Calculate the standard deviation and median within each day and inspect whether the distributions become more or less variable through development. These are descriptive summaries of the recorded rows. They are not automatically standard errors for independent experimental units. The raw data can also reveal that the distribution of a measurement is asymmetric, that the variability is related to fruit size, or that one day has an unusual set of values. These patterns motivate questions about the measurement process. They do not by themselves establish an error model, justify removing observations or prove that the fruits were sampled independently.
+
+```{r r2-okra-distribution}
+raw3 <- nl_data('okra_growth_raw')
+by3 <- split(raw3$fruit_length,raw3$day_after_flowering)
+summary3 <- t(vapply(by3,function(z) c(n=length(z),mean=mean(z),
+                                     sd=sd(z),median=median(z)),numeric(4)))
+print(summary3)
+boxplot(fruit_length~day_after_flowering,raw3,
+        xlab='Days after flowering',ylab='Recorded fruit length units')
+```
+
+The plot makes the observed dispersion visible instead of reducing each day to a single point. It must not be interpreted as a boxplot of independent biological replicates until the experimental-unit identity is verified. A confidence interval derived from treating all 53 rows within a day as independent can be too narrow when records share a plant or another common unit. A row-level bootstrap may similarly underestimate uncertainty. The raw file has no recorded hierarchy that would justify a cluster resampling scheme. Consequently, the correct response is to preserve this limitation, not to construct artificial clusters from row order. In a future study, record the plant, fruit, plot, measurement date and whether each measurement is destructive. These identifiers determine how to analyze dependence.
+
+### A model-selection exercise with a restricted prediction task
+
+For the illustrative curve fits, choose the biological question before comparing the families. If the objective is to describe the onset and timing of rapid fruit-length increase, logistic and Gompertz curves are useful competing shapes. If asymmetry is essential, a Richards family provides more flexibility at the cost of an additional parameter. If the objective is only short-range prediction in the early observed period, a simple local curve may be adequate, though it should not be interpreted as a mature-size model. A small residual sum of squares from a more flexible sigmoid can reflect its ability to accommodate noise as well as real shape differences. AICc accounts for parameter count under a compatible likelihood but can be undefined in very small samples. Ten daily means provide little margin for a high-dimensional curve and additional variance parameters. A blocked ranking should not be circumvented by silently dropping unsuccessful candidates.
+
+One teaching task is to train a prespecified logistic and Gompertz model on the early part of the mean series and compare predictions on the last dates. The target is extrapolation to later days within the same recorded trajectory. The exercise is not an assessment of independent fruits or plots. Later dates must not be used to choose starting values, fit the curve or tune the model. An asymptote estimated from only early dates can be uncertain and a fit may fail. That failure is itself a result. Retain it alongside the successful candidate rather than comparing only the methods that happen to converge. The following code is intentionally disabled in ordinary builds because the numerical behavior requires inspection in a local R session.
+
+```{r r2-okra-time-holdout, eval=FALSE}
+train3 <- subset(m3,day_after_flowering<=11)
+test3 <- subset(m3,day_after_flowering>11)
+for(family3 in c('logistic','gompertz')) {
+  fit3 <- tryCatch(nl_fit(data=train3,model=family3,response='fruit_length',
+                          predictor='day_after_flowering',engine='nls'),
+                   error=function(e)e)
+  if(inherits(fit3,'error')) {message(family3,': ',conditionMessage(fit3));next}
+  print(fit3$fit_status)
+  if(!identical(fit3$fit_status$state,'converged')) next
+  pred3 <- predict(fit3,newdata=test3['day_after_flowering'])
+  print(data.frame(model=family3,day=test3$day_after_flowering,
+                   observed=test3$fruit_length,predicted=as.numeric(pred3)))
+}
+```
+
+The comparison is a fixed-origin temporal exercise using the actual recorded means. The training window is a teaching choice, not an optimal cutoff. It is important to retain every predicted value and inspect both sign and magnitude of errors. A small error on four held-out dates does not imply that the model generalizes to a new cultivar or season. If a new curve is fitted after viewing the held-out values, the holdout is no longer an untouched final test; a new evaluation design would be required. When using the package's `nl_cv()` for supported models, specify the temporal target and examine which observations were eligible for evaluation. A window that is too short to identify a sigmoid can produce failure, and that must be reported rather than transformed into a favorable score.
+
+### Reporting relative growth near zero
+
+Relative growth is the absolute derivative divided by the modeled response, when the response is positive. Under a logistic curve, $RGR(t)=[1-L(t)/A]/s$. It approaches $1/s$ in the very early mathematical limit and approaches zero at saturation. This is a fractional rate per day, not a length per day. A large relative rate when the fruit is very small may correspond to a modest absolute increase. The two summaries address different biological questions. The maximum of the absolute rate generally occurs at the inflection; the largest relative rate in the observed period may occur near the first measurement. Do not label the time of maximum relative growth as the same landmark as maximum absolute growth. If an observed or fitted response is zero or negative, relative growth defined as derivative divided by response is not scientifically interpretable in the same way. The package's point-geometry routine marks such quantities undefined where appropriate.
+
+### Solved synthesis exercise: design a study to compare two cultivars
+
+Suppose the proposed study aims to compare the time to 90 percent of the modeled mature fruit length between two cultivars. The experimental design needs replication at the unit to which cultivar is assigned, enough sampling dates near rapid growth and late development, and a clear definition of whether fruits are followed repeatedly or sampled destructively. A possible target is the difference in 90 percent times under a common growth family, with joint uncertainty calculated from a fitted model that respects the design. If the chosen model is wrong for one cultivar, the comparison may be unstable. A sensitivity analysis across scientifically plausible families would therefore be useful. The current mean-level okra exercise cannot supply such a treatment comparison because the required cultivar assignment and hierarchy are not recorded in these files. The correct conclusion is to use the supplied data for methodological illustration and design a new study for the treatment claim.
+
+A final report should show the original observations or their descriptive distributions, the fitted curve over the observed range, the selected scientific landmarks and their units. Clearly separate point reference calculations, actual observed summaries and results of fitted models. Label the source as a transcription of the supplied data and do not substitute unverified units. If reporting a confidence or prediction interval, state the assumed sampling units and the method, together with its limitations. The information necessary for a defensible biological conclusion is broader than the numerical success of a growth-curve fit.
+
+## Final review: compare length and diameter as distinct responses
+
+The raw file contains both fruit length and fruit diameter. They describe different aspects of development, and the numerical values are not interchangeable. A larger value on one recorded scale cannot be compared directly with the value on the other when their units have not been confirmed. Ratios of length to diameter would require compatible physical units, and even then their scientific meaning would depend on the measurement protocol. The two variables are recorded together, but the supplied data do not establish a full longitudinal sampling hierarchy. An analysis that treats their fitted growth curves as independent may therefore ignore shared measurement information. Conversely, the existence of two columns does not justify a multivariate nonlinear model without a suitable design and covariance specification.
+
+A useful descriptive exercise is to compute each response's observed range and the fraction of its own final-day mean at earlier days. The denominator in that exercise is a recorded mean, not an estimated asymptote. The fractions can provide a scale-free visualization of timing, but they inherit uncertainty and variability from the common denominator. They cannot be interpreted as exact fractions of mature fruit size. If the final-day mean is not the biological limit, the ratios may exceed one. Do not truncate them to one merely to produce a visually smooth normalized curve. Likewise, a small difference between the two normalized responses does not establish equivalence of their growth timing.
+
+```{r r2-okra-two-responses}
+last3 <- tail(m3,1)
+print(data.frame(day=m3$day_after_flowering,
+  length_relative_to_last=m3$fruit_length/last3$fruit_length,
+  diameter_relative_to_last=m3$fruit_diameter/last3$fruit_diameter))
+```
+
+If the scientific question is whether length reaches a defined developmental fraction before diameter, specify the target separately for each response and estimate its crossing under a biologically plausible model. The difference of crossing times requires joint uncertainty if both responses share observations. A simple comparison of two point estimates can be used as a descriptive exercise, but not as an inferential claim. Additional measurement records and an appropriate joint analysis would be needed to distinguish the timing reliably. The present package tutorial does not claim to implement a validated multivariate growth-curve comparison for this dataset.
+
+### A final review of acceptable conclusions
+
+The supplied means show how the recorded quantities change with days after flowering. An illustrative sigmoid can summarize those changes, conditional on its shape and the available time range. It is acceptable to describe the observed interval of largest average increase and to show model-based estimates of an inflection if they are identified as such. It is not acceptable to infer a treatment effect, invent the length units, reconstruct unobserved fruit trajectories or claim an optimum harvest day from these data alone. A recommendation would require a defined decision criterion, independent experimental evidence and suitable uncertainty. These distinctions are more important than selecting the family that gives the smallest residual sum of squares.
+
+**Completion criterion.** The reader should be able to reproduce the descriptive summaries, derive logistic and Gompertz landmarks, distinguish instantaneous rates from observed increments, explain why the data do not identify the original experimental hierarchy and prepare a cautious interpretation of a fitted growth curve.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F04 | Growth model families {#fig-f04}
+
+```{r infographic-f04-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F04. Increasing sigmoid families differ in asymmetry and the response fraction at maximum absolute growth.", fig.alt="Three-panel conceptual diagram: shared-axis sigmoid curves with common positive asymptote A. markers for logistic t_i=xmid, Gompertz t_i=xmid, Richards t_i=xmid−scal log(nu). relative response at logistic and Gompertz inflection A/2 and A/e; Richards A/(1+nu)^(1/nu).", error=FALSE}
+knitr::include_graphics("figures/F04_growth_model_families.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F06 | Okra data hierarchy {#fig-f06}
+
+```{r infographic-f06-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F06. The okra mean table is derived from the recorded raw rows; the true experimental hierarchy and length unit remain unconfirmed.", fig.alt="Diagram of the 530 recorded okra rows summarized into ten means, with unconfirmed experimental-unit hierarchy and length unit.", error=FALSE}
+knitr::include_graphics("figures/F06_okra_data_hierarchy.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

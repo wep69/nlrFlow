@@ -1,0 +1,22 @@
+PASS version sync
+PASS old manifest integrity
+PASS old paths preserved
+PASS export continuity
+PASS blocks unchanged
+PASS prior R sources unchanged
+PASS input uncertainty checks
+PASS margin validation
+PASS TOST intersection union
+PASS complete multiplicity family
+PASS pointwise intervals separate
+PASS posterior strict partition
+PASS posterior probabilities distinguished
+PASS prespecification caveat
+PASS independent checks
+PASS fixtures and simulation
+PASS native tests prepared
+PASS new manual arguments and examples
+PASS coverage ledgers
+PASS backlog continuity
+PASS vignettes updated
+21/21 static checks

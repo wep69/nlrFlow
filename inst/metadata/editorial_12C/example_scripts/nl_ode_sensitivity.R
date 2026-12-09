@@ -1,0 +1,6 @@
+f <- function(t,y,p) list(p[[1]]*y*(1-y/20))
+nl_ode_sensitivity(c(B=1),0:10,f,c(r=.2))
+g <- function(t,y,p) list(-exp(p[[1]])*y)
+nl_ode_sensitivity(c(N=100),0:10,g,c(logk=log(.1)),method="finite_difference")
+h <- function(t,y,p) list(p[[1]]*(30-y))
+nl_ode_sensitivity(c(A=5),0:10,h,c(k=.2))

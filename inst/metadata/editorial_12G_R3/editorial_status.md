@@ -1,0 +1,7 @@
+# 12G-R3 editorial status
+
+The 11 English vignettes assigned to 12G (v20, v31–v40) retain their prior text and now meet the approximate 4,000–4,800-word editorial guide. The metric excludes fenced code and table lines but includes headings, mathematical tokens and link text. The total grows from 25,072 to 44,286 approximate words; 36 new base-R chunks bring the total to 148. The new capstones are synthetic or analytic reference scenarios, not observations or executed native fits. Each includes a planned figure brief; none is rendered or generated in this stage.
+
+The 246 new independent Python comparisons and 230 earlier comparisons (128 from 12G-R2 and 102 from 12G) passed. The static audit passed 87 checks. Independent comparisons are often related within a scenario and do not certify the R or Julia implementation. No native R, Rscript, Julia, installation, optional fitting, R CMD check or render was executed. All earlier scientific acceptance records remain unchanged, including the 38 historical open gates. No scientific code, datasets, manual Rd files or existing test implementation changed. Generic UDE and inverse Richards PINN remain specification-only. Further reading is linked in the capstones, with relevant sources listed in reading_sources.csv; a full bibliographic audit is pending.
+
+The educational length goal is met. The next planned phase is 12H, scientific interpretation vignettes. Native and documentary release acceptance remain open.

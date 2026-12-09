@@ -1,0 +1,8 @@
+id,status,evidence
+N-F01,PATCH_APPLIED_NATIVE_PENDING,R/aaa-helpers.R;tests/testthat/test-integer-metrics-15o.R;tools/regression_15o.R
+N-F02,DRIVER_UPDATED_NATIVE_PENDING,tools/benchmark_15o.R
+N-F03,DRIVER_UPDATED_NATIVE_PENDING,tools/render_15o.R
+N-F04,LEGACY_ARCHIVED_CI_PENDING,tools/archived-workflows-15o; .github/workflows/nlrflow-validation.yml
+N-F05,SCOPE_DOCUMENTED_SCIENTIFIC_PENDING,R/phase-d-discovery.R;man/nl_validate_candidate.Rd
+N-F06,OPEN_NOT_RUN,tests/testthat
+N-F07,OPEN_NOT_RUN,DESCRIPTION;inst/julia; .github/workflows/nlrflow-validation.yml

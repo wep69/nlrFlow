@@ -1,0 +1,76 @@
+.mixed_fixture_07b <- function() {
+  d <- data.frame(g=factor(rep(seq_len(24),each=10)),x=rep(seq(0.5,12,length.out=10),24))
+  d$y <- exp(log(8)+0.22*sin(as.numeric(d$g)))*d$x/(exp(log(3))+d$x)+0.08*cos(seq_len(nrow(d))*1.7)
+  nl_mixed(y~exp(a)*x/(exp(k)+x),d,fixed=a+k~1,random=a~1|g,start=c(a=log(7.5),k=log(2.7)))
+}
+test_that("standard normal tensor quadrature preserves moments", {
+  z <- nlrFlow:::.nl_mixed_gh(11,2)
+  expect_equal(sum(z$w),1,tolerance=1e-12)
+  expect_equal(as.numeric(crossprod(z$w,z$z)),c(0,0),tolerance=1e-12)
+  expect_equal(unname(crossprod(z$z,z$z*z$w)),diag(2),tolerance=1e-12)
+})
+test_that("correlated Gaussian exponential moments agree analytically", {
+  b <- c(a=0.4,k=0.5); D <- matrix(c(.16,.035,.035,.16),2,dimnames=list(names(b),names(b)))
+  u <- c(.5,1); m <- nlrFlow:::.nl_mixed_moments(function(p) exp(sum(p*u)),b,D,13,1)
+  v <- drop(t(u)%*%D%*%u); expected <- exp(sum(b*u)+v/2)
+  expect_equal(m$mean,expected,tolerance=1e-9)
+  expect_equal(m$sd,expected*sqrt(expm1(v)),tolerance=1e-9)
+  expect_error(nlrFlow:::.nl_mixed_moments(function(p) NA_real_,b,D,7,1),"Nonfinite")
+})
+test_that("native NLME sample and covariance describe fixed and random effects separately", {
+  skip_if_not_installed("nlme"); f <- .mixed_fixture_07b()
+  expect_identical(f$provenance$sample$status,"full_input_nlme")
+  v <- vcov(f,details=TRUE); expect_equal(v$fixed_effects,nlme::fixef(f$fit))
+  expect_equal(v$matrix,stats::vcov(f$fit))
+  expect_equal(v$random_covariance[[1]],nlme::pdMatrix(f$fit$modelStruct$reStruct[[1]])*f$fit$sigma^2)
+  expect_identical(f$fit_status$state,"unknown")
+  expect_error(vcov(f,type="HC3"),"Only native")
+})
+test_that("NLME zero and marginal predictions differ by known lognormal factor", {
+  skip_if_not_installed("nlme"); f <- .mixed_fixture_07b(); d <- data.frame(x=c(1,3,8))
+  a <- nl_predict(f,d,mixed_target="zero"); b <- nl_predict(f,d,mixed_target="marginal",mixed_confirmed=TRUE)
+  v <- unname(vcov(f,details=TRUE)$random_covariance[[1]][1,1])
+  expect_equal(b$.fitted,a$.fitted*exp(v/2),tolerance=1e-7)
+  expect_equal(attr(b,"mixed_prediction")$between_group_sd,b$.fitted*sqrt(expm1(v)),tolerance=1e-7)
+  expect_error(nl_predict(f,d,mixed_target="marginal"),"Confirm Gaussian")
+  expect_error(nl_predict(f,d),"Specify mixed_target")
+})
+test_that("conditional prediction preserves row order and rejects new groups", {
+  skip_if_not_installed("nlme"); f <- .mixed_fixture_07b(); d <- f$data[c(12,3,19,1),,drop=FALSE]
+  a <- nl_predict(f,d,mixed_target="conditional")
+  expect_equal(a$.fitted,as.numeric(stats::predict(f$fit,d,level=1)),tolerance=1e-7)
+  d$g <- "new"; expect_error(nl_predict(f,d,mixed_target="conditional"),"known fitted group")
+  expect_true(all(is.finite(nl_predict(f,d,mixed_target="zero")$.fitted)))
+})
+test_that("fixed-effect intervals are separate from conditional uncertainty", {
+  skip_if_not_installed("nlme"); f <- .mixed_fixture_07b(); d <- data.frame(x=c(1,3,8))
+  ci <- nl_confint(f); expect_identical(ci$parameter,names(nlme::fixef(f$fit)))
+  a <- nl_predict(f,d,mixed_target="zero",interval="confidence",method="delta")
+  b <- nl_predict(f,d,mixed_target="zero",interval="confidence",method="delta",band="simultaneous")
+  expect_true(all(b$.upper-b$.lower>=a$.upper-a$.lower))
+  expect_error(nl_predict(f,d,mixed_target="zero",interval="prediction",method="delta"),"only delta mean")
+  expect_error(nl_predict(f,data.frame(x=20),mixed_target="zero",allow_extrapolation=FALSE),"outside marginal")
+})
+test_that("mixed diagnostics retain groups and native sample tampering is detected", {
+  skip_if_not_installed("nlme"); f <- .mixed_fixture_07b(); d <- nl_diagnose(f)
+  expect_equal(unname(d$group_counts),24L); expect_length(d$acf,0)
+  f$fit$varFix[1,1] <- f$fit$varFix[1,1]*2
+  expect_error(vcov(f),"provenance")
+})
+test_that("SAEM constructor validates names before calling the backend", {
+  skip_if_not_installed("saemix"); d <- data.frame(id=1:4,x=1:4,y=1:4)
+  fun <- function(psi,id,xidep) psi[id,1]*xidep[,1]
+  expect_error(nl_saemix(fun,d,matrix(1,1,dimnames=list(NULL,"bad")),"id","x","y","a"),"column names")
+  expect_error(nl_saemix(fun,d,matrix(1,1),"id","x","y","a",covariate_model=matrix(1,1)),"covariate model")
+})
+test_that("optional SAEM native smoke test with stored targets", {
+  skip_if_not_installed("saemix"); skip_if(Sys.getenv("NLRFLOW_RUN_SAEMIX")!="true")
+  d <- data.frame(id=rep(1:18,each=8),x=rep(seq(.5,8,length.out=8),18))
+  d$y <- (8+.6*sin(d$id))*d$x/(3+d$x)+.1*cos(seq_len(nrow(d)))
+  fun <- function(psi,id,xidep) psi[id,1]*xidep[,1]/(psi[id,2]+xidep[,1])
+  f <- nl_saemix(fun,d,matrix(c(8,3),1),"id","x","y",c("Vmax","Km"),transform_par=c(0,1),control=list(seed=42,nbiter.saemix=c(150,80),displayProgress=FALSE))
+  expect_s4_class(f$fit,"SaemixObject"); expect_identical(f$fit_status$state,"unknown")
+  expect_identical(f$provenance$sample$status,"full_input_saemix_order")
+  a <- nl_predict(f,mixed_target="zero"); expect_length(a$.fitted,nrow(d))
+  expect_error(nl_predict(f,d[1:2,],mixed_target="zero"),"original aligned data")
+})

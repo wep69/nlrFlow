@@ -7,10 +7,10 @@
 nl_capabilities()
 }
 \value{
-A data frame with capability, engine, optional package, and availability.
+A data frame including capability, engine, package, dependency availability, runtime probe, implementation status, availability and scientific validation status. Unprobed external runtimes are conservatively unavailable.
 }
 \description{
-Shows which scientific capabilities are implemented and which optional package provides each engine.
+Reports declared capabilities, dependency probes and implementation restrictions. Availability is not scientific validation. Julia and Python are not initialized by this report.
 }
 \examples{
 nl_capabilities()

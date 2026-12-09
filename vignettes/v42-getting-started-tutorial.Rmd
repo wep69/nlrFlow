@@ -1,145 +1,1040 @@
 ---
-title: "Getting Started with nlrFlow: A Practical Tutorial"
+resource_files:
+  - figures/F01_nonlinear_workflow.png
+  - figures/F02_linear_versus_nonlinear_parameters.png
+  - figures/F03_starting_values_and_convergence.png
+  - figures/F04_growth_model_families.png
+  - figures/F05_growth_rates_and_phases.png
+  - figures/F06_okra_data_hierarchy.png
+  - figures/F07_dose_response_and_plateaus.png
+  - figures/F08_soil_infiltration.png
+  - figures/F09_soil_water_retention.png
+  - figures/F10_phosphorus_sorption.png
+  - figures/F11_photosynthetic_light_response.png
+  - figures/F12_residual_diagnostics.png
+  - figures/F13_heteroscedastic_errors.png
+  - figures/F14_experimental_dependence.png
+  - figures/F15_nonlinear_mixed_effects.png
+  - figures/F16_resistant_and_quantile_regression.png
+  - figures/F17_censoring_and_truncation.png
+  - figures/F18_measurement_error.png
+  - figures/F19_bootstrap_units.png
+  - figures/F20_confidence_versus_prediction.png
+  - figures/F21_bayesian_workflow.png
+  - figures/F22_mcmc_diagnostic_signals.png
+  - figures/F23_sbc_ranks.png
+  - figures/F24_psis_loo.png
+  - figures/F25_predictive_validation.png
+  - figures/F26_hierarchical_conformal.png
+  - figures/F27_model_combination.png
+  - figures/F28_parameter_identifiability.png
+  - figures/F29_global_sensitivity.png
+  - figures/F30_optimal_sampling.png
+  - figures/F31_agronomic_economic_decision.png
+  - figures/F32_ode_states_and_flows.png
+  - figures/F33_dynamic_parameter_estimation.png
+  - figures/F34_neural_ode_and_ude.png
+  - figures/F35_pinn_and_water_balance.png
+  - figures/F36_symbolic_discovery.png
+  - figures/F37_dynamic_control.png
+  - figures/F38_treatment_contrasts.png
+  - figures/F39_practical_relevance.png
+  - figures/F40_interpretable_hybrid_reports.png
+title: "nlrFlow: From Foundations to Advanced Nonlinear Regression and Scientific Machine Learning"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Getting Started with nlrFlow: A Practical Tutorial}
+  %\VignetteIndexEntry{nlrFlow: From Foundations to Advanced Nonlinear Regression and Scientific Machine Learning}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 5
-)
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=4.8)
+library(nlrFlow)
 set.seed(20260817)
 ```
 
-## Overview
+# Purpose and reading routes
 
-`nlrFlow` provides an integrated workflow for nonlinear regression in agronomy and the natural sciences. This tutorial walks through a complete analysis: from data exploration to model fitting, diagnostics, comparison, and publication-ready outputs.
+A crop curve is rarely an end in itself. An agronomist may need to know when a plant reaches a harvest threshold, whether a treatment improves yield enough to justify its cost, or which measurement would distinguish two plausible soil processes. Each question calls for a different quantity and may require a different statistical model. This central tutorial connects those decisions to the interfaces of nlrFlow. It is intended for readers who know elementary regression and calculus but are new to nonlinear workflows. The companion vignettes develop individual topics, including the mathematics, alternative models and exercises; the route through this document is deliberately selective rather than an encyclopedic repetition of them.
 
-## 1. Load the package and explore data
+**Development status.** This tutorial describes the source snapshot 0.12.0.9015. The native R examples and Julia backends have not been executed for this editorial revision. Enabled chunks are intended to run after installing the exact package; disabled chunks are explicit laboratories requiring a separate execution or optional dependencies. The numerical values stated as reference results below come from stipulated equations or small hypothetical datasets, not from newly fitted field experiments. Do not cite them as empirical agricultural evidence. A registered interface, an installed backend and a scientifically accepted analysis are different things. In particular, generic UDE and inverse hydraulic PINN specifications do not imply that their numerical training is available in this version. Consult the individual manuals and the validation records before using an optional route in a scientific publication.
 
-```{r load-data}
-library(nlrFlow)
+The recommended sequence is to work through Sections 1 to 5 for the classical core, Sections 6 to 8 for inference and prediction, Sections 9 to 11 for design and dynamical science, and Sections 12 to 14 for decisions, interpretation and reporting. A reader working only with a dose response may stop before neural differential equations. A researcher developing a UDE should still understand the classical baseline, independent validation and the physical balance. Each route starts by defining the scientific question and ends with limitations. The cross-reference index at the end covers all other vignettes and public interfaces; it is a navigation aid, not a claim that every method has been fitted in this tutorial.
+
+## Prerequisites and an audit-friendly session
+
+Install the package and the dependencies needed by the selected route. For simple least squares, use the base `nls` engine. Levenberg-Marquardt uses minpack.lm, GNLS and conventional mixed effects use nlme, and other engines have their own requirements. Stan-related, RTMB and Julia routes are optional. Never install or initialize a numerical environment invisibly while building teaching documentation. Inspect capabilities first; a successful environment probe does not guarantee convergence of a particular model. Record package versions, system information, original data source and random seeds in the analysis directory. If a backend is unavailable, do not replace the intended estimand with an easier one solely to obtain a result.
+
+```{r environment}
+packageVersion("nlrFlow")
+nl_models()
+nl_model_info("logistic")
+```
+
+# 1. Define the scientific target and experimental unit
+
+Suppose a researcher records plant dry mass at several dates after emergence. The question might concern the mean curve under one cultivar, a difference between cultivars at a chosen date, the distribution of individual plants, or predictions for a new farm. A table with 120 records does not imply 120 independent experimental units. Twelve plants followed on ten dates yield twelve plant trajectories; if treatment is assigned to six plots containing those plants, the plot is the treatment unit. Destructive harvests on independently randomized plots have a different dependence structure from repeated nondestructive measurements. The correct unit determines the sampling model, resampling strategy, uncertainty and intended deployment. A smooth fitted line does not correct a wrong unit of analysis.
+
+Write an analysis contract before modeling: population, response and its units, predictors and their units, allowable predictor support, how treatment was allocated, unit identifiers, time or spatial order, measurement protocol, missingness, estimand and intended use. Define which quantities will be reported at fixed dates, and which boundaries of equivalence or practical benefit will be used. Record whether analysis is exploratory or confirmatory. If aggregation has removed replication, the original within-unit variability cannot be reconstructed from the means alone. Report the aggregation and restrict inferential statements accordingly. This is especially important when teaching from published average growth curves: the numerical fit may be a faithful description of the mean values while conventional standard errors are not a substitute for experimental inference.
+
+For a first study, the included `okra_growth_means` dataset gives a convenient aggregated growth trajectory. Read the data provenance rather than guessing a measurement unit. The fruit length unit and experimental hierarchy are not fully confirmed in the source records. Consequently, this tutorial uses the recorded length scale and demonstrates a descriptive fit, without treating the rows as independent biological replicates or attributing differences to randomized treatments. The original observations are available through another dataset; see [V03](v03-okra-case-study.html) for the details and limitations of that provenance.
+
+```{r okra-data}
 okra <- nl_data("okra_growth_means")
 head(okra)
+nl_audit(okra, response="fruit_length", predictor="day_after_flowering")
+plot(fruit_length ~ day_after_flowering, data=okra,
+     xlab="Days after flowering", ylab="Fruit length (recorded scale)",
+     pch=19)
 ```
 
-## 2. Audit the data
+A data audit is not an instruction to delete unusual values. If a sensor reading is impossible, inspect its acquisition record. If the measurement is valid but unusual, model the heterogeneity or report sensitivity to that observation. If a plant died, its missing measurement may carry information about treatment and survival. A complete-case fit may target surviving plants rather than the randomized population. The package cannot reconstruct unrecorded design details. Store flags alongside original rows and document any exclusion rule before comparing candidate equations. Distinguish missing values, censored values, structurally impossible measurements and recorded zeros; assigning zero to every missing datum changes both the response distribution and scientific meaning.
 
-```{r audit}
-nl_audit(okra, "fruit_length", "day_after_flowering")
+**Worked question.** Four irrigation schedules are randomized to twelve plots, with ten measurements per plot. How many independent treatment units are present? There are twelve plots, not 120 measurements, and only three plot-level replicates per schedule if allocation is balanced. A row bootstrap or an ordinary independent-row split can place measurements from the same plot in training and validation. The solution is to retain plot identifiers, model the repeated observations explicitly where supported, and reserve whole plots for new-plot prediction. With only three plots per schedule, uncertainty about treatment generalization may be substantial even if trajectories are measured accurately. The same logic applies to animals nested in pens and cores collected from one field.
+
+# 2. Models, parameterizations and scientific support
+
+Nonlinearity refers to dependence on unknown parameters, not the appearance of a curved graph. A quadratic in dose is linear in its coefficients. A Michaelis-Menten mean with an unknown half-saturation constant is nonlinear because the coefficient occurs in a denominator. A nonlinear model can be partially linear: when the rate of an exponential response is fixed, its amplitude may enter linearly. Different parameterizations of the same function can improve numerical conditioning or interpretability without adding new biological information. A researcher should explain the equation before discussing a coefficient called a rate. The classical treatment in Bates and Watts (1988) [1] connects this geometry to estimation and inference.
+
+For an increasing logistic curve, write
+
+$$m(t)=\frac{A}{1+\exp(-(t-t_0)/s)},\quad A>0,\ s>0.$$
+
+The upper limit $A$ has response units. The midpoint $t_0$ and scale $s$ have time units. If time is changed from days to hours, both $t_0$ and $s$ are multiplied by 24, whereas the reciprocal rate $1/s$ is divided by 24. A derivative of biomass with respect to time has units of mass per time; it is not the same object as the reciprocal rate. The Gompertz model $m(t)=A\exp[-\exp\{-k(t-t_i)\}]$ has inflection response $A/e$, not $A/2$. Consequently, comparing `xmid` coefficients between a Gompertz and a logistic fit does not compare common half-response times. In Richards models the shape coefficient changes the landmark locations again. See [V01](v01-foundations.html) and [V43](v43-parameter-interpretation.html).
+
+The registered model contract includes predictor-domain and point-parameter checks when a registered formula is generated by `nl_fit()`. These checks do not turn every optimizer into a constrained optimizer. Passing an explicit formula changes the responsibility: the researcher must ensure the mathematical domain and any required bounds. Always inspect `nl_model_info()` for the exact canonical equation and parameter names. The following registry map lists the scientific role rather than treating model names as interchangeable labels. The full parameter and unit details are in V43.
+
+| Registered model | Landmark or interpretation | Caution |
+|---|---|---|
+| `logistic` | `xmid`, half and inflection | `scal` is time or predictor scale |
+| `gompertz` | `xmid`, inflection | Half-response time differs |
+| `richards` | `nu`, shape-dependent landmarks | `xmid` alone is not a common landmark |
+| `chapman_richards` | Half response, interior inflection if `m>1` | `m` is an exponent |
+| `mitscherlich` | Zero-dose response and half increment | `k` is not marginal yield |
+| `michaelis_menten` | `Km`, half saturation | Empirical affinity is not mechanism proof |
+| `hill` | `EC50`, half increment | `h` alone does not prove cooperativity |
+| `monomolecular` | `y0`, origin response | Origin may precede observations |
+| `power` | `a`, response at numerical x=1 | Depends on units |
+| `linear_plateau` | `breakpoint` | Technical, not economic optimum |
+| `quadratic_plateau` | `-b1/(2*b2)` | Plateau replaces declining branch |
+| `rectangular_hyperbola` | Gross and net saturation | `Amax` is gross |
+| `nonrectangular_hyperbola` | Half-gross location | Curvature can approach a kink |
+| `gaussian_peak` | `mu`, peak; `sigma`, width | Width is not residual SD |
+| `weibull_growth` | `scal`, 1-exp(-1) fraction | Not half response |
+| `von_bertalanffy` | Physical origin, inflection and half response | `b` is a displacement factor |
+| `emax` | `EC50`, half increment | Limit is `E0+Emax` |
+| `exponential_decay` | Half excess above plateau | Not half of total response |
+| `langmuir` | `1/K`, half saturation | `K` is reciprocal concentration |
+| `freundlich` | `Kf`, response at unit concentration | Exponent is `1/n`; no finite plateau |
+| `van_genuchten` | `1/alpha`, suction magnitude | Not measured air-entry threshold |
+| `log_logistic4` | `EC50`, half response | Positive slope decreases response |
+| `substrate_inhibition` | `sqrt(Km*Ki)`, peak | `Vmax` is not attained maximum |
+| `brain_cousens` | Nominal `EC50` location | Not generally the effective ED50 |
+
+A soil retention curve describes volumetric water fraction against suction magnitude or signed unsaturated head. A positive saturated pressure is not the same predictor as positive suction. If water content is supplied as a percentage while the equation expects a fraction, multiplying the output by 100 without changing the parameter interpretation corrupts the storage calculation. Likewise, the coefficient of a power model changes when milligrams are replaced by grams. The units of the coefficient depend on the exponent. A slope fitted to cumulative infiltration cannot be interpreted as cumulative water itself. These simple distinctions are essential when combining models from papers that use different definitions.
+
+A dose model should respect the experimental range. A saturation equation may be reasonable within observed doses while the asymptote remains unsupported by data. A plateau estimates a technical response limit or breakpoint; the economically preferable dose also depends on input cost, product price and uncertainty. The scientific model is not automatically chosen by the largest $R^2$. Candidates should be screened using prior physical knowledge, appropriate loss or likelihood, and the prediction objective. Record rejected candidates and reasons. If two plausible curves are nearly indistinguishable within support, report the uncertainty about the mechanism instead of selecting a narrative from the model name.
+
+```{r point-meaning}
+p <- c(Asym=20,xmid=12,scal=3)
+meaning <- nl_interpret_parameters("logistic",p,x_unit="day",y_unit="g",support=c(0,30))
+nl_table(meaning)
+# Reference calculation on stipulated parameters, not a fitted experiment.
+m <- function(t) 20*plogis((t-12)/3)
+stopifnot(abs(m(12)-10)<1e-12)
 ```
 
-## 3. Generate starting values
+**Worked question.** In this logistic example, a 15 g harvest threshold is reached at $12+3\log(15/5)$, approximately 15.30 days. The peak growth rate is $20/(4\times3)$, about 1.67 g per day. If sampling stops at day 10, both quantities lie outside the sampled range, even though their mathematical values can still be calculated from stipulated parameters. For fitted parameters, uncertainty can be very large. Reporting an extrapolated target date as if it had been observed would be misleading. The point interpretation adapter does not provide a standard error; an independently justified propagation or fitted-model uncertainty analysis is needed.
 
-```{r start-values}
-nl_start(okra, "fruit_length", "day_after_flowering", "gompertz")
-nl_start(okra, "fruit_length", "day_after_flowering", "logistic")
+# 3. Fit classical curves and diagnose optimization
+
+Under independent errors of constant variance, nonlinear least squares seeks a parameter vector minimizing $S(\theta)=\sum_i[y_i-m(x_i;\theta)]^2$. If the conditional mean is wrong, minimizing this sum estimates a best approximation under a particular predictor distribution, not the true biological law. With a normal observation model and common variance, least squares corresponds to maximizing the likelihood with respect to the mean parameters. When variance or dependence varies systematically, the likelihood changes. Do not compare an arbitrary weighted objective with an unweighted Gaussian likelihood as if they were the same quantity.
+
+Starting values are numerical proposals, not prior distributions. They may be obtained by exploiting the geometry of an equation, using initial and final observed values, transforming a curve or searching a range. Transformations used solely to generate starts do not need to define the final error model. A linear fit to log mass, for example, minimizes error on a log scale; retransformation to mass changes the mean under lognormal errors. The final fit below is on the recorded scale. The methods `nl_start()`, `nl_multistart()` and `nl_global_start()` serve different initialization purposes; consult [V02](v02-starting-values-convergence.html). Multiple initializations explore local minima, not a proof of a global optimum.
+
+The Jacobian $J$ contains derivatives of fitted response with respect to the coefficients. At a current vector, $m(\theta+\delta)\approx m(\theta)+J\delta$. A Gauss-Newton update solves a local least-squares problem for $\delta$. When the columns of $J$ are nearly dependent, a small change in data or starts can produce a large change in coefficients. Levenberg-Marquardt damping and suitable scaling may help the numerical step, but cannot create information absent from the experimental range. A converged backend can therefore produce poorly determined coefficients. Distinguish convergence, admissibility, fit adequacy and scientific precision.
+
+```{r classical-start}
+# Controlled example: simulated independent errors, not observed yield.
+set.seed(20260817)
+dose <- data.frame(x=seq(0,30,length.out=50))
+dose$y <- 12*dose$x/(4+dose$x)+rnorm(nrow(dose),sd=.15)
+nl_audit(dose,"y","x")
+nl_start(dose,"y","x","michaelis_menten")
+fit_dose <- nl_fit(data=dose,model="michaelis_menten",response="y",predictor="x",
+                   engine="nls",start=list(Vmax=11,Km=3))
+summary(fit_dose)
 ```
 
-## 4. Fit models
+The fitted coefficients should be inspected relative to the generating values, but need not exactly equal them because the observations include noise. A failed fit must be recorded rather than silently replaced. With real data, no known generating values exist. The simulated example intentionally provides a broad predictor range and a reasonable initialization. Reproduce the setup before changing the noise level or restricting support. If a different seed produces a failed fit, investigate the data and algorithm rather than repeatedly changing the seed until an attractive curve appears.
 
-```{r fit-gompertz}
-f_gomp <- nl_fit(
-  data = okra, model = "gompertz",
-  response = "fruit_length", predictor = "day_after_flowering",
-  engine = "nlsLM"
-)
-summary(f_gomp)
+```{r classical-diagnostics}
+nl_diagnose(fit_dose)
+plot(dose$x,residuals(fit_dose),xlab="Dose (illustrative units)",ylab="Residual")
+abline(h=0,lty=2)
 ```
 
-Fit multiple candidate models:
+For the okra trajectory, examine two familiar candidate equations, using a documented starting strategy. The exercise is disabled during rendering because the aggregate example and the candidate convergence behavior need native review. The base `nls` engine does not require minpack.lm. The optional `nlsLM` alternative should only be used when available. If a candidate fails, inspect `nl_fit_many()` and `nl_compare()` records; do not rank only the surviving fits without reporting the missing candidate. `allow_failed=TRUE` is an explicit restriction to surviving fits where supported, not evidence that all original candidates were compared.
 
-```{r fit-many}
-fits <- nl_fit_many(
-  okra, "fruit_length", "day_after_flowering",
-  c("logistic", "gompertz", "richards"), engine = "nlsLM"
-)
+```{r okra-candidates, eval=FALSE}
+nl_start(okra,"fruit_length","day_after_flowering","gompertz")
+fg <- nl_fit(data=okra,model="gompertz",response="fruit_length",
+             predictor="day_after_flowering",engine="nls")
+summary(fg)
+fc <- nl_fit_many(okra,"fruit_length","day_after_flowering",
+                  c("logistic","gompertz","richards"),engine="nls")
+nl_compare(fc)
+nl_diagnose(fg)
+nl_plot(fg)
 ```
 
-## 5. Compare models
+Diagnostics should examine residuals against predictor, fitted value, sampling order, unit and any important omitted factor. A fan shape suggests changing dispersion, but may also reflect a poor mean function. A systematic residual pattern near a breakpoint can indicate a wrong equation rather than a wrong variance model. Within-plot autocorrelation can arise from shared growing conditions or repeated measures; residual plots alone do not identify its cause. Inspect influential observations by their experimental role. A high leverage point near the asymptote may be scientifically essential for identifying it. Removing it because its influence is large may leave an uninformative experiment. See [V13](v13-diagnostics-identifiability.html) for local influence, curvature and profiles.
 
-```{r compare}
-nl_compare(fits)
+**Worked question.** For $m(x)=Vx/(K+x)$ at $V=12$, $K=4$, the partial derivatives are $x/(K+x)$ and $-Vx/(K+x)^2$. If all measurements have very small $x$ relative to $K$, the response is approximately $(V/K)x$; many pairs of $V$ and $K$ produce the same slope. A narrow standard error for $V/K$ can coexist with very wide marginal uncertainty for $V$ and $K$. A follow-up experiment should include doses near and above the expected half-saturation point, with adequate independent replication. Increasing observations only at the smallest dose reduces measurement noise but may not resolve the parameter tradeoff.
+
+# 4. Three agronomic applications of the classical core
+
+## Growth, harvest and time scales
+
+In a crop growth trial, absolute growth rate is the derivative of mass with respect to time and relative growth rate is the derivative divided by mass, where mass is positive. A logistic model has a finite maximum absolute rate, while the relative rate declines as the plant approaches its upper limit. A threshold date is a root of $m(t)-c$, not necessarily the inflection. For treatments, compare the same response quantity at the same supported date or use the same integration interval. If two treatments have different observed follow-up lengths, restrict the comparison to common support unless an extrapolation is scientifically justified and clearly labeled.
+
+```{r curve-geometry}
+geom <- nl_curve_features("logistic",p,seq(0,30,length.out=201),
+                          threshold=15,x_unit="day",y_unit="g")
+nl_table(geom)
 ```
 
-## 6. Diagnostics
+The geometry adapter evaluates a finite grid, audits nested refinement and reports point features. Numerical derivatives at boundary or transition stencils may be unavailable. It is not a fitted-parameter uncertainty routine; the results depend on the grid and stipulated values. For a converged supported fit, `nl_derive()` can use its own uncertainty adapters; check the manual for the particular quantity. Report undefined threshold draws rather than interpreting a conditional interval as unconditional precision. A fitted curve can be positive everywhere and nevertheless have no observed threshold crossing. See [V44](v44-curve-features.html).
 
-```{r diagnose}
-nl_diagnose(f_gomp)
+## Soil water and nutrient response
+
+Cumulative infiltration and instantaneous infiltration have different dimensions. A hypothetical infiltration equation $I(t)=a\sqrt{t}+bt$ combines a coefficient of length per square root of time with a length-per-time term. At positive time, $dI/dt=a/(2\sqrt{t})+b$. With $a=4$ mm per square root of minute and $b=0.5$ mm per minute, the cumulative value at 16 minutes is 24 mm and instantaneous rate is 1 mm per minute. The singular derivative at time zero is a property of this idealized equation, not an observed infinite flux. Use a model and a sampling protocol that acknowledge the early-time resolution of the apparatus. This example is an independent physical equation, not an additional registered model.
+
+For water retention, let $\theta$ be volumetric fraction. A homogeneous 0.3 m soil layer changes storage by $1000(0.3)\Delta\theta$ mm when water content changes by $\Delta\theta$. An increase of 0.04 corresponds to 12 mm, not 0.04 mm. For multiple layers, weight each change by its thickness. Model residuals on water fraction and residuals of a water balance test different things. An accurate retention fit is not a validated transient flow solver. The deeper treatment is in [V05](v05-soils.html) and [V33](v33-pinn-soil-water-richards.html).
+
+For fertilizer response, a Mitscherlich mean can be expressed as $A-\delta\exp(-kx)$ with $A$ the limit and $A-\delta$ the zero-dose response. In the hypothetical case $A=8$ Mg/ha, $\delta=5$ Mg/ha and $k=0.03$ per kg of nutrient per hectare, the zero-dose response is 3 Mg/ha. The response reaches half of its increment at $\log(2)/k\approx23.1$ kg/ha. This is not half of 8 Mg/ha and is not the economic optimum. The marginal product $\delta k\exp(-kx)$ decreases with dose. A decision rule based on input costs must use compatible units for nutrient and output prices, and may require a minimum probability of meeting a yield target. [V06](v06-soil-fertility.html) develops that calculation.
+
+```{r soil-reference}
+I <- function(t) 4*sqrt(t)+.5*t
+rate_I <- function(t) 2/sqrt(t)+.5
+stopifnot(I(16)==24, rate_I(16)==1)
+storage_change <- 1000*sum(c(.1,.2)*c(.02,.05))
+stopifnot(abs(storage_change-12)<1e-12)
+nl_interpret_parameters("mitscherlich",c(Asym=8,delta=5,k=.03),
+                        x_unit="kg nutrient/ha",y_unit="Mg/ha",support=c(0,100))
 ```
 
-## 7. Predictions and confidence intervals
+## Plant physiology and response to light
 
-```{r predict}
-pred <- nl_predict(f_gomp, interval = "confidence")
-head(pred)
+A rectangular hyperbola for net assimilation can be written as $A(I)=A_{max}\alpha I/(A_{max}+\alpha I)-R_d$. The gross response tends to $A_{max}$; the net response tends to $A_{max}-R_d$. The initial slope is $\alpha$ and the zero-light response is $-R_d$. For $A_{max}=20$, $\alpha=0.05$ and $R_d=2$ in compatible photon and carbon-flux units, the compensation irradiance is $R_d A_{max}/[\alpha(A_{max}-R_d)]\approx44.44$. This calculation requires $A_{max}>R_d$ and positive slope. The same parameters in a nonrectangular hyperbola describe an additional curvature term; its equation must be inspected before reuse. An asymptote inferred from low irradiance data alone may be poorly identified. Repeated light levels on the same leaf require appropriate dependence modeling, and slow responses to light changes can violate the steady-state assumption. A dynamic experiment is necessary to quantify induction time. See [V07](v07-plant-physiology.html) and [V34](v34-pinn-and-neural-dynamics-plant-physiology.html).
+
+```{r physiology-reference}
+net <- function(I) 20*.05*I/(20+.05*I)-2
+compensation <- 2*20/(.05*(20-2))
+stopifnot(abs(net(compensation))<1e-12)
 ```
 
-## 8. Derived quantities
+# 5. Uncertainty for parameters, curves and derived quantities
 
-```{r derive}
-d <- nl_derive(f_gomp)
-d$summary
+Under a suitable independent Gaussian model, an approximate covariance matrix for nonlinear least-squares coefficients is $\hat\sigma^2(J^TJ)^{-1}$. This relies on a sufficiently accurate local linear approximation and estimable directions. Curvature, constraints, small samples, irregular likelihood and near nonidentifiability can make a symmetric Wald interval inadequate. A profile interval examines changes in an objective or likelihood while reoptimizing nuisance parameters. A joint confidence region is not the product of separate marginal intervals. Read `nl_confint()`, `nl_confregion()` and `nl_curvature()` for their supported methods rather than treating every listed method as valid for every backend.
+
+For a smooth derived scalar $g(\theta)$, the delta approximation is $\operatorname{Var}(g(\hat\theta))\approx \nabla g^T V\nabla g$, with $V$ the coefficient covariance. The off-diagonal entries matter. For logistic maximum growth $g(A,s)=A/(4s)$, derivatives are $1/(4s)$ and $-A/(4s^2)$. Suppose the illustrative estimates are $A=20$ and $s=3$, standard errors 1 and 0.3, and covariance 0.15. A positive covariance reduces the variance of this particular quantity because the two derivatives have opposite signs. Ignoring it may give a materially different interval. These numbers are a teaching covariance, not obtained from the okra data.
+
+```{r delta-reference}
+V <- matrix(c(1,.15,.15,.09),2,2)
+grad <- c(1/12,-20/36)
+se_growth <- sqrt(drop(t(grad)%*%V%*%grad))
+se_independent <- sqrt(sum(grad^2*diag(V)))
+stopifnot(se_growth<se_independent)
+c(full=se_growth,ignoring_covariance=se_independent)
 ```
 
-## 9. Plot
+A confidence interval for the conditional mean at a dose expresses estimation uncertainty. A prediction interval for a new observation generally includes additional outcome variation. For a new group in a hierarchical model, random-effect variation may also enter. Pointwise confidence intervals do not cover the whole curve with the nominal joint probability. Simultaneous bands can protect a declared finite prediction family; even a finite-grid band is not automatically a guarantee for every point of a continuum. The intended target and the measurement variance at new predictor values must be known. A useful report displays mean confidence and prediction intervals with distinct labels and avoids presenting one as the other.
 
-```{r plot, fig.cap="Gompertz fit to okra fruit growth"}
-nl_plot(f_gomp)
+```{r supported-prediction, eval=FALSE}
+nd <- data.frame(x=seq(1,29,length.out=50))
+cm <- nl_predict(fit_dose,nd,interval="confidence",method="delta",allow_extrapolation=FALSE)
+pi <- nl_predict(fit_dose,nd,interval="prediction",allow_extrapolation=FALSE)
+head(cm); head(pi)
+nl_confint(fit_dose)
 ```
 
-## 10. Interactive wizard
+Bootstrap inference is an alternative when a valid resampling scheme is available. Resampling cases assumes the cases are exchangeable at the relevant level. Residual resampling assumes an appropriate residual model; a parametric bootstrap simulates under a fitted distribution. Neither is automatically suitable for repeated observations, clustered treatment assignment or a censored outcome. For a hierarchical sample, resample complete independent units with their internal structure. If a resample fails to converge, include it in the attempted count and diagnose selection among successful refits. An interval based only on successful fits may be conditional on a nonrandom success event. The `nl_boot()` contract records attempted resamples and supported refitting procedures. The current object format matters for consumers of stored draws. Read [V08](v08-bootstrap-inference.html) before passing an old saved object to a new release.
 
-For beginners, `nl_wizard()` provides a guided, menu-driven experience:
+**Worked question.** Suppose 200 bootstrap attempts yield 160 valid refits, and 40 failed. Of the 160 valid refits, 152 produce a defined target date, of which 140 lie before harvest day. The observed success proportion is 160/200=0.80, and the defined-date proportion among valid fits is 152/160=0.95. The fraction reaching the harvest date among defined dates is 140/152. It is not valid to call this latter fraction the unconditional probability of reaching harvest. The failures and undefined dates must be characterized; assigning them an arbitrary probability or dropping them without explanation changes the question. A study should report the attempted denominator, successful fit denominator and defined-quantity denominator separately.
 
-```{r wizard, eval=FALSE}
-# Full interactive mode
-nl_wizard()
+# 6. Select an observation model, not merely an optimizer
 
-# Semi-automated with pre-specified data
-nl_wizard(
-  data = nl_data("okra_growth_means"),
-  response = "fruit_length",
-  predictor = "day_after_flowering"
-)
+## Heterogeneity, correlated errors and random effects
+
+In a factorial field experiment, cultivar and fertilization may influence different parameters of a response curve. A common fit can encode these effects through parameter formulas. A GNLS model can accommodate heterogeneous variance and correlation via supported nlme structures. If conditional errors are Gaussian with covariance $\Sigma(\theta,\eta)$, the log likelihood includes both $r^T\Sigma^{-1}r$ and $\log|\Sigma|$, where $r$ is the residual vector and $\eta$ represents covariance parameters. Minimizing only the first quantity is not generally maximum likelihood when covariance parameters are estimated. Correlation assumptions should reflect sampling intervals and grouping, not the order in which a spreadsheet happens to be sorted. Equal-step autoregression is inappropriate for irregular time intervals unless the model addresses that spacing. Read [V10](v10-gnls-factors.html) for examples.
+
+A mixed-effects model is more than a correlated residual model. It describes a distribution of unit-specific coefficients. In a saturating response, a random asymptote may represent plant-level or plot-level heterogeneity. Some coefficients may be fixed across units while others vary. Nonlinear transformation implies that the population average response is not generally the curve at the average coefficient. Distinguish a typical unit, a previously observed unit conditioned on its data, and a new unit drawn from the population. A mixed model using the same data as a fixed-effects curve can answer a different question. Random slopes and random asymptotes require information across units; an optimizer may estimate near-zero variance or strong correlation when the data do not support a full covariance matrix. Inspect those boundaries, the estimation approximation and the adequacy of residual variation. See [V11](v11-mixed-effects.html), including the optional SAEM route, and [V04](v04-agronomy-general.html) for design distinctions.
+
+**Worked question.** Consider two repeated responses in a hypothetical plot, each with residual variance 4 and within-plot correlation 0.75. Their average has variance $(4+4+2\times3)/4=3.5$. If the correlation were ignored, the calculation would give 2. With two independent plots, each represented by such an average, the variance of their grand mean would be $3.5/2=1.75$ assuming no additional plot component. The extra observations within a plot improve measurement but do not have the same information as independent plots. A covariance correction cannot turn a poorly replicated treatment into a well replicated one.
+
+```{r dependence-reference}
+Sigma <- matrix(c(4,3,3,4),2,2)
+w <- rep(.5,2)
+stopifnot(abs(drop(t(w)%*%Sigma%*%w)-3.5)<1e-12)
 ```
 
-The wizard walks through data loading, audit, model fitting, diagnostics,
-prediction, and plotting interactively.
+## Resistant and quantile procedures
 
-## 11. Export a report
+Squared loss gives extreme residuals large influence. Resistant regression replaces the loss or score, with an associated change in the estimator and its uncertainty. An observation with a large residual may still represent a genuine environmental response. Investigating the observation is more informative than labeling it an outlier. Quantile regression instead targets a conditional quantile using the check loss $\rho_\tau(u)=u(\tau-\mathbb{1}_{u<0})$. A low conditional quantile can be useful for a risk-sensitive yield target and a median can describe a typical outcome under skewed variation. A quantile fit is not a mean curve with a different standard error. Separate fits for several quantiles may cross; detect crossing over the intended support and avoid interpreting incompatible conditional distributions. A low yield quantile is not automatically a prediction interval endpoint with calibrated joint coverage. See [V09](v09-robust-quantile.html) and its backend-specific mixed quantile routes.
 
-```{r report, eval=FALSE}
-nl_report(f_gomp, file = "nlrFlow_report.md")
+```{r quantile-reference}
+check_loss <- function(u,tau) u*(tau-(u<0))
+stopifnot(abs(sum(check_loss(c(-2,1,3),.25))-2.5)<1e-12)
 ```
 
-## Summary
+For the following optional example, compare curves on independent simulated observations and state the different targets. The quantreg and robustbase routes need the relevant dependencies and method-specific diagnostics. Do not infer the package computes interchangeable AIC values for these estimators.
 
-This tutorial demonstrated the core `nlrFlow` workflow:
+```{r resistant-quantile, eval=FALSE}
+f_med <- nl_fit(y~a*x/(b+x),dose,start=list(a=11,b=3),engine="quantile",tau=.5)
+f_res <- nl_fit(y~a*x/(b+x),dose,start=list(a=11,b=3),engine="robust")
+summary(f_med); summary(f_res)
+```
 
-1. **Data audit** with `nl_audit()`
-2. **Starting values** with `nl_start()`
-3. **Model fitting** with `nl_fit()` and `nl_fit_many()`
-4. **Model comparison** with `nl_compare()`
-5. **Diagnostics** with `nl_diagnose()`
-6. **Predictions** with `nl_predict()`
-7. **Derived quantities** with `nl_derive()`
-8. **Visualization** with `nl_plot()`
-9. **Interactive wizard** with `nl_wizard()` for beginners
-10. **Reporting** with `nl_report()`
+## Censoring, truncation and measurement error
 
-For a complete list of functions, see `?nlrFlow` or type `?nl_models` at the R prompt.
+When a laboratory reports a nutrient concentration only as below detection limit $L$, a left-censored Gaussian observation contributes a probability $P(Y\le L)$ rather than the density at $L$ or at zero. Truncation instead concerns an observation process that excludes outcomes outside a range; the density of an observed outcome must be divided by the probability of inclusion. A censored dataset can contain a record for every planned sample, while a truncated dataset may contain only eligible samples. Confusing the two changes the likelihood. Include the observation mechanism in the experimental record, including limits that differ between instruments or dates. The distributional functions in [V24](v24-distributional-censoring-quantile.html) address particular supported models; they do not infer missing laboratory metadata.
 
-## How to cite
+A fertilizer dose may itself be measured with error, for example when soil nitrate is inferred from a calibrated sensor. Ordinary nonlinear regression conditions on the observed predictor and generally ignores this error. Its effect is not always a simple attenuation of a single slope. A measurement-error model needs independent calibration information, known error variance or assumptions that identify the latent predictor distribution. Repeated assays of the same sample can estimate repeatability but do not alone identify spatial variation. A joint mean-variance model addresses response dispersion, not predictor error; see [V22](v22-conformal-measurement-error.html). A state-space observation model is another alternative when noisy measurements reflect a latent process evolving over time. Choosing among these models is driven by the observation process, not by which procedure yields the smallest standard errors.
 
-```{r citation, eval=FALSE}
+# 7. Bayesian inference, approximation and simulation calibration
+
+A Bayesian model combines a likelihood with a prior distribution on the coefficients and other unknowns. If positive parameters are represented on a log scale, express prior knowledge on the intended scale. A normal prior on a log asymptote implies a lognormal prior on the original asymptote. The transformation changes the interpretation of prior spread. Inspect prior predictive curves over the scientific predictor range, not only histograms of individual coefficients. A plausible prior on each coefficient does not guarantee that the jointly implied curves are plausible. Priors can regularize weakly informed directions, but the resulting posterior precision should not be attributed entirely to the observations. The `nl_bayes()` adapter retains resolved prior information and uses brms; it does not certify joint propriety or prior scientific adequacy.
+
+A simple Gaussian teaching problem illustrates updating before attempting a nonlinear model. Suppose the unknown response at a fixed date is $\mu$, with prior mean 10 and variance 4. Four independent measurements with known variance 1 have mean 12. The posterior precision is $1/4+4=4.25$, so posterior variance is $1/4.25$. The posterior mean is $(10/4+4\times12)/4.25=50.5/4.25$. This is approximately 11.882. A prior with much smaller variance would pull the result more strongly towards 10. In nonlinear regression, posterior dependence and non-Gaussian shape may make this closed-form calculation unavailable; it remains a useful check on the logic of information and scale.
+
+```{r bayes-reference}
+post_var <- 1/(1/4+4)
+post_mean <- post_var*(10/4+4*12)
+stopifnot(abs(post_mean-202/17)<1e-12,abs(post_var-4/17)<1e-12)
+c(mean=post_mean,sd=sqrt(post_var))
+```
+
+A Bayesian nonlinear fit with a declared positive asymptote and half-saturation parameter is shown below. It uses the independent simulated `dose` data, a hypothetical prior expressed on logarithmic coefficients and the optional brms/cmdstanr backend. Install and verify the compiler and sampler separately; the code is not executed during ordinary vignette rendering. The priors are illustrative, not agronomic recommendations. Fit diagnostics and predictive checks must be inspected before interpreting draws. Confirm the version of brms and the backend used for the actual analysis.
+
+```{r bayes-fit, eval=FALSE}
+bform <- brms::bf(y~exp(lv)*x/(exp(lk)+x),lv+lk~1,nl=TRUE)
+bprior <- c(brms::set_prior("normal(2.4,0.5)",nlpar="lv"),
+            brms::set_prior("normal(1.4,0.7)",nlpar="lk"),
+            brms::set_prior("exponential(2)",class="sigma"))
+bfit <- nl_bayes(bform,dose,prior=bprior,backend="cmdstanr",seed=20260817)
+nl_bayes_diagnose(bfit)
+nl_ppcheck(bfit)
+```
+
+For MCMC, inspect rank-normalized convergence diagnostics, bulk and tail effective sample sizes, divergences and other available sampler signals. A small Monte Carlo error is not an assurance of a correct likelihood. Posterior predictive checking compares replicates from the fitted observation model with the recorded data and targeted discrepancies, such as extreme yields, temporal dependence or variability among plots. A posterior mean fitted line alone is not a predictive check. PSIS-LOO estimates predictive performance for a declared pointwise likelihood and held-out unit; high Pareto diagnostics require investigation. Leaving out one observation from a previously seen plot does not address prediction of an entirely new plot. Compare models on matched observations and likelihood targets; if the targets differ, the scores may not be comparable. See [V12](v12-bayesian.html).
+
+RTMB provides automatic differentiation for a specified numerical objective, and BayesRTMB supports optional approximate and sampling routes. A gradient being computed automatically does not prove the objective was correctly specified. The Hessian near a mode can support a local Gaussian approximation, but this approximation may miss skewness, multimodality or boundaries. ADVI optimizes a variational approximation; a factorized approximation may fail to preserve correlation among biologically linked coefficients. Approximate Bayesian computation uses a simulator, discrepancy and tolerance; its results depend on the summary statistics and tolerance rather than directly on an exact likelihood. Compare an approximation to a well-understood reference problem before transferring it to a complex model. [V21](v21-automatic-differentiation-rtmb.html) and [V26](v26-gp-surrogate-abc-uncertainty.html) distinguish these approaches.
+
+Simulation-based calibration repeats the process of drawing parameters from a specified prior, simulating data under the model and fitting with the procedure to be checked. Under suitable exact inference and exchangeability, the rank of a generated parameter among posterior draws is uniform, with ties handled consistently. A rank histogram is a diagnostic of computational calibration under the simulated model. It cannot establish that the model matches the soil or plants of interest. Record failed fits and simulation settings; omitting failed replicates may produce deceptively good ranks. A simulation that draws all datasets at a single fitted parameter is a different experiment from prior-based calibration. The package's `nl_sbc()` supports a defined workflow, not universal certification of every backend.
+
+# 8. Prediction, comparison and model combination
+
+## Match the split to deployment
+
+A fit can explain a sampled dataset well without predicting an independent unit. Decide whether the prediction target is a new observation from the same setting, an entirely new group, or strictly future measurements. Random row splitting within a plant trajectory permits information from the same plant to appear in both subsets. For future prediction, training must precede testing, including preprocessing and model tuning; lagged covariates must actually be available at prediction time. Roberts et al. (2017) [2] discuss cross-validation for structured data. `nl_cv()` provides specific NLS refit targets with explicit group or time information; a declaration of prespecification is not independent proof that no leakage occurred. The full fit and its starting procedure must not have been chosen using the held-out responses. Read [V16](v16-simulation-validation.html).
+
+For a new-plot target, aggregate errors according to the intended deployment. A plot with more recorded dates contributes more observations to a row-weighted score. Giving each plot equal weight answers a different question. If plot A has one error equal to 3 and plot B has three errors equal to 1, row-weighted RMSE is $\sqrt{(9+1+1+1)/4}=\sqrt{3}$. Unit-weighted RMSE is $\sqrt{(9+1)/2}=\sqrt{5}$. Neither is inherently correct without the target. A missing or failed fold must not become a zero error; the package suppresses aggregate metrics in the documented failed-fold situations. An initial unscored training prefix is not a failed prediction.
+
+```{r validation-reference}
+e <- c(3,1,1,1)
+u <- c("A","B","B","B")
+rmse_row <- sqrt(mean(e^2))
+rmse_unit <- sqrt(mean(tapply(e^2,u,mean)))
+stopifnot(abs(rmse_row-sqrt(3))<1e-12,abs(rmse_unit-sqrt(5))<1e-12)
+```
+
+```{r group-validation, eval=FALSE}
+# Synthetic independent groups; common starts fixed before fitting.
+set.seed(14)
+gd <- expand.grid(x=1:12,unit=letters[1:8])
+gd$y <- 10*gd$x/(4+gd$x)+rnorm(nrow(gd),0,.12)
+gfit <- nl_fit(y~a*x/(b+x),gd,start=list(a=9,b=3),engine="nls")
+nl_cv(gfit,k=4,group="unit",target="new_group",prespecified=TRUE)
+```
+
+This setup uses independent errors and group labels for the holdout design; it does not simulate or fit random effects. A further exercise would simulate unit-specific asymptotes and compare fixed and hierarchical prediction with a matched target and a supported validation procedure. If model selection or hyperparameter tuning is carried out within validation, use an outer untouched test layer. Do not quote the minimum of many tuned cross-validation scores as unbiased external performance. A nested procedure must repeat preprocessing, candidate screening, start generation and tuning inside each outer training split. The integrated tutorial does not claim that a single call automates every nested procedure.
+
+## Compare and combine candidate means
+
+For comparable likelihoods fitted to the same data, AIC is $-2\ell+2k$, with $k$ including the relevant fitted likelihood parameters. AICc adds a correction $2k(k+1)/(n-k-1)$ when the denominator is positive. BIC uses $k\log n$ in place of $2k$. These criteria answer model comparison questions under different assumptions and are not tests that a biological mechanism is true. If two models have AICc values 100 and 102, normalized Akaike weights are proportional to 1 and $e^{-1}$, approximately 0.731 and 0.269. A failed candidate cannot be assigned the same evidence as a successfully fitted model. An AICc denominator that is not positive is a warning about the criterion's applicability, not an invitation to set the correction to zero.
+
+A weighted average of conditional mean predictions can reduce dependence on a single candidate family. The mean of predictions from a logistic and Gompertz is meaningful on a common response scale. The mean of their rate coefficients usually is not. AIC-based weights and convex stacking weights have different definitions. Stacking in `nl_model_average()` estimates weights using shared held-out squared errors; the optimization score used to train weights is not a final test score. To evaluate the full combination, reserve independent predictions not involved in estimating weights. Between-model spread does not automatically form a calibrated predictive interval; model covariance and outcome variation are additional components. Read the limitations in the model averaging manual before reporting its uncertainty.
+
+```{r model-weights-reference}
+aicc <- c(A=100,B=102)
+aw <- exp(-.5*(aicc-min(aicc))); aw <- aw/sum(aw)
+stopifnot(abs(sum(aw)-1)<1e-12,abs(aw[1]-1/(1+exp(-1)))<1e-12)
+aw
+```
+
+## Calibrate predictive uncertainty
+
+Split conformal prediction uses a training model and an independent calibration sample. With absolute residual scores, for $m$ calibration observations and miscoverage level $\alpha$, use the order statistic of rank $\lceil(m+1)(1-\alpha)\rceil$. When this rank exceeds $m$, the finite-sample distribution-free construction needs an unbounded threshold. For $m=19$ and $\alpha=0.05$, the rank is 19; for $m=9$ it is 10 and exceeds the available scores. It is not legitimate to silently substitute the largest score and claim the same guarantee. Coverage is marginal under appropriate exchangeability, not necessarily conditional at every predictor or simultaneous over a trajectory. Angelopoulos and Bates (2023) [3] provide an introduction to these distinctions.
+
+```{r conformal-reference}
+rank95 <- function(m) ceiling((m+1)*.95)
+stopifnot(rank95(19)==19,rank95(9)==10)
+```
+
+```{r conformal-fit, eval=FALSE}
+# Independent observations, fixed candidates and split policy before seeing outcomes.
+nl_conformal(fit_dose,newdata=data.frame(x=c(5,10,20)),alpha=.1,
+             calibration_fraction=.3,seed=21,prespecified=TRUE)
+```
+
+For hierarchical data, the calibration score and held-out unit must be chosen for the target. A maximum error across all dates in each calibration trajectory has a different interpretation from a randomly sampled single measurement within each group. Calibration strata reduce the effective sample size. Sparse strata may give unbounded intervals, which communicates lack of information rather than computational failure. Future weather can change the distribution and invalidate exchangeability; exchangeable groups are not equivalent to arbitrary chronological holdout. `nl_conformal_group()` has a particular group/stratum contract. [V22](v22-conformal-measurement-error.html) gives more examples. Report empirical coverage and interval width on independent data, their denominators and the number of unavailable intervals. An interval with extremely large width can cover almost everything but may not support a decision.
+
+# 9. Identifiability, sensitivity and design
+
+Structural identifiability asks whether distinct parameter values can produce exactly the same ideal observations under a specified model and input. Practical identifiability asks whether the available noisy design provides useful precision. An identifiable model under continuous, perfectly measured trajectories may be nearly unidentified under sparse sampling. A Jacobian rank test is a local diagnostic, not a proof of global structural identifiability. `nl_structural_identify()` has a restricted contract; read it before attributing a symbolic identifiability result to an arbitrary ODE. A profile that fails to cross a threshold in the feasible range can indicate an unbounded interval or numerical difficulties. Record both. [V13](v13-diagnostics-identifiability.html) and [V25](v25-identifiability-state-space.html) describe these distinctions.
+
+Sensitivity analysis investigates how outputs change when inputs or parameters change. A local derivative is tied to a reference vector; an elasticity additionally scales by parameter and output where nonzero. Global sensitivity indices depend on the specified parameter distribution and, for conventional variance decompositions, on assumptions about input independence. Morris screening evaluates elementary effects over a design; it is not the same quantity as a Sobol index. A large sensitivity is not necessarily large uncertainty if that parameter is well measured. Conversely a weak local derivative at one reference point may conceal nonlinear effects elsewhere. If uncertain inputs are correlated, a standard independent-input decomposition may not have the intended meaning. A surrogate should be validated on independent inputs and on the scientific quantities it will approximate before it is used for a sensitivity analysis. See [V23](v23-sensitivity-optimal-design.html) and [V26](v26-gp-surrogate-abc-uncertainty.html).
+
+For prospective design, a local information matrix can be formed by summing outer products of sensitivity vectors divided by measurement variance. D-optimal design maximizes a determinant under a specific model, reference parameters, candidate set and budget. A c-optimal criterion instead targets precision of a declared scalar contrast or prediction. A design chosen only to estimate the asymptote may be weak for a threshold date. Compare plausible parameter scenarios and physical constraints before recommending measurements. If early times have inexpensive measurements but late times require destructive harvest, the design budget must reflect that. A statistical design utility does not automatically balance environmental impacts or farm logistics.
+
+```{r design-reference}
+# Independent homoscedastic measurements for a two-coefficient linear reference.
+X <- cbind(1,c(0,1,2))
+info <- crossprod(X)
+stopifnot(abs(det(info)-6)<1e-12)
+c_target <- c(1,1)
+var_target <- drop(t(c_target)%*%solve(info,c_target))
+stopifnot(abs(var_target-1/3)<1e-12)
+```
+
+The calculation above is a linear reference, not a package design fit. It shows how a target at the center of a balanced design can have smaller uncertainty than extrapolation. In a nonlinear design, sensitivity vectors depend on the unknown coefficients, and the resulting optimality is local unless an explicit scenario analysis is undertaken. Use independent units at selected predictor values; a determinant computed with assumed independence over repeated measures may exaggerate information. Dynamic design uses trajectory sensitivities rather than only derivatives of a static regression curve, as discussed in Section 11. For competing mechanisms, the location with the greatest difference in predictions need not be the most useful if uncertainty or cost is very large. Distinguish information for estimating parameters from information for selecting models.
+
+# 10. From static curves to dynamic mechanisms
+
+## State, process and observation
+
+A regression mean at a given time need not describe how a state changes. An ODE specifies the instantaneous change as a function of the current state, parameters, time and external input, $\dot z=f(t,z,u;\theta)$, together with an initial condition. The observation equation relates measured outcomes to the state and introduces measurement error. Soil organic carbon may be modeled as pools with transfer and respiration fluxes; only a subset of the pools may be measured. Crop biomass may depend on available light, temperature and water. The same state can have different derivatives under different environmental inputs. If the process has unmeasured memory, adding a state may be preferable to forcing a static regression to account for hysteresis. A deterministic trajectory with measurement error is not a stochastic state-space model with process innovations. The latter distinguishes uncertainty in the evolution from uncertainty in the measurement. See [V20](v20-dynamic-ode.html) and [V25](v25-identifiability-state-space.html).
+
+Consider a hypothetical nutrient pool with initial stock 100 mg and first-order depletion $\dot N=-kN$ with $k=0.03$ per day. The solution is $N(t)=100\exp(-0.03t)$. If all depleted nutrient enters an explicitly modeled cumulative pool $C$, the coupled derivative is $(\dot N,\dot C)=(-kN,kN)$. The invariant is $N+C=100$ mg, provided the second pool starts at zero and no external flux exists. After 30 days, $N=40.657$ mg and $C=59.343$ mg. A separate measurement of plant uptake does not necessarily equal $C$ if microbial immobilization or leaching also occurs. The invariant belongs to the stipulated two-pool system. It is a useful test of numerical integration, not a proof that the system captures real nutrient pathways.
+
+```{r ode-reference}
+tm <- seq(0,30,by=1)
+N <- 100*exp(-.03*tm)
+C <- 100-N
+stopifnot(max(abs(N+C-100))<1e-10, all(N>=0), all(C>=0))
+```
+
+```{r ode-fit-route, eval=FALSE}
+# Requires deSolve. Deterministic two-pool laboratory with a known invariant.
+rhs <- function(t,state,parms){
+  flux <- unname(parms["k"]*state["N"])
+  list(c(-flux,flux))
+}
+invariant <- matrix(c(1,1),nrow=1,dimnames=list("total",c("N","C")))
+sol <- nl_ode_solve(c(N=100,C=0),tm,rhs,c(k=.03),
+                    rtol=1e-8,atol=1e-10,
+                    audit=list(refine=TRUE,nonnegative=c("N","C"),invariants=invariant))
+summary(sol)
+max(abs(sol[,"N"]-N))
+```
+
+Numerical integration introduces discretization error in addition to observation and parameter uncertainty. A stable solution should be inspected under stricter tolerances or an appropriate alternative method. Fast and slow time scales can make an explicit scheme unstable even when the physical solution decays smoothly. A solver may return a finite trajectory but violate an invariant or become negative between output times. The sampled audits in `nl_ode_solve()` are diagnostics at recorded points, not certified bounds over the continuous domain. Refusing to clip a negative state silently is important because clipping can hide a numerical problem or break mass conservation. If fluxes change discontinuously, the event schedule and handling of interpolation must be consistent with the experiment.
+
+Estimation of dynamic parameters requires integrating the system within an objective based on the observation model. Sensitivities of states to parameters satisfy a differential equation obtained by differentiating the state equation: $\dot S=f_zS+f_\theta$ with appropriate initial sensitivities. In the simple decay example, $\partial N(t)/\partial k=-tN(t)$. Its magnitude peaks at $t=1/k$, but the most informative design can change when the initial stock is unknown, observations have unequal variance, or measurements are correlated. Automatic differentiation and adjoints are useful mathematical methods for large systems; not every such method is implemented as an executable adapter in nlrFlow. `nl_ode_sensitivity()` and `nl_ode_fit()` document the supported calculations. [V21](v21-automatic-differentiation-rtmb.html) and [V38](v38-dynamic-design-and-optimal-measurement.html) describe numerical and design routes.
+
+## Neural ODE, UDE and PINN
+
+A Neural ODE represents a derivative by a trainable neural network inside an integration problem. A Universal Differential Equation combines a known mechanistic component $f$ and a trainable component $g$, so $\dot z=f(t,z,u;\theta)+g(t,z,u;w)$. The UDE construction can use existing agronomic knowledge rather than estimating an unrestricted vector field. The UDE literature [4] motivates this combination. The fitted correction may absorb measurement bias, wrong physical parameters, missing inputs or solver error as well as missing processes. It is therefore not automatically a discovered biological mechanism. A useful comparison includes a mechanistic baseline trained on comparable data, a flexible alternative and an independent evaluation. Fix the temporal holdout before selecting hyperparameters. Supply only future covariates that would truly be available at deployment. An observed future soil-water series may be unavailable at the actual forecast origin, even if it is present in the dataset.
+
+A physics-informed network typically combines discrepancy from observations with an equation residual and initial or boundary constraints. Weights of loss terms affect which discrepancies dominate training; units and scales are essential. Small mean residual on collocation points does not certify pointwise satisfaction everywhere. For water dynamics, inspect the physical boundary fluxes, moisture bounds and accumulated storage. The Richards interface in this package uses depth-semidiscretized states, prescribed influx, an evapotranspiration sink and free drainage. The supplied forward hydraulic parameters must be physically admissible. Inverse parameter estimation is a dry-run specification only; it is not an implemented validated inverse solver. See [V31](v31-neural-ode-agronomy.html), [V32](v32-ude-mechanistic-crop-growth.html) and [V33](v33-pinn-soil-water-richards.html).
+
+```{r sciml-contracts, eval=FALSE}
+# Specification only. These calls do not train models or predict trajectories.
+crop <- nl_data("sciml_crop_growth")
+crop <- subset(crop,plot_id==unique(crop$plot_id)[1])
+u_spec <- nl_ude(crop,"day","biomass_g_m2",
+  c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),
+  template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),
+  dry_run=TRUE)
+soil <- nl_data("sciml_soil_water")
+p_spec <- nl_pinn(soil,"richards_1d","day","theta_cm3_cm3",depth="depth_cm",
+  covariates=c("rain_mm_d","ET0_mm_d"),parameters=c(theta_r=.06,theta_s=.46,alpha=.035,n=1.55,Ks=12),
+  dry_run=TRUE)
+```
+
+The examples above show documented templates and data identifiers, not validated hydraulic or physiological fits. Julia, its environment and optional packages need to be available for actual training. Inspect `nl_sciml_available()`, `nl_sciml_info()` and the setup documentation before executing. Retain the backend specification, environment information, seed, optimizer status, data split and output directory for every attempted fit. Never treat a dry-run specification as an executed trajectory. To extend the crop example to temporal validation, specify a boundary with adequate training times, holdout times and a declaration that future inputs are known. Evaluate each state separately and compare with the supplied mechanism-only baseline when available. A single trajectory holdout does not show generalization to new farms, plants or soils; reserve independent units for that purpose using a separately designed workflow. [V37](v37-sciml-diagnostics-and-reproducibility.html) explains the diagnostic gates.
+
+# 11. Discovery, dynamic design and control
+
+Symbolic regression searches expressions from a specified operator set. Fitting a learned correction is not the same as recovering a causal equation. A high-quality expression should obey the predictor domain, dimensional constraints, relevant boundary conditions and scientific shape expectations. For example, a logarithm requires positive arguments and should normally act on a dimensionless ratio. A denominator that can approach zero creates potentially large responses outside the training domain. Two expressions can be nearly indistinguishable over a short interval but predict opposite behavior under a new intervention. Compare simplicity and held-out accuracy using the same loss and support, not training score alone. A candidate may be mathematically admissible over the sampled domain but fail when integrated into a dynamic system. [V28](v28-symbolic-knowledge-discovery.html), [V35](v35-missing-physics-fertility-and-soils.html) and [V36](v36-ude-symbolic-mechanism-discovery.html) detail this sequence.
+
+After an executed UDE, the decomposition can be analyzed with `nl_missing_physics()` and `nl_ude_discover()` under their documented contracts. The latter's symbolic validation assesses fidelity to the learned correction, not the validity of an independently observed biological process. Reinsert an admissible symbolic correction into the mechanistic equation, refit only on permitted training data, and test the reintegrated trajectory on new data. Preserve negative results: a correction that reproduces derivative samples but yields unstable integrated solutions has not passed the same test as a forecast model. A symbolic expression can identify a useful empirical approximation while remaining ambiguous among multiple plausible mechanisms. Design a new experiment to differentiate them rather than treating mathematical simplicity as causal evidence.
+
+A dynamic sampling design can use sensitivity, curvature, supplied uncertainty or disagreement between predictions. With a known candidate matrix, local information design allocates measurements according to a chosen information criterion. The package's dynamic design adapter has specific supported axes and state requirements. A large difference between two candidate trajectories at a particular time is not necessarily a useful measurement if the observation is too noisy, the time is inaccessible, or an earlier sample already provides the same discrimination. `nl_discriminate()` can retain AICc weights for candidates that fail shape checks; screen scientific admissibility first and document any excluded candidates. Sequential design based on a batch of proposed locations is not an adaptive experimental cycle until measurements have actually been collected and model states updated. [V29](v29-model-discrimination-sequential-discovery.html) and V38 distinguish these steps.
+
+Control differs from prediction because the proposed action affects the future state. Choosing irrigation on a finite grid requires state dynamics, permissible actions, a water budget, costs and constraints along the trajectory. A schedule that maximizes terminal biomass may cause unacceptable stress earlier or require unrealistic instantaneous flows. The current relative soil-water control template does not convert a dimensionless action into a physically calibrated millimeter recommendation. To calculate field irrigation volumes, the soil layer depth, storage and application efficiency must be established, and real constraints and uncertain forecasts must be considered. The mathematical optimizer cannot supply those missing quantities. See [V39](v39-dynamic-irrigation-and-fertigation-control.html).
+
+**Worked question.** In a hypothetical daily water-balance ledger with initial storage 50 mm, input 12 mm, evapotranspiration 4 mm and drainage 3 mm, the expected final storage is 55 mm. If the observed or predicted final storage is 58 mm, the closure residual is 3 mm. It is not legitimate to describe that residual as a specific omitted flux without independently assessing measurement uncertainty and the boundary convention. If a second scenario has zero irrigation and the same other fluxes, the ledger gives 43 mm. The difference of 12 mm assumes unchanged evapotranspiration and drainage, which may be false in a dynamic control simulation. An action comparison needs coherent scenarios with flows recomputed under each action.
+
+```{r balance-reference}
+expected <- 50+12-4-3
+stopifnot(expected==55,58-expected==3,50-4-3==43)
+```
+
+The full discovery cycle in [V40](v40-full-sciml-discovery-cycle.html) is an experimental programme: establish the baseline, identify discrepancies, develop a flexible correction, inspect it, propose simpler mechanisms, reintegrate them, design discriminating measurements and repeat on independent evidence. It is not a guarantee that every dataset supports discovery. At any gate, a scientifically defensible outcome may be to retain the simpler model or collect more data.
+
+# 12. Common-fit contrasts and practical relevance
+
+The difference of predicted responses from two treatments in a common model is a function of the same coefficient vector. Covariance between predictions matters. If their variances are 0.25 and 0.36, and covariance is 0.20, the variance of their difference is $0.25+0.36-2(0.20)=0.21$. Treating them as independent would yield 0.61. A contrast between separately estimated curves has a different covariance structure and needs a justified method. The `nl_curve_contrast()` adapter currently supports fixed-effect NLS common fits with verified covariance and matched grids. It compares point responses, signed trapezoidal areas and interval-average slopes. A secant slope is not the derivative at the midpoint. Areas and rates have different dimensions from response. Ratios require positive quantities and exclude rates; the log-ratio analysis scale must be retained for uncertainty and practical decisions. See [V45](v45-scientific-contrasts.html).
+
+```{r common-fit-contrasts, eval=FALSE}
+# Hypothetical independent replicate observations. Not a blocked field trial.
+d <- expand.grid(x=1:12,tr=0:1,rep=1:5)
+d$y <- (8+2*d$tr)*d$x/(2+d$x)+.03*sin(seq_len(nrow(d)))
+f <- nl_fit(y~(a+c1*tr)*x/(b+x),d,start=list(a=7,c1=1,b=1.5),engine="nls")
+r <- data.frame(x=c(2L,5L,8L),tr=0L)
+cx <- nl_curve_contrast(f,"x",list(treatment=transform(r,tr=1L)),r,"response",scale="ratio")
+nl_table(cx)
+pe <- nl_practical_effect(cx,log(.9),log(1.1),prespecified=TRUE)
+nl_table(pe)
+```
+
+The deterministic small deviations in this dataset are illustrative. A real uncertainty analysis requires a defensible observation model; this code is a handoff demonstration, not evidence of coverage. Select dates and scientific margins before examining results. The ratio limits 0.90 and 1.10 are hypothetical. They become $\log(0.9)$ and $\log(1.1)$ on the analysis scale, not minus and plus 0.10. These log limits are not exactly symmetric. The typed handoff preserves the contrast labels and scale. A mixed family of additive response, AUC and slope effects needs separate margins per row because a margin of 0.2 g is different from 0.2 g day or 0.2 g/day. A finite family of simultaneous intervals does not imply protection across all unmeasured dates. Report how multiplicity was handled, and do not select the most favorable dates retrospectively.
+
+A non-significant test against zero does not establish practical equivalence. Two one-sided tests compare the estimate against lower and upper meaningful boundaries. For a single unadjusted normal-reference effect with $\hat d=0.06$ Mg/ha and standard error 0.05 Mg/ha, the 90% interval is approximately $[-0.022,0.142]$, within illustrative margins $[-0.3,0.3]$. This supports equivalence under the stated approximation and unadjusted single-equivalence test. The package adjusts over five claims per effect by default; its adjusted decisions need not match a single unadjusted TOST calculation. Equivalence bounds should reflect meaningful economic or biological differences, not the width of the observed confidence interval. Lakens (2017) [5] explains this logic. A posterior ROPE mass is a probability under the assumed prior and likelihood; it is not a frequentist p-value. Joint posterior probabilities across outcomes require aligned draws; multiplying marginal probabilities assumes independence. See [V46](v46-practical-relevance.html).
+
+```{r practical-reference}
+ci90 <- .06+c(-1,1)*qnorm(.95)*.05
+stopifnot(ci90[1]>-.3,ci90[2]<.3)
+nl_practical_effect(data.frame(estimate=.06,se=.05,df=Inf),-.3,.3,
+                    prespecified=TRUE,adjust="none")
+```
+
+# 13. Agronomic decisions and physical interpretation
+
+An economic optimum balances the marginal yield and marginal cost at an interior solution. With the stipulated Mitscherlich response from Section 4, product price 300 currency units per Mg and nutrient cost 8 currency units per kg, the margin is $300(8-5\exp(-0.03x))-8x$. The derivative is $45\exp(-0.03x)-8$, zero at $x=\log(45/8)/0.03$, about 57.57 kg/ha. Check endpoints and feasibility: the derivative decreases for positive dose, so on a continuous interval containing the stationary point it is a maximum. The value is a mathematical consequence of assumed prices and response, not a fertilizer recommendation. A grid-based decision will select among feasible listed doses, which may not include the continuous optimum. Additional costs may depend on action and scenario. If yield and prices are uncertain, coherent joint scenarios must preserve the dependence of yields across candidate doses and prices within each scenario. Treating every cell as an independently sampled outcome can misrepresent risk and regret.
+
+```{r economic-reference}
+price <- 300; cost <- 8
+xstar <- log(45/8)/.03
+margin <- function(x) price*(8-5*exp(-.03*x))-cost*x
+stopifnot(abs(45*exp(-.03*xstar)-8)<1e-10)
+grid <- seq(0,100,by=10)
+stopifnot(grid[which.max(margin(grid))]==60)
+nl_decision(grid,8-5*exp(-.03*grid),product_price=price,input_cost=cost)
+```
+
+Under scenarios, maximizing expected margin can differ from maximizing the mean of the worst tail or minimizing maximum regret. A high expected outcome does not guarantee a low probability of falling below a yield threshold. Scenario weights are assumptions; report how they were obtained and test their sensitivity. If no feasible action meets a required probability, an unavailable decision should remain unavailable. Do not turn it into the nearest recommendation without the decision maker's authorization. In experimental research, uncertainty in a response curve and future environment must be distinguished; confidence in the mean curve does not equal uncertainty in realized profit.
+
+Interpretability of dynamic models also demands explicit units. In a UDE decomposition with constant known derivative 2 and neural derivative -1 in compatible units over 4 days, signed integrals are 8 and -4, with total 4. The absolute neural fraction is $4/(8+4)=1/3$, and cancellation is $1-4/(8+4)=2/3$. These are sampled-path descriptions under the stated derivative values. They do not mean that removing the neural term changes the final state by exactly -4; removing it changes the trajectory and the known derivative may then also change. `nl_sciml_interpret()` reports state- and partition-specific metrics, sampled derivative contributions and descriptive between-seed comparisons. It integrates within each partition rather than crossing the holdout boundary. Single-time partitions and zero denominators can make ratios undefined. Seed stability does not establish uncertainty calibration or environment equivalence. [V47](v47-sciml-interpretation.html) explains the appropriate interpretation.
+
+```{r sciml-synthetic}
+# Synthetic object for the reporting adapter only, not a trained UDE.
+pred <- data.frame(time=c(0,1,4),y_observed=c(1,2,5),y_predicted=c(1,2,5))
+dec <- data.frame(time=pred$time,state="y",observed=pred$y_observed,
+                  fitted=pred$y_predicted,known=2,neural=-1,total=1)
+synthetic <- structure(list(states="y",predictions=pred,decomposition=dec),class="nlr_ude")
+si <- nl_sciml_interpret(synthetic)
+nl_table(si)
+```
+
+# 14. Reporting, reproducibility and next steps
+
+Start the scientific report with the question, population, experimental unit, outcome, units, study design and measurement protocol. Describe exclusions, censoring and missingness, not only the number of records retained. Specify the equation, parameterization, likelihood or loss, variance and dependence structures, bounds, starting procedure and backend. List candidate failures and criteria for selection, and state whether a procedure is exploratory or confirmatory. In the results, distinguish the estimated curve from observations; label the scale, the uncertainty type and the domain on every table and figure. Report scientifically useful effects in compatible units and show the uncertainty, not only p-values. A report should identify numerical and scientific limitations, including unsupported extrapolation, weak identification, failed optimization or insufficient validation. An automated report can organize those records, but cannot certify the researcher-supplied context or decide whether a mechanism is true.
+
+The current reporting adapters support conventional fit results and the five typed interpretation classes. In a typed result, `nl_table()` retrieves the existing evidence in its documented sections and `nl_report()` writes a Markdown report with context, settings and limitations. These adapters do not recalculate estimators. Missing sections are unavailable, not zero. An export of a log-ratio table must not be mistaken for an export of ratios without inspecting the section. File formats have their own optional dependencies. Record the analysis-session environment when the fit is created; session information at report time may describe a different environment. Use temporary or explicit output paths rather than overwriting a previous experiment. See [V14](v14-publication-outputs.html).
+
+```{r report-output, eval=FALSE}
+# Explicit opt-in writing. Files are separate from the package source.
+output <- file.path(tempdir(),"nlrFlow-tutorial")
+dir.create(output,showWarnings=FALSE,recursive=TRUE)
+nl_table(geom,section="refined_curve",render="csv",file=file.path(output,"curve.csv"))
+nl_report(geom,file=file.path(output,"curve-report.md"),
+          context=c(domain="Agronomy",response="Hypothetical plant dry mass"))
+```
+
+For interactive teaching, the wizard can guide a classical analysis, but any choices made interactively should be reproduced in an explicit script. The tutor and model teaching utilities are references, not independent scientific validation. Always preserve the exact version of inputs and record results from the scripts actually run. An old fit may not have current provenance fields; consult `nl_migrate_fit()` instead of editing the object's internals to make a later function accept it.
+
+```{r wizard-citation, eval=FALSE}
+nl_wizard(data=okra,response="fruit_length",predictor="day_after_flowering")
 citation("nlrFlow")
-packageVersion("nlrFlow")
-R.version.string
+sessionInfo()
 ```
+
+## A capstone protocol for an independent agronomic study
+
+Suppose a graduate student plans to investigate whether a fertilizer schedule accelerates early biomass accumulation without materially reducing final yield. The study requires a treatment-unit definition, independent plots, a schedule of biomass measurements, a prespecified final yield comparison and a practical boundary. First specify whether harvest measurements destroy experimental units. If the same plant is followed, keep plant and plot identifiers. Define an early interval and final date before collecting outcomes; plan enough independent plots rather than maximizing only measurement frequency. Identify the environmental predictors that will be available for future use. Construct candidate growth models using realistic biological support and specify how a failed fit will be handled. If possible, allocate distinct units for external validation. Use a simulated dataset with the intended observation mechanism to investigate estimability and design precision before committing to a study.
+
+Second, after data collection, audit records and fit a prespecified baseline. Compare alternative observation structures if warranted by the design, using a supported likelihood and target. Preserve every attempted fit and record convergence, admissibility and uncertainty. If the observed support does not identify an asymptote, report supported predicted responses or design a follow-up rather than relying on a precise-looking extrapolation. Compare early integrated biomass and final yield on their own scales. If both derive from one common model, retain the coefficient covariance. If they are different outcomes measured on the same plots, a separate joint analysis may be needed; the common-fit scalar contrast interface does not automatically construct such a multivariate model. An acceptable final yield criterion cannot be substituted for evidence about the early growth effect.
+
+Third, consider decision utility only after quantifying uncertainty. An increase in early biomass may not justify added fertilizer cost or environmental loss. Define the direction of desirable effects and economically or biologically meaningful margins. Report practical equivalence only if the selected inference supports it, not merely because a zero-effect test is non-significant. If alternative models imply different actions, compare predicted margins and risks across coherent scenarios. Reserve a new season or site to confirm transferability; an internal fit is not validation in another environment. If an UDE is subsequently proposed to explain systematic deviations, preserve the mechanistic baseline, test on withheld data and evaluate whether the correction corresponds to independently measured processes. An exploratory neural correction is a hypothesis generator, not a confirmed mechanism.
+
+Finally, archive the design contract, data dictionary, scripts, fitting and validation logs, result objects, table exports, diagnostic figures, package versions, and the final manuscript. A failed diagnostic or unavailable inference route is part of the scientific record. Report what was actually executed and distinguish it from the illustrative code and independent teaching calculations in this document. The workflow ends in a decision about the evidence, which may be that the experiment does not yet answer its question.
+
+## Navigation by research task
+
+The following links point to companion articles and reference topics that ship with this snapshot. Follow the topic corresponding to the estimand rather than treating the sequence as a requirement to use all methods. The API reference articles (V17–V19, V27, V30 and V41) contain example compilations; their existence is not proof of three executed scientific scenarios per interface. The Portuguese tutorial is the companion language edition, expanded in 12J; see the Portuguese V42 link below. The 40 figures are indexed by topic and included in the gallery below. Native rendering and navigation checks remain pending.
+
+| ID | Companion article |
+|---|---|
+| V01 | [Foundations of nonlinear regression](v01-foundations.html) |
+| V02 | [Starting values and convergence](v02-starting-values-convergence.html) |
+| V03 | [Okra fruit growth: from raw observations to biological rates](v03-okra-case-study.html) |
+| V04 | [General agronomy: cultivar growth, qualitative factors, and hierarchical curves](v04-agronomy-general.html) |
+| V05 | [Soil science: infiltration, water retention, sorption, and dependence structures](v05-soils.html) |
+| V06 | [Soil fertility: nutrient-response curves, plateaus, soil classes, and uncertainty](v06-soil-fertility.html) |
+| V07 | [Plant physiology: photosynthetic light response, water regimes, and nonlinear hierarchy](v07-plant-physiology.html) |
+| V08 | [Bootstrap and nonlinear uncertainty](v08-bootstrap-inference.html) |
+| V09 | [Robust and quantile nonlinear regression](v09-robust-quantile.html) |
+| V10 | [Heteroscedasticity, correlation, and qualitative factors](v10-gnls-factors.html) |
+| V11 | [Nonlinear mixed-effects models](v11-mixed-effects.html) |
+| V12 | [Bayesian nonlinear models](v12-bayesian.html) |
+| V13 | [Diagnostics and identifiability](v13-diagnostics-identifiability.html) |
+| V14 | [Publication-ready graphics and tables](v14-publication-outputs.html) |
+| V15 | [State of the art and ecosystem rationale](v15-state-of-the-art.html) |
+| V16 | [Simulation and validation framework](v16-simulation-validation.html) |
+| V17 | [API example reference 1: okra](v17-api-reference-1.html) |
+| V18 | [API example reference 2: soil and fertility](v18-api-reference-2.html) |
+| V19 | [API example reference 3: agronomy and physiology](v19-api-reference-3.html) |
+| V20 | [Dynamic and ODE-based nonlinear models](v20-dynamic-ode.html) |
+| V21 | [Automatic Differentiation, RTMB, and Fast Bayesian Approximation](v21-automatic-differentiation-rtmb.html) |
+| V22 | [Conformal Prediction and Measurement Error](v22-conformal-measurement-error.html) |
+| V23 | [Global Sensitivity and Optimal Nonlinear Experimental Design](v23-sensitivity-optimal-design.html) |
+| V24 | [Distributional Nonlinear Regression: Quantiles, Variance, Censoring and Truncation](v24-distributional-censoring-quantile.html) |
+| V25 | [Structural Identifiability Screens and Stochastic State-Space Models](v25-identifiability-state-space.html) |
+| V26 | [Model Discrepancy, Surrogates, Cubature and ABC](v26-gp-surrogate-abc-uncertainty.html) |
+| V27 | [Phase D1 API: Cross-Domain Examples](v27-phase-d1-api-examples.html) |
+| V28 | [Knowledge-Guided Symbolic Regression and Equation Discovery](v28-symbolic-knowledge-discovery.html) |
+| V29 | [Model Discrimination and Sequential Experiment Discovery](v29-model-discrimination-sequential-discovery.html) |
+| V30 | [Phase D2 API: Cross-Domain Examples](v30-phase-d2-api-examples.html) |
+| V31 | [Neural ODEs for agronomic and fruit-growth dynamics](v31-neural-ode-agronomy.html) |
+| V32 | [Universal Differential Equations for mechanistic crop growth](v32-ude-mechanistic-crop-growth.html) |
+| V33 | [Physics-informed soil-water modeling with the Richards equation](v33-pinn-soil-water-richards.html) |
+| V34 | [PINN and neural dynamics for plant physiology](v34-pinn-and-neural-dynamics-plant-physiology.html) |
+| V35 | [Missing-physics discovery in fertility and soil processes](v35-missing-physics-fertility-and-soils.html) |
+| V36 | [UDE to symbolic mechanism discovery](v36-ude-symbolic-mechanism-discovery.html) |
+| V37 | [SciML diagnostics and reproducibility](v37-sciml-diagnostics-and-reproducibility.html) |
+| V38 | [Dynamic design and optimal measurement](v38-dynamic-design-and-optimal-measurement.html) |
+| V39 | [Dynamic irrigation and fertigation control](v39-dynamic-irrigation-and-fertigation-control.html) |
+| V40 | [Full SciML discovery cycle](v40-full-sciml-discovery-cycle.html) |
+| V41 | [Phase E API: cross-domain examples](v41-phase-e-api-examples.html) |
+| V42 PT | [nlrFlow: dos fundamentos à regressão não linear avançada e à aprendizagem de máquina científica](v42-getting-started-tutorial-pt.html) |
+| V43 | [Parameter meaning, units and alternative parameterizations](v43-parameter-interpretation.html) |
+| V44 | [Rates, areas and critical thresholds](v44-curve-features.html) |
+| V45 | [Treatment curves and scientific contrasts](v45-scientific-contrasts.html) |
+| V46 | [Uncertainty and practical relevance](v46-practical-relevance.html) |
+| V47 | [Mechanistic interpretation and scientific reporting](v47-sciml-interpretation.html) |
+
+## Public API map
+
+The complete index below is generated from the exported names and audited manual inventory. Each row points to a reference topic and the most relevant chapter. Use the R help system (for example `?nl_fit`) to read signatures, dependencies and limitations. The manual filename is an identifier, not a URL. Scientific functions and infrastructure are identified separately; neither group is claimed to have been executed here in full.
+
+| Chapter | Interface | Reference topic | Rd file | Category |
+|---|---|---|---|---|
+| 1 | `nl_audit` | Audit data for nonlinear regression | `nl_audit.Rd` | scientific |
+| 1 | `nl_data` | Load a packaged teaching dataset | `nl_data.Rd` | scientific |
+| 2 | `nl_interpret_parameters` | Interpret registered nonlinear model parameters | `nl_interpret_parameters.Rd` | scientific |
+| 2 | `nl_model_info` | Inspect one nonlinear model | `nl_model_info.Rd` | scientific |
+| 2 | `nl_models` | List registered nonlinear models | `nl_models.Rd` | scientific |
+| 2 | `nl_teach` | Teach a registered nonlinear model | `nl_teach.Rd` | scientific |
+| 3 | `nl_diagnose` | Diagnose a nonlinear fit | `nl_diagnose.Rd` | scientific |
+| 3 | `nl_fit` | Fit a nonlinear regression model | `nl_fit.Rd` | scientific |
+| 3 | `nl_fit_many` | Fit multiple candidate nonlinear models | `nl_fit_many.Rd` | scientific |
+| 3 | `nl_global_start` | Global genetic-algorithm search for nonlinear starting values | `nl_global_start.Rd` | scientific |
+| 3 | `nl_influence` | Leave-one-out influence analysis | `nl_influence.Rd` | scientific |
+| 3 | `nl_multistart` | Multistart nonlinear least-squares search | `nl_multistart.Rd` | scientific |
+| 3 | `nl_start` | Generate starting values | `nl_start.Rd` | scientific |
+| 4 | `nl_curve_features` | Describe rates and finite-support curve characteristics | `nl_curve_features.Rd` | scientific |
+| 4 | `nl_derive` | Derive biological quantities from a fitted curve | `nl_derive.Rd` | scientific |
+| 5 | `nl_boot` | Bootstrap nonlinear regression | `nl_boot.Rd` | scientific |
+| 5 | `nl_confint` | Confidence intervals for nonlinear model parameters | `nl_confint.Rd` | scientific |
+| 5 | `nl_confregion` | Joint nonlinear parameter confidence region | `nl_confregion.Rd` | scientific |
+| 5 | `nl_curvature` | Bates-Watts-style nonlinear curvature diagnostics | `nl_curvature.Rd` | scientific |
+| 5 | `nl_predict` | Predict from nonlinear models with uncertainty | `nl_predict.Rd` | scientific |
+| 6 | `nl_censored` | Censored nonlinear Gaussian regression | `nl_censored.Rd` | scientific |
+| 6 | `nl_lrt` | Likelihood-ratio test for explicitly nested models | `nl_lrt.Rd` | scientific |
+| 6 | `nl_mean_variance` | Joint nonlinear mean-variance regression | `nl_mean_variance.Rd` | scientific |
+| 6 | `nl_measurement_error` | Nonlinear errors-in-variables regression | `nl_measurement_error.Rd` | scientific |
+| 6 | `nl_mixed` | Fit nonlinear mixed-effects models | `nl_mixed.Rd` | scientific |
+| 6 | `nl_quantile` | Fit nonlinear quantile regression | `nl_quantile.Rd` | scientific |
+| 6 | `nl_quantile_mixed` | Nonlinear quantile mixed-effects regression through qrNLMM | `nl_quantile_mixed.Rd` | scientific |
+| 6 | `nl_quantile_mixed_robust` | Robust penalized nonlinear quantile mixed-effects sensitivity fit | `nl_quantile_mixed_robust.Rd` | scientific |
+| 6 | `nl_robust` | Fit robust nonlinear regression | `nl_robust.Rd` | scientific |
+| 6 | `nl_saemix` | Fit an SAEM nonlinear mixed-effects model | `nl_saemix.Rd` | scientific |
+| 6 | `nl_truncated` | Truncated nonlinear Gaussian regression | `nl_truncated.Rd` | scientific |
+| 7 | `nl_abc` | Approximate Bayesian computation for nonlinear simulators | `nl_abc.Rd` | scientific |
+| 7 | `nl_ad` | Evaluate an RTMB objective and its automatic gradient | `nl_ad.Rd` | scientific |
+| 7 | `nl_bayes` | Fit Bayesian nonlinear models | `nl_bayes.Rd` | scientific |
+| 7 | `nl_bayes_approx` | Fast approximate Bayesian inference | `nl_bayes_approx.Rd` | scientific |
+| 7 | `nl_bayes_compare` | Compare Bayesian nonlinear models with PSIS-LOO | `nl_bayes_compare.Rd` | scientific |
+| 7 | `nl_bayes_diagnose` | Diagnose Bayesian nonlinear sampling | `nl_bayes_diagnose.Rd` | scientific |
+| 7 | `nl_bayes_rtmb` | Run inference for a BayesRTMB model | `nl_bayes_rtmb.Rd` | scientific |
+| 7 | `nl_ppcheck` | Posterior predictive checks | `nl_ppcheck.Rd` | scientific |
+| 7 | `nl_rtmb` | Fit an RTMB automatic-differentiation objective | `nl_rtmb.Rd` | scientific |
+| 7 | `nl_sbc` | Simulation-based calibration for posterior algorithms | `nl_sbc.Rd` | scientific |
+| 8 | `nl_compare` | Compare fitted nonlinear models | `nl_compare.Rd` | scientific |
+| 8 | `nl_conformal` | Split conformal prediction for nonlinear regression | `nl_conformal.Rd` | scientific |
+| 8 | `nl_conformal_group` | Cluster-aware and Mondrian conformal prediction | `nl_conformal_group.Rd` | scientific |
+| 8 | `nl_cv` | Target-aware predictive cross-validation | `nl_cv.Rd` | scientific |
+| 8 | `nl_model_average` | Average nonlinear conditional-mean predictions | `nl_model_average.Rd` | scientific |
+| 8 | `nl_select` | Select the preferred candidate model | `nl_select.Rd` | scientific |
+| 8 | `nl_simulate` | Simulate nonlinear scientific datasets | `nl_simulate.Rd` | scientific |
+| 9 | `nl_design` | Locally optimal nonlinear experimental design | `nl_design.Rd` | scientific |
+| 9 | `nl_error_decompose` | Decompose process and observation uncertainty in a state-space fit | `nl_error_decompose.Rd` | scientific |
+| 9 | `nl_gp_discrepancy` | Diagnose mechanistic-model discrepancy with a Gaussian process | `nl_gp_discrepancy.Rd` | scientific |
+| 9 | `nl_identify` | Assess local parameter identifiability | `nl_identify.Rd` | scientific |
+| 9 | `nl_propagate` | Deterministic uncertainty propagation by cubature-like sigma points | `nl_propagate.Rd` | scientific |
+| 9 | `nl_sensitivity` | Global sensitivity analysis for nonlinear model outputs | `nl_sensitivity.Rd` | scientific |
+| 9 | `nl_structural_identify` | Screen local structural identifiability of a nonlinear mean function | `nl_structural_identify.Rd` | scientific |
+| 9 | `nl_surrogate` | Fit a surrogate for an expensive nonlinear simulator | `nl_surrogate.Rd` | scientific |
+| 9 | `nl_surrogate_validate` | Validate a nonlinear surrogate on independent simulator runs | `nl_surrogate_validate.Rd` | scientific |
+| 10 | `nl_dynamic` | Fit or solve advanced dynamic nonlinear mixed models | `nl_dynamic.Rd` | scientific |
+| 10 | `nl_neural_ode` | Fit a Neural ODE to an agronomic dynamic trajectory | `nl_neural_ode.Rd` | scientific |
+| 10 | `nl_ode_fit` | Fit a deterministic dynamic model with known observation errors | `nl_ode_fit.Rd` | scientific |
+| 10 | `nl_ode_sensitivity` | Local parameter sensitivity of a deterministic ODE | `nl_ode_sensitivity.Rd` | scientific |
+| 10 | `nl_ode_solve` | Solve a deterministic ODE model | `nl_ode_solve.Rd` | scientific |
+| 10 | `nl_pinn` | Fit a physics-informed neural network (PINN) | `nl_pinn.Rd` | scientific |
+| 10 | `nl_sciml_available` | Check whether the optional Julia/SciML backend is available | `nl_sciml_available.Rd` | scientific |
+| 10 | `nl_sciml_info` | Inspect the SciML backend map | `nl_sciml_info.Rd` | scientific |
+| 10 | `nl_sciml_setup` | Prepare or install the optional Julia SciML environment | `nl_sciml_setup.Rd` | scientific |
+| 10 | `nl_state_space` | Fit a continuous-time stochastic state-space model through ctsmTMB | `nl_state_space.Rd` | scientific |
+| 10 | `nl_ude` | Fit a Universal Differential Equation (UDE) | `nl_ude.Rd` | scientific |
+| 11 | `nl_control` | Optimize a bounded dynamic control schedule | `nl_control.Rd` | scientific |
+| 11 | `nl_discover` | Knowledge-guided nonlinear equation discovery | `nl_discover.Rd` | scientific |
+| 11 | `nl_discriminate` | Discriminate among competing nonlinear models | `nl_discriminate.Rd` | scientific |
+| 11 | `nl_dynamic_design` | Optimize measurement times for a dynamic SciML model | `nl_dynamic_design.Rd` | scientific |
+| 11 | `nl_missing_physics` | Extract and summarize the missing mechanism learned by a UDE | `nl_missing_physics.Rd` | scientific |
+| 11 | `nl_next_measurement` | Select the next informative nonlinear measurement | `nl_next_measurement.Rd` | scientific |
+| 11 | `nl_sequential_discovery` | Sequential experimental design for model discovery and discrimination | `nl_sequential_discovery.Rd` | scientific |
+| 11 | `nl_symbolic` | Symbolic regression through PySR | `nl_symbolic.Rd` | scientific |
+| 11 | `nl_ude_discover` | Discover symbolic equations from a learned UDE correction | `nl_ude_discover.Rd` | scientific |
+| 11 | `nl_validate_candidate` | Validate a candidate nonlinear equation against scientific constraints | `nl_validate_candidate.Rd` | scientific |
+| 12 | `nl_contrast` | Linear contrasts of nonlinear parameters | `nl_contrast.Rd` | scientific |
+| 12 | `nl_curve_contrast` | Compare scientific curve quantities in a common nonlinear fit | `nl_curve_contrast.Rd` | scientific |
+| 12 | `nl_curve_test` | Compare nested curve specifications | `nl_curve_test.Rd` | scientific |
+| 12 | `nl_practical_effect` | Assess practical relevance of prespecified scientific effects | `nl_practical_effect.Rd` | scientific |
+| 13 | `nl_decision` | Scenario-based agronomic and economic decisions on a finite dose grid | `nl_decision.Rd` | scientific |
+| 13 | `nl_sciml_diagnose` | Diagnose Neural ODE, UDE, and PINN fits | `nl_sciml_diagnose.Rd` | scientific |
+| 13 | `nl_sciml_interpret` | Interpret sampled SciML trajectories and derivative contributions | `nl_sciml_interpret.Rd` | scientific |
+| 14 | `%>%` | Pipe operator | `pipe.Rd` | infrastructure |
+| 14 | `nl_cache_clear` | Clear all cached results | `nl_cache_clear.Rd` | infrastructure |
+| 14 | `nl_cache_info` | Show cache size | `nl_cache_info.Rd` | infrastructure |
+| 14 | `nl_capabilities` | Inspect backend capabilities | `nl_capabilities.Rd` | scientific |
+| 14 | `nl_doctor` | Check the local nlrFlow scientific environment | `nl_doctor.Rd` | scientific |
+| 14 | `nl_list_engines` | List registered engines | `nl_list_engines.Rd` | infrastructure |
+| 14 | `nl_migrate_fit` | Migrate a supported legacy nonlinear fit | `nl_migrate_fit.Rd` | infrastructure |
+| 14 | `nl_plot` | Create publication-ready fitted-curve graphics | `nl_plot.Rd` | scientific |
+| 14 | `nl_plot_diagnostics` | Create a publication-ready diagnostic panel | `nl_plot_diagnostics.Rd` | scientific |
+| 14 | `nl_register_engine` | Register a custom fitting engine | `nl_register_engine.Rd` | infrastructure |
+| 14 | `nl_report` | Generate a reproducible Markdown analysis report | `nl_report.Rd` | scientific |
+| 14 | `nl_save_plot` | Save publication graphics | `nl_save_plot.Rd` | scientific |
+| 14 | `nl_table` | Create scientific result tables | `nl_table.Rd` | scientific |
+| 14 | `nl_tutor` | Launch or return the nonlinear-regression tutor | `nl_tutor.Rd` | scientific |
+| 14 | `nl_wizard` | Interactive analysis wizard | `nl_wizard.Rd` | infrastructure |
+
+## Scientific infographic index
+
+The 40 identifiers below link to the completed teaching illustrations in the gallery. The figures do not constitute empirical results or native package validation.
+
+| Figure ID | Topic | Companion IDs | Scientific guardrail |
+|---|---|---|---|
+| [F01](#fig-f01) | Nonlinear workflow | v01;v42 | Conceptual flow; no universal acceptance claim |
+| [F02](#fig-f02) | Linear versus nonlinear parameters | v01 | Distinguish predictor curvature from parameter nonlinearity |
+| [F03](#fig-f03) | Starting values and convergence | v02 | Illustrative surface; convergence is not validity |
+| [F04](#fig-f04) | Growth model families | v03;v43 | Use comparable scales; label inflections |
+| [F05](#fig-f05) | Growth rates and phases | v44 | Identify domain and units |
+| [F06](#fig-f06) | Okra data hierarchy | v03 | Use recorded provenance; no invented observations |
+| [F07](#fig-f07) | Dose response and plateaus | v06 | Label knots and domain |
+| [F08](#fig-f08) | Soil infiltration | v05 | Separate units and estimands |
+| [F09](#fig-f09) | Soil water retention | v05;v43 | Explicit sign convention |
+| [F10](#fig-f10) | Phosphorus sorption | v05;v06 | Units and valid concentration range |
+| [F11](#fig-f11) | Photosynthetic light response | v07;v43 | Distinguish asymptotic net and gross parameters |
+| [F12](#fig-f12) | Residual diagnostics | v13 | Illustrations; no diagnostic guarantees |
+| [F13](#fig-f13) | Heteroscedastic errors | v10 | Conditional means and variance models |
+| [F14](#fig-f14) | Experimental dependence | v04;v11 | Different targets for new groups |
+| [F15](#fig-f15) | Nonlinear mixed effects | v11 | Conditional vs marginal distinction |
+| [F16](#fig-f16) | Resistant and quantile regression | v09 | Not interchangeable estimands |
+| [F17](#fig-f17) | Censoring and truncation | v24 | Do not imply censoring is missing at random |
+| [F18](#fig-f18) | Measurement error | v22 | Known error scales in current contract |
+| [F19](#fig-f19) | Bootstrap units | v08 | Respect independence and design |
+| [F20](#fig-f20) | Confidence versus prediction | v08;v22 | Specify method and assumptions |
+| [F21](#fig-f21) | Bayesian workflow | v12 | Prior predictive distinct from posterior predictive |
+| [F22](#fig-f22) | MCMC diagnostic signals | v12 | Diagnostics are not certification |
+| [F23](#fig-f23) | SBC ranks | v12 | Conceptual; exchangeability conditions |
+| [F24](#fig-f24) | PSIS-LOO | v12 | Independent units only under current adapter |
+| [F25](#fig-f25) | Predictive validation | v16;v22 | No leakage across splits |
+| [F26](#fig-f26) | Hierarchical conformal | v22 | Joint and random-row marginal coverage |
+| [F27](#fig-f27) | Model combination | v13;v42 | No independent validation claim |
+| [F28](#fig-f28) | Parameter identifiability | v13;v25 | Local not structural proof |
+| [F29](#fig-f29) | Global sensitivity | v23 | Independent-input assumption |
+| [F30](#fig-f30) | Optimal sampling | v23;v38 | Local greedy selection |
+| [F31](#fig-f31) | Agronomic economic decision | v06;v42 | Illustrative prices only |
+| [F32](#fig-f32) | ODE states and flows | v20 | State/flux units |
+| [F33](#fig-f33) | Dynamic parameter estimation | v20;v21 | Known SD deterministic reference |
+| [F34](#fig-f34) | Neural ODE and UDE | v31;v32 | Prediction not mechanism proof |
+| [F35](#fig-f35) | PINN and water balance | v33;v34 | Semidiscretized Richards, not arbitrary PDE |
+| [F36](#fig-f36) | Symbolic discovery | v28;v36 | Candidate equations not proven mechanisms |
+| [F37](#fig-f37) | Dynamic control | v39 | Deterministic control, explicit limits |
+| [F38](#fig-f38) | Treatment contrasts | v45 | Shared covariance and scale |
+| [F39](#fig-f39) | Practical relevance | v46 | Separate TOST and posterior ROPE |
+| [F40](#fig-f40) | Interpretable hybrid reports | v37;v47 | No causal claim or seed-based CI |
+
+## Selected references
+
+1. Bates, D. M., & Watts, D. G. (1988). *Nonlinear Regression Analysis and Its Applications*. Wiley. <https://doi.org/10.1002/9780470316757>.
+2. Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. *Ecography*. <https://doi.org/10.1111/ecog.02881>.
+3. Angelopoulos, A. N., & Bates, S. (2023). Conformal Prediction: A Gentle Introduction. *Foundations and Trends in Machine Learning*, 16(4), 494–591. <https://doi.org/10.1561/2200000101>.
+4. Rackauckas, C., et al. (2020). Universal Differential Equations for Scientific Machine Learning. arXiv:2001.04385 (preprint). <https://arxiv.org/abs/2001.04385>.
+5. Lakens, D. (2017). Equivalence Tests: A Practical Primer for t Tests, Correlations, and Meta-Analyses. *Social Psychological and Personality Science*, 8(4), 355–362. <https://doi.org/10.1177/1948550617697177>.
+
+For model-specific references, follow the companion vignettes and the package bibliography. The five references above support the indicated concepts, not claims of package execution or comparative superiority.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F01 | Nonlinear workflow {#fig-f01}
+
+```{r infographic-f01-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F01. A nonlinear analysis is an iterative process: study design determines the estimand and validation target, and diagnostic failures can trigger revision.", fig.alt="Three-panel conceptual diagram: study question → experimental unit → response and covariates. candidate equations → starts → fit → admissibility and residual diagnostics, with a return arrow for revision. independent target-aware validation → scientific interpretation → report.", error=FALSE}
+knitr::include_graphics("figures/F01_nonlinear_workflow.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F02 | Linear versus nonlinear parameters {#fig-f02}
+
+```{r infographic-f02-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F02. Curvature in the predictor does not determine whether regression is nonlinear in its unknown parameters.", fig.alt="Three-panel conceptual diagram: quadratic predictor curve y=a+b x+c x², with a,b,c identified as linear coefficients. exponential saturation y=A(1−exp(−kx)), k inside exponent. compare linear and nonlinear dependence on parameters using highlighted parameter positions.", error=FALSE}
+knitr::include_graphics("figures/F02_linear_versus_nonlinear_parameters.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F03 | Starting values and convergence {#fig-f03}
+
+```{r infographic-f03-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F03. Multiple starts can reveal competing minima; numerical convergence must be assessed alongside model admissibility and fit diagnostics.", fig.alt="Three-panel conceptual diagram: schematic two-dimensional objective contours with two basins. three starting points and routes ending at different minima. checklist of finite objective, convergence, admissibility and diagnostics.", error=FALSE}
+knitr::include_graphics("figures/F03_starting_values_and_convergence.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F04 | Growth model families {#fig-f04}
+
+```{r infographic-f04-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F04. Increasing sigmoid families differ in asymmetry and the response fraction at maximum absolute growth.", fig.alt="Three-panel conceptual diagram: shared-axis sigmoid curves with common positive asymptote A. markers for logistic t_i=xmid, Gompertz t_i=xmid, Richards t_i=xmid−scal log(nu). relative response at logistic and Gompertz inflection A/2 and A/e; Richards A/(1+nu)^(1/nu).", error=FALSE}
+knitr::include_graphics("figures/F04_growth_model_families.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F05 | Growth rates and phases {#fig-f05}
+
+```{r infographic-f05-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F05. For an increasing logistic curve, maximum absolute growth coincides with zero acceleration, not maximum accumulated mass.", fig.alt="Three-panel conceptual diagram: increasing logistic mass trajectory with time in days and response in g. first derivative, positive bell-shaped rate (g/day). second derivative (g/day²), positive before inflection and negative afterwards; align vertical inflection marker across panels. Add a small horizontal response threshold and mark its crossing within the illustrated domain; never use missing endpoints as zeros.", error=FALSE}
+knitr::include_graphics("figures/F05_growth_rates_and_phases.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F06 | Okra data hierarchy {#fig-f06}
+
+```{r infographic-f06-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F06. The okra mean table is derived from the recorded raw rows; the true experimental hierarchy and length unit remain unconfirmed.", fig.alt="Diagram of the 530 recorded okra rows summarized into ten means, with unconfirmed experimental-unit hierarchy and length unit.", error=FALSE}
+knitr::include_graphics("figures/F06_okra_data_hierarchy.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F07 | Dose response and plateaus {#fig-f07}
+
+```{r infographic-f07-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F07. Different fertilizer-response models express saturation through an asymptote or a finite plateau, with distinct implications for dose selection.", fig.alt="Three-panel conceptual diagram: rising Mitscherlich approaches but does not reach its asymptote at finite dose. linear-plateau curve with sharp knot B. quadratic-plateau smooth join at B=−b1/(2b2), b1>0 and b2<0.", error=FALSE}
+knitr::include_graphics("figures/F07_dose_response_and_plateaus.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F08 | Soil infiltration {#fig-f08}
+
+```{r infographic-f08-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F08. Infiltration rate is the time derivative of cumulative infiltration; integration recovers the accumulated water depth.", fig.alt="Three-panel conceptual diagram: schematic cumulative infiltration I(t) increasing from zero. rate dI/dt decreases toward a positive steady rate for an illustrative infiltration process. small interval Δt maps area under rate to increment ΔI.", error=FALSE}
+knitr::include_graphics("figures/F08_soil_infiltration.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F09 | Soil water retention {#fig-f09}
+
+```{r infographic-f09-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F09. The van Genuchten retention curve relates volumetric water fraction to a consistently defined suction magnitude.", fig.alt="Three-panel conceptual diagram: water retention curve θ versus nonnegative suction magnitude, decreasing from θs to θr. equation θ=θr+(θs−θr)/[1+(αs)^n]^(1−1/n). unit key, 0≤θr<θs≤1, n>1, α inverse suction.", error=FALSE}
+knitr::include_graphics("figures/F09_soil_water_retention.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F10 | Phosphorus sorption {#fig-f10}
+
+```{r infographic-f10-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F10. Langmuir and Freundlich models can fit similar observed ranges while implying different extrapolation and parameter meanings.", fig.alt="Three-panel conceptual diagram: Langmuir q=qmax KC/(1+KC), finite saturation. Freundlich q=Kf C^(1/n), positive exponent, no finite saturation. annotate concentration range as observed domain and extrapolation outside it.", error=FALSE}
+knitr::include_graphics("figures/F10_phosphorus_sorption.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F11 | Photosynthetic light response {#fig-f11}
+
+```{r infographic-f11-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F11. Gross and net photosynthesis differ by dark respiration in this model; compensation occurs where net assimilation is zero.", fig.alt="Three-panel conceptual diagram: gross rectangular-hyperbola response rises from zero to Amax. net curve is gross minus Rd, starts at −Rd and tends to Amax−Rd. mark compensation irradiance where net crosses zero and initial slope α.", error=FALSE}
+knitr::include_graphics("figures/F11_photosynthetic_light_response.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F12 | Residual diagnostics {#fig-f12}
+
+```{r infographic-f12-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F12. Residual, distributional and influence diagnostics raise questions about the model and observations rather than proving a single cause.", fig.alt="Three-panel conceptual diagram: illustrative residuals vs fitted, fan pattern. schematic normal QQ plot with tail deviation. leverage/influence plot with one highlighted candidate point.", error=FALSE}
+knitr::include_graphics("figures/F12_residual_diagnostics.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F13 | Heteroscedastic errors {#fig-f13}
+
+```{r infographic-f13-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F13. Heteroscedasticity concerns conditional residual spread and requires a justified variance model, not an automatic change in the mean function.", fig.alt="Three-panel conceptual diagram: equal spread around a shared mean curve. increasing conditional spread around the same mean curve. diagram of a variance model, standardized residuals and reassessment.", error=FALSE}
+knitr::include_graphics("figures/F13_heteroscedastic_errors.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F14 | Experimental dependence {#fig-f14}
+
+```{r infographic-f14-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F14. Experimental dependence affects inference, resampling and the definition of a valid prediction split.", fig.alt="Three-panel conceptual diagram: three blocks, each containing repeated measurements from identified plots. row split crosses plot boundaries (warning). held-out complete plots or groups for new-group prediction.", error=FALSE}
+knitr::include_graphics("figures/F14_experimental_dependence.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F15 | Nonlinear mixed effects {#fig-f15}
+
+```{r infographic-f15-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F15. For nonlinear mixed models, the curve at typical parameters and the population-averaged response need not coincide.", fig.alt="Three-panel conceptual diagram: common fixed-effect parameter curve and individual conditional curves. random effects distribution feeding conditional trajectories. marginal response averages curves over random effects, not simply curve at mean parameters.", error=FALSE}
+knitr::include_graphics("figures/F15_nonlinear_mixed_effects.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F16 | Resistant and quantile regression {#fig-f16}
+
+```{r infographic-f16-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F16. Resistance to extreme observations and estimation of conditional quantiles answer different scientific questions.", fig.alt="Three-panel conceptual diagram: asymmetric scatter around conditional mean and median curves. 0.1, 0.5 and 0.9 conditional quantile curves with no crossing in this illustrative example. different loss functions and distinct estimands.", error=FALSE}
+knitr::include_graphics("figures/F16_resistant_and_quantile_regression.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F17 | Censoring and truncation {#fig-f17}
+
+```{r infographic-f17-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F17. Censoring preserves partial information on a recorded observation, whereas truncation changes which observations enter the sample.", fig.alt="Three-panel conceptual diagram: latent distribution and left threshold L. censoring retains a record marked Y≤L for values below L. left truncation excludes below-threshold records from observed sample.", error=FALSE}
+knitr::include_graphics("figures/F17_censoring_and_truncation.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F18 | Measurement error {#fig-f18}
+
+```{r infographic-f18-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F18. Measurement-error regression distinguishes the latent predictor from the observed predictor and requires explicit assumptions about their errors.", fig.alt="Three-panel conceptual diagram: latent x* feeding observed x=x*+error. y generated from f(x*) plus response error. known measurement-error scales feed likelihood and uncertainty assessment.", error=FALSE}
+knitr::include_graphics("figures/F18_measurement_error.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F19 | Bootstrap units {#fig-f19}
+
+```{r infographic-f19-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F19. Bootstrap resampling should follow the independent sampling unit and preserve the dependence structure required by the analysis.", fig.alt="Three-panel conceptual diagram: individual row resampling for independent rows. cluster resampling with complete trajectories, repeated clusters identified as separate sampled copies. repeat fit and derived quantity, count failures.", error=FALSE}
+knitr::include_graphics("figures/F19_bootstrap_units.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F20 | Confidence versus prediction {#fig-f20}
+
+```{r infographic-f20-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F20. Uncertainty about a conditional mean differs from uncertainty about a future observation; the method and target must be specified.", fig.alt="Three-panel conceptual diagram: mean curve with narrow illustrative mean-confidence band. same mean curve plus wider future-observation prediction band under a common Gaussian illustration. separate conformal interval box labelled marginal coverage under exchangeability.", error=FALSE}
+knitr::include_graphics("figures/F20_confidence_versus_prediction.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F21 | Bayesian workflow {#fig-f21}
+
+```{r infographic-f21-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F21. Bayesian workflows connect prior assumptions, observations and posterior predictive checks while keeping prior and posterior prediction distinct.", fig.alt="Three-panel conceptual diagram: prior and prior predictive simulation before observing data. likelihood + prior → posterior. posterior predictive simulations compared to observed summaries.", error=FALSE}
+knitr::include_graphics("figures/F21_bayesian_workflow.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F22 | MCMC diagnostic signals {#fig-f22}
+
+```{r infographic-f22-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F22. MCMC diagnostics assess sampling behavior and precision; they do not prove the model is scientifically adequate.", fig.alt="Three-panel conceptual diagram: schematic mixing chains versus separated chains. diagnostic cards for rank-normalized R-hat, bulk/tail ESS and divergent transitions. revise parameterization or sampler and rerun, investigate scientific model.", error=FALSE}
+knitr::include_graphics("figures/F22_mcmc_diagnostic_signals.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F23 | SBC ranks {#fig-f23}
+
+```{r infographic-f23-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F23. Simulation-based calibration uses repeated prior-predictive datasets to test whether posterior ranks behave as expected under the specified model.", fig.alt="Three-panel conceptual diagram: draw parameter from prior, simulate data, fit posterior, compute rank. conceptual roughly uniform rank histogram. conceptual U-shaped and sloped histograms with caution against unique diagnoses.", error=FALSE}
+knitr::include_graphics("figures/F23_sbc_ranks.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F24 | PSIS-LOO {#fig-f24}
+
+```{r infographic-f24-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F24. PSIS-LOO approximates leave-one-out predictive assessment and requires compatible held-out units and diagnostic checks.", fig.alt="Three-panel conceptual diagram: posterior draws by independent held-out unit log-likelihood matrix. PSIS approximation and Pareto-k diagnostic flag. compare predictive scores only with compatible data/units; refit or revise when unreliable.", error=FALSE}
+knitr::include_graphics("figures/F24_psis_loo.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F25 | Predictive validation {#fig-f25}
+
+```{r infographic-f25-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F25. Validation partitions must match the intended prediction target, including new observations, new groups or future times.", fig.alt="Three-panel conceptual diagram: random rows for independent row target. hold out whole groups for new-group target. forward temporal split with earlier training and later testing, preprocessing within training.", error=FALSE}
+knitr::include_graphics("figures/F25_predictive_validation.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F26 | Hierarchical conformal {#fig-f26}
+
+```{r infographic-f26-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F26. Cluster-aware conformal prediction distinguishes simultaneous coverage of a new group from coverage of a randomly selected row in that group.", fig.alt="Three-panel conceptual diagram: separate whole groups for training and calibration, then an unseen group. maximum residual score per calibration group for joint coverage. one uniformly selected row per group for random-row coverage.", error=FALSE}
+knitr::include_graphics("figures/F26_hierarchical_conformal.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F27 | Model combination {#fig-f27}
+
+```{r infographic-f27-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F27. Information-criterion weighting and predictive stacking combine models using different objectives and still require an appropriate evaluation design.", fig.alt="Three-panel conceptual diagram: candidate model predictions. separate paths for information-criterion weights and stacking weights learned from held-out predictions. weighted prediction and untouched outer evaluation.", error=FALSE}
+knitr::include_graphics("figures/F27_model_combination.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F28 | Parameter identifiability {#fig-f28}
+
+```{r infographic-f28-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F28. Near-collinear sensitivities can yield weak practical identifiability even when a numerical optimization converges.", fig.alt="Three-panel conceptual diagram: two near-proportional sensitivity columns. elongated likelihood contour/ridge. measure at times where sensitivities differ, then re-evaluate.", error=FALSE}
+knitr::include_graphics("figures/F28_parameter_identifiability.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F29 | Global sensitivity {#fig-f29}
+
+```{r infographic-f29-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F29. Morris screening and Sobol variance decomposition answer complementary questions about input influence under specified input distributions.", fig.alt="Three-panel conceptual diagram: Morris elementary effects from trajectories through parameter space. conceptual µ* vs σ diagram, no numbers. Sobol first-order and total-order indices as different variance contributions.", error=FALSE}
+knitr::include_graphics("figures/F29_global_sensitivity.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F30 | Optimal sampling {#fig-f30}
+
+```{r infographic-f30-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F30. Local optimal sampling uses model sensitivities and observation precision to choose informative measurements within a specified design space.", fig.alt="Three-panel conceptual diagram: candidate observation times and two distinct sensitivity curves. candidate rows build information matrix JᵀWJ. selected time set after local greedy optimization and feasibility check.", error=FALSE}
+knitr::include_graphics("figures/F30_optimal_sampling.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F31 | Agronomic economic decision {#fig-f31}
+
+```{r infographic-f31-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F31. Technical and economic dose decisions differ because costs and uncertain outcomes change the objective being optimized.", fig.alt="Three-panel conceptual diagram: hypothetical increasing yield with a finite plateau, mark technical optimum. profit pY(d)−cd reaches maximum earlier for a chosen positive cost. uncertain price/yield scenarios and risk summaries.", error=FALSE}
+knitr::include_graphics("figures/F31_agronomic_economic_decision.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F32 | ODE states and flows {#fig-f32}
+
+```{r infographic-f32-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F32. Compartment models distinguish stocks from fluxes; internal transfers cancel in the total mass balance.", fig.alt="Three-panel conceptual diagram: two compartments nutrient pool N1 and N2, transfer F12, input and loss arrows. state equation d(N1+N2)/dt=input−loss. integrate state trajectories over time.", error=FALSE}
+knitr::include_graphics("figures/F32_ode_states_and_flows.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F33 | Dynamic parameter estimation {#fig-f33}
+
+```{r infographic-f33-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F33. Dynamic parameter estimation connects an observation model to numerical trajectories, sensitivities and local information.", fig.alt="Three-panel conceptual diagram: ODE trajectory and direct state observations at times with known positive SD. sensitivities of states to parameters. Gaussian objective, optimizer, local covariance and solver audit.", error=FALSE}
+knitr::include_graphics("figures/F33_dynamic_parameter_estimation.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F34 | Neural ODE and UDE {#fig-f34}
+
+```{r infographic-f34-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F34. Neural ODEs learn dynamics directly, whereas UDEs combine an explicit mechanistic component with a learnable correction.", fig.alt="Three-panel conceptual diagram: Neural ODE dx/dt=NN(x,t,u), followed by numerical integration. UDE dx/dt=f_known(x,t,u)+NN(x,t,u). compare held-out trajectories and check physical constraints.", error=FALSE}
+knitr::include_graphics("figures/F34_neural_ode_and_ude.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F35 | PINN and water balance {#fig-f35}
+
+```{r infographic-f35-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F35. Physics-informed training for the supported soil-water formulation requires residual, initial/boundary and water-balance checks.", fig.alt="Three-panel conceptual diagram: layered soil column with vertical coordinate and top/bottom water flux. loss components observation, semidiscretized Richards residual, initial and boundary conditions. water balance check over depth and time.", error=FALSE}
+knitr::include_graphics("figures/F35_pinn_and_water_balance.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F36 | Symbolic discovery {#fig-f36}
+
+```{r infographic-f36-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F36. Symbolic discovery produces candidate equations that must pass mathematical, physical and independent predictive checks.", fig.alt="Three-panel conceptual diagram: candidate symbolic expressions from a correction signal. conceptual loss versus complexity Pareto frontier. dimensional/domain checks, reintegration, held-out trajectory validation.", error=FALSE}
+knitr::include_graphics("figures/F36_symbolic_discovery.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F37 | Dynamic control {#fig-f37}
+
+```{r infographic-f37-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F37. Dynamic control selects a bounded intervention schedule under a specified deterministic model and objective, not a field recommendation without validation.", fig.alt="Three-panel conceptual diagram: finite horizon with bounded piecewise-constant controls. predicted state trajectory with indicated terminal target and feasibility checks. compare terminal target minus input penalty for feasible candidates under a deterministic model.", error=FALSE}
+knitr::include_graphics("figures/F37_dynamic_control.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F38 | Treatment contrasts {#fig-f38}
+
+```{r infographic-f38-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F38. Scientific contrasts compare prespecified curve quantities using the covariance and scale appropriate to the joint model.", fig.alt="Three-panel conceptual diagram: two fitted response curves from common fit. difference B−A and ratio B/A on separately labelled scales. covariance terms from shared fit propagate to contrast uncertainty.", error=FALSE}
+knitr::include_graphics("figures/F38_treatment_contrasts.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F39 | Practical relevance {#fig-f39}
+
+```{r infographic-f39-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F39. Frequentist equivalence and Bayesian practical relevance are different inferential procedures that require prespecified scientifically meaningful margins.", fig.alt="Three-panel conceptual diagram: horizontal difference scale with prespecified lower and upper equivalence margins and a confidence interval entirely inside. separate interval overlapping a margin, inconclusive. posterior density with shaded ROPE, probability mass not a p-value.", error=FALSE}
+knitr::include_graphics("figures/F39_practical_relevance.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F40 | Interpretable hybrid reports {#fig-f40}
+
+```{r infographic-f40-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F40. Hybrid-model interpretation separates component magnitudes, cancellation, predictive diagnostics and documented limitations without making causal claims.", fig.alt="Three-panel conceptual diagram: known and neural derivative components sum to total, with opposite signs possible. signed integral versus integral of absolute magnitude and cancellation. report partition-specific errors, seed sensitivity and limitations.", error=FALSE}
+knitr::include_graphics("figures/F40_interpretable_hybrid_reports.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

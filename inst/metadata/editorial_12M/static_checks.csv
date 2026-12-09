@@ -1,0 +1,468 @@
+check,status,detail
+48 render rows,PASS,
+124 original Rd files,PASS,
+Rd identity nl_cv.Rd,PASS,
+Rd identity dot-nl_validate_column.Rd,PASS,
+Rd identity nl_symbolic.Rd,PASS,
+Rd identity nl_models.Rd,PASS,
+Rd identity nl_quantile_mixed_robust.Rd,PASS,
+Rd identity nl_discover.Rd,PASS,
+Rd identity nl_confint.Rd,PASS,
+Rd identity nl_dynamic_design.Rd,PASS,
+Rd identity nl_surrogate.Rd,PASS,
+Rd identity dot-nl_has_engine.Rd,PASS,
+Rd identity nl_select.Rd,PASS,
+Rd identity nl_teach.Rd,PASS,
+Rd identity nl_practical_effect.Rd,PASS,
+Rd identity nl_sciml_available.Rd,PASS,
+Rd identity dot-nl_prepare_bounds.Rd,PASS,
+Rd identity nl_rtmb.Rd,PASS,
+Rd identity nl_abc.Rd,PASS,
+Rd identity nl_quantile_mixed.Rd,PASS,
+Rd identity nl_influence.Rd,PASS,
+Rd identity nl_multistart.Rd,PASS,
+Rd identity nl_ppcheck.Rd,PASS,
+Rd identity nl_model_average.Rd,PASS,
+Rd identity nl_curvature.Rd,PASS,
+Rd identity nl_quantile.Rd,PASS,
+Rd identity nl_structural_identify.Rd,PASS,
+Rd identity nl_robust.Rd,PASS,
+Rd identity nl_bayes_compare.Rd,PASS,
+Rd identity nl_model_info.Rd,PASS,
+Rd identity dot-nl_cache_set.Rd,PASS,
+Rd identity nlrFlow-package.Rd,PASS,
+Rd identity nl_bayes.Rd,PASS,
+Rd identity nl_mean_variance.Rd,PASS,
+Rd identity nl_ad.Rd,PASS,
+Rd identity nl_sciml_info.Rd,PASS,
+Rd identity nl_sciml_interpret.Rd,PASS,
+Rd identity nl_fit.Rd,PASS,
+Rd identity nl_sensitivity.Rd,PASS,
+Rd identity nl_derive.Rd,PASS,
+Rd identity nl_report.Rd,PASS,
+Rd identity nl_censored.Rd,PASS,
+Rd identity nl_validate_candidate.Rd,PASS,
+Rd identity nl_ode_solve.Rd,PASS,
+Rd identity nl_gp_discrepancy.Rd,PASS,
+Rd identity nl_ode_sensitivity.Rd,PASS,
+Rd identity nl_state_space.Rd,PASS,
+Rd identity dot-nl_validate_nlrfit.Rd,PASS,
+Rd identity nl_diagnose.Rd,PASS,
+Rd identity nl_bayes_diagnose.Rd,PASS,
+Rd identity nl_measurement_error.Rd,PASS,
+Rd identity pipe.Rd,PASS,
+Rd identity dot-nl_require_columns.Rd,PASS,
+Rd identity nl_table.Rd,PASS,
+Rd identity nl_truncated.Rd,PASS,
+Rd identity nl_surrogate_validate.Rd,PASS,
+Rd identity nl_sbc.Rd,PASS,
+Rd identity nl_mixed.Rd,PASS,
+Rd identity nl_migrate_fit.Rd,PASS,
+Rd identity nl_lrt.Rd,PASS,
+Rd identity nl_data.Rd,PASS,
+Rd identity nl_save_plot.Rd,PASS,
+Rd identity nl_predict.Rd,PASS,
+Rd identity nl_bayes_approx.Rd,PASS,
+Rd identity nl_global_start.Rd,PASS,
+Rd identity nl_conformal.Rd,PASS,
+Rd identity nl_bayes_rtmb.Rd,PASS,
+Rd identity nl_sciml_setup.Rd,PASS,
+Rd identity nl_next_measurement.Rd,PASS,
+Rd identity nl_pinn.Rd,PASS,
+Rd identity nl_ude_discover.Rd,PASS,
+Rd identity nl_plot.Rd,PASS,
+Rd identity nl_saemix.Rd,PASS,
+Rd identity nl_control.Rd,PASS,
+Rd identity nl_cache_clear.Rd,PASS,
+Rd identity nl_discriminate.Rd,PASS,
+Rd identity nl_compare.Rd,PASS,
+Rd identity dot-nl_sciml_capability_cached.Rd,PASS,
+Rd identity dot-nl_validate_predictor.Rd,PASS,
+Rd identity nl_curve_test.Rd,PASS,
+Rd identity dot-nl_validate_group.Rd,PASS,
+Rd identity dot-nl_cache_get.Rd,PASS,
+Rd identity nl_identify.Rd,PASS,
+Rd identity nl_error_decompose.Rd,PASS,
+Rd identity dot-nl_rng_restore.Rd,PASS,
+Rd identity nl_design.Rd,PASS,
+Rd identity nl_confregion.Rd,PASS,
+Rd identity nl_wizard.Rd,PASS,
+Rd identity dot-nl_get_engine.Rd,PASS,
+Rd identity dot-nl_rng_state.Rd,PASS,
+Rd identity nl_boot.Rd,PASS,
+Rd identity nl_tutor.Rd,PASS,
+Rd identity nl_propagate.Rd,PASS,
+Rd identity dot-nl_with_seed.Rd,PASS,
+Rd identity dot-nl_check_constraint_names.Rd,PASS,
+Rd identity nl_audit.Rd,PASS,
+Rd identity nl_sequential_discovery.Rd,PASS,
+Rd identity nl_missing_physics.Rd,PASS,
+Rd identity nl_ude.Rd,PASS,
+Rd identity nlr_ode-methods.Rd,PASS,
+Rd identity nl_contrast.Rd,PASS,
+Rd identity vcov.nlrfit.Rd,PASS,
+Rd identity nl_curve_contrast.Rd,PASS,
+Rd identity nl_decision.Rd,PASS,
+Rd identity nl_sciml_diagnose.Rd,PASS,
+Rd identity nl_curve_features.Rd,PASS,
+Rd identity nl_fit_many.Rd,PASS,
+Rd identity dot-nl_safe_vars.Rd,PASS,
+Rd identity nl_neural_ode.Rd,PASS,
+Rd identity nl_interpret_parameters.Rd,PASS,
+Rd identity nlrFlow-datasets.Rd,PASS,
+Rd identity nl_dynamic.Rd,PASS,
+Rd identity nl_register_engine.Rd,PASS,
+Rd identity dot-nl_as_fit_list.Rd,PASS,
+Rd identity nl_cache_info.Rd,PASS,
+Rd identity nl_capabilities.Rd,PASS,
+Rd identity nl_plot_diagnostics.Rd,PASS,
+Rd identity nl_doctor.Rd,PASS,
+Rd identity nl_conformal_group.Rd,PASS,
+Rd identity nl_ode_fit.Rd,PASS,
+Rd identity nl_start.Rd,PASS,
+Rd identity nl_simulate.Rd,PASS,
+Rd identity nl_list_engines.Rd,PASS,
+Rd identity nlrfit-methods.Rd,PASS,
+Rd identity dot-nl_cache_key.Rd,PASS,
+Rd identity dot-nl_validate_response.Rd,PASS,
+Rmd identity v01-foundations.Rmd,PASS,
+HTML figure identity v01-foundations,PASS,2
+HTML R chunk count v01-foundations,PASS,8
+HTML no external scripts v01-foundations,PASS,
+PDF readable v01-foundations,PASS,11 pages; 34817 characters; empty=[]
+PDF page bounds v01-foundations,PASS,outside-page text=[]
+PDF text replacement characters v01-foundations,PASS,[]
+Rmd identity v02-starting-values-convergence.Rmd,PASS,
+HTML figure identity v02-starting-values-convergence,PASS,1
+HTML R chunk count v02-starting-values-convergence,PASS,11
+HTML no external scripts v02-starting-values-convergence,PASS,
+PDF readable v02-starting-values-convergence,PASS,9 pages; 33331 characters; empty=[]
+PDF page bounds v02-starting-values-convergence,PASS,outside-page text=[]
+PDF text replacement characters v02-starting-values-convergence,PASS,[]
+Rmd identity v03-okra-case-study.Rmd,PASS,
+HTML figure identity v03-okra-case-study,PASS,2
+HTML R chunk count v03-okra-case-study,PASS,16
+HTML no external scripts v03-okra-case-study,PASS,
+PDF readable v03-okra-case-study,PASS,11 pages; 35395 characters; empty=[]
+PDF page bounds v03-okra-case-study,PASS,outside-page text=[]
+PDF text replacement characters v03-okra-case-study,PASS,[]
+Rmd identity v04-agronomy-general.Rmd,PASS,
+HTML figure identity v04-agronomy-general,PASS,1
+HTML R chunk count v04-agronomy-general,PASS,15
+HTML no external scripts v04-agronomy-general,PASS,
+PDF readable v04-agronomy-general,PASS,10 pages; 35096 characters; empty=[]
+PDF page bounds v04-agronomy-general,PASS,outside-page text=[]
+PDF text replacement characters v04-agronomy-general,PASS,[]
+Rmd identity v05-soils.Rmd,PASS,
+HTML figure identity v05-soils,PASS,3
+HTML R chunk count v05-soils,PASS,16
+HTML no external scripts v05-soils,PASS,
+PDF readable v05-soils,PASS,11 pages; 35846 characters; empty=[]
+PDF page bounds v05-soils,PASS,outside-page text=[]
+PDF text replacement characters v05-soils,PASS,[]
+Rmd identity v06-soil-fertility.Rmd,PASS,
+HTML figure identity v06-soil-fertility,PASS,3
+HTML R chunk count v06-soil-fertility,PASS,17
+HTML no external scripts v06-soil-fertility,PASS,
+PDF readable v06-soil-fertility,PASS,11 pages; 35677 characters; empty=[]
+PDF page bounds v06-soil-fertility,PASS,outside-page text=[]
+PDF text replacement characters v06-soil-fertility,PASS,[]
+Rmd identity v07-plant-physiology.Rmd,PASS,
+HTML figure identity v07-plant-physiology,PASS,1
+HTML R chunk count v07-plant-physiology,PASS,20
+HTML no external scripts v07-plant-physiology,PASS,
+PDF readable v07-plant-physiology,PASS,11 pages; 36752 characters; empty=[]
+PDF page bounds v07-plant-physiology,PASS,outside-page text=[]
+PDF text replacement characters v07-plant-physiology,PASS,[]
+Rmd identity v08-bootstrap-inference.Rmd,PASS,
+HTML figure identity v08-bootstrap-inference,PASS,2
+HTML R chunk count v08-bootstrap-inference,PASS,6
+HTML no external scripts v08-bootstrap-inference,PASS,
+PDF readable v08-bootstrap-inference,PASS,10 pages; 32310 characters; empty=[]
+PDF page bounds v08-bootstrap-inference,PASS,outside-page text=[]
+PDF text replacement characters v08-bootstrap-inference,PASS,[]
+Rmd identity v09-robust-quantile.Rmd,PASS,
+HTML figure identity v09-robust-quantile,PASS,1
+HTML R chunk count v09-robust-quantile,PASS,7
+HTML no external scripts v09-robust-quantile,PASS,
+PDF readable v09-robust-quantile,PASS,9 pages; 30867 characters; empty=[]
+PDF page bounds v09-robust-quantile,PASS,outside-page text=[]
+PDF text replacement characters v09-robust-quantile,PASS,[]
+Rmd identity v10-gnls-factors.Rmd,PASS,
+HTML figure identity v10-gnls-factors,PASS,1
+HTML R chunk count v10-gnls-factors,PASS,7
+HTML no external scripts v10-gnls-factors,PASS,
+PDF readable v10-gnls-factors,PASS,9 pages; 31589 characters; empty=[]
+PDF page bounds v10-gnls-factors,PASS,outside-page text=[]
+PDF text replacement characters v10-gnls-factors,PASS,[]
+Rmd identity v11-mixed-effects.Rmd,PASS,
+HTML figure identity v11-mixed-effects,PASS,2
+HTML R chunk count v11-mixed-effects,PASS,6
+HTML no external scripts v11-mixed-effects,PASS,
+PDF readable v11-mixed-effects,PASS,10 pages; 32292 characters; empty=[]
+PDF page bounds v11-mixed-effects,PASS,outside-page text=[]
+PDF text replacement characters v11-mixed-effects,PASS,[]
+Rmd identity v12-bayesian.Rmd,PASS,
+HTML figure identity v12-bayesian,PASS,4
+HTML R chunk count v12-bayesian,PASS,11
+HTML no external scripts v12-bayesian,PASS,
+PDF readable v12-bayesian,PASS,12 pages; 37526 characters; empty=[]
+PDF page bounds v12-bayesian,PASS,outside-page text=[]
+PDF text replacement characters v12-bayesian,PASS,[]
+Rmd identity v13-diagnostics-identifiability.Rmd,PASS,
+HTML figure identity v13-diagnostics-identifiability,PASS,3
+HTML R chunk count v13-diagnostics-identifiability,PASS,8
+HTML no external scripts v13-diagnostics-identifiability,PASS,
+PDF readable v13-diagnostics-identifiability,PASS,11 pages; 33318 characters; empty=[]
+PDF page bounds v13-diagnostics-identifiability,PASS,outside-page text=[]
+PDF text replacement characters v13-diagnostics-identifiability,PASS,[]
+Rmd identity v14-publication-outputs.Rmd,PASS,
+HTML figure identity v14-publication-outputs,PASS,3
+HTML R chunk count v14-publication-outputs,PASS,11
+HTML no external scripts v14-publication-outputs,PASS,
+PDF readable v14-publication-outputs,PASS,11 pages; 35288 characters; empty=[]
+PDF page bounds v14-publication-outputs,PASS,outside-page text=[]
+PDF text replacement characters v14-publication-outputs,PASS,[]
+Rmd identity v15-state-of-the-art.Rmd,PASS,
+HTML figure identity v15-state-of-the-art,PASS,0
+HTML R chunk count v15-state-of-the-art,PASS,8
+HTML no external scripts v15-state-of-the-art,PASS,
+PDF readable v15-state-of-the-art,PASS,10 pages; 37135 characters; empty=[]
+PDF page bounds v15-state-of-the-art,PASS,outside-page text=[]
+PDF text replacement characters v15-state-of-the-art,PASS,[]
+Rmd identity v16-simulation-validation.Rmd,PASS,
+HTML figure identity v16-simulation-validation,PASS,1
+HTML R chunk count v16-simulation-validation,PASS,14
+HTML no external scripts v16-simulation-validation,PASS,
+PDF readable v16-simulation-validation,PASS,10 pages; 33773 characters; empty=[]
+PDF page bounds v16-simulation-validation,PASS,outside-page text=[]
+PDF text replacement characters v16-simulation-validation,PASS,[]
+Rmd identity v17-api-reference-1.Rmd,PASS,
+HTML figure identity v17-api-reference-1,PASS,0
+HTML R chunk count v17-api-reference-1,PASS,2
+HTML no external scripts v17-api-reference-1,PASS,
+PDF readable v17-api-reference-1,PASS,2 pages; 2323 characters; empty=[]
+PDF page bounds v17-api-reference-1,PASS,outside-page text=[]
+PDF text replacement characters v17-api-reference-1,PASS,[]
+Rmd identity v18-api-reference-2.Rmd,PASS,
+HTML figure identity v18-api-reference-2,PASS,0
+HTML R chunk count v18-api-reference-2,PASS,2
+HTML no external scripts v18-api-reference-2,PASS,
+PDF readable v18-api-reference-2,PASS,2 pages; 2351 characters; empty=[]
+PDF page bounds v18-api-reference-2,PASS,outside-page text=[]
+PDF text replacement characters v18-api-reference-2,PASS,[]
+Rmd identity v19-api-reference-3.Rmd,PASS,
+HTML figure identity v19-api-reference-3,PASS,0
+HTML R chunk count v19-api-reference-3,PASS,2
+HTML no external scripts v19-api-reference-3,PASS,
+PDF readable v19-api-reference-3,PASS,2 pages; 2361 characters; empty=[]
+PDF page bounds v19-api-reference-3,PASS,outside-page text=[]
+PDF text replacement characters v19-api-reference-3,PASS,[]
+Rmd identity v20-dynamic-ode.Rmd,PASS,
+HTML figure identity v20-dynamic-ode,PASS,2
+HTML R chunk count v20-dynamic-ode,PASS,13
+HTML no external scripts v20-dynamic-ode,PASS,
+PDF readable v20-dynamic-ode,PASS,11 pages; 33819 characters; empty=[]
+PDF page bounds v20-dynamic-ode,PASS,outside-page text=[]
+PDF text replacement characters v20-dynamic-ode,PASS,[]
+Rmd identity v21-automatic-differentiation-rtmb.Rmd,PASS,
+HTML figure identity v21-automatic-differentiation-rtmb,PASS,1
+HTML R chunk count v21-automatic-differentiation-rtmb,PASS,9
+HTML no external scripts v21-automatic-differentiation-rtmb,PASS,
+PDF readable v21-automatic-differentiation-rtmb,PASS,10 pages; 33002 characters; empty=[]
+PDF page bounds v21-automatic-differentiation-rtmb,PASS,outside-page text=[]
+PDF text replacement characters v21-automatic-differentiation-rtmb,PASS,[]
+Rmd identity v22-conformal-measurement-error.Rmd,PASS,
+HTML figure identity v22-conformal-measurement-error,PASS,4
+HTML R chunk count v22-conformal-measurement-error,PASS,14
+HTML no external scripts v22-conformal-measurement-error,PASS,
+PDF readable v22-conformal-measurement-error,PASS,13 pages; 38058 characters; empty=[]
+PDF page bounds v22-conformal-measurement-error,PASS,outside-page text=[]
+PDF text replacement characters v22-conformal-measurement-error,PASS,[]
+Rmd identity v23-sensitivity-optimal-design.Rmd,PASS,
+HTML figure identity v23-sensitivity-optimal-design,PASS,2
+HTML R chunk count v23-sensitivity-optimal-design,PASS,13
+HTML no external scripts v23-sensitivity-optimal-design,PASS,
+PDF readable v23-sensitivity-optimal-design,PASS,11 pages; 35543 characters; empty=[]
+PDF page bounds v23-sensitivity-optimal-design,PASS,outside-page text=[]
+PDF text replacement characters v23-sensitivity-optimal-design,PASS,[]
+Rmd identity v24-distributional-censoring-quantile.Rmd,PASS,
+HTML figure identity v24-distributional-censoring-quantile,PASS,1
+HTML R chunk count v24-distributional-censoring-quantile,PASS,10
+HTML no external scripts v24-distributional-censoring-quantile,PASS,
+PDF readable v24-distributional-censoring-quantile,PASS,10 pages; 34980 characters; empty=[]
+PDF page bounds v24-distributional-censoring-quantile,PASS,outside-page text=[]
+PDF text replacement characters v24-distributional-censoring-quantile,PASS,[]
+Rmd identity v25-identifiability-state-space.Rmd,PASS,
+HTML figure identity v25-identifiability-state-space,PASS,1
+HTML R chunk count v25-identifiability-state-space,PASS,9
+HTML no external scripts v25-identifiability-state-space,PASS,
+PDF readable v25-identifiability-state-space,PASS,10 pages; 34471 characters; empty=[]
+PDF page bounds v25-identifiability-state-space,PASS,outside-page text=[]
+PDF text replacement characters v25-identifiability-state-space,PASS,[]
+Rmd identity v26-gp-surrogate-abc-uncertainty.Rmd,PASS,
+HTML figure identity v26-gp-surrogate-abc-uncertainty,PASS,0
+HTML R chunk count v26-gp-surrogate-abc-uncertainty,PASS,10
+HTML no external scripts v26-gp-surrogate-abc-uncertainty,PASS,
+PDF readable v26-gp-surrogate-abc-uncertainty,PASS,10 pages; 34554 characters; empty=[]
+PDF page bounds v26-gp-surrogate-abc-uncertainty,PASS,outside-page text=[]
+PDF text replacement characters v26-gp-surrogate-abc-uncertainty,PASS,[]
+Rmd identity v27-phase-d1-api-examples.Rmd,PASS,
+HTML figure identity v27-phase-d1-api-examples,PASS,0
+HTML R chunk count v27-phase-d1-api-examples,PASS,1
+HTML no external scripts v27-phase-d1-api-examples,PASS,
+PDF readable v27-phase-d1-api-examples,PASS,2 pages; 4041 characters; empty=[]
+PDF page bounds v27-phase-d1-api-examples,PASS,outside-page text=[]
+PDF text replacement characters v27-phase-d1-api-examples,PASS,[]
+Rmd identity v28-symbolic-knowledge-discovery.Rmd,PASS,
+HTML figure identity v28-symbolic-knowledge-discovery,PASS,1
+HTML R chunk count v28-symbolic-knowledge-discovery,PASS,14
+HTML no external scripts v28-symbolic-knowledge-discovery,PASS,
+PDF readable v28-symbolic-knowledge-discovery,PASS,10 pages; 35532 characters; empty=[]
+PDF page bounds v28-symbolic-knowledge-discovery,PASS,outside-page text=[]
+PDF text replacement characters v28-symbolic-knowledge-discovery,PASS,[]
+Rmd identity v29-model-discrimination-sequential-discovery.Rmd,PASS,
+HTML figure identity v29-model-discrimination-sequential-discovery,PASS,0
+HTML R chunk count v29-model-discrimination-sequential-discovery,PASS,10
+HTML no external scripts v29-model-discrimination-sequential-discovery,PASS,
+PDF readable v29-model-discrimination-sequential-discovery,PASS,9 pages; 32824 characters; empty=[]
+PDF page bounds v29-model-discrimination-sequential-discovery,PASS,outside-page text=[]
+PDF text replacement characters v29-model-discrimination-sequential-discovery,PASS,[]
+Rmd identity v30-phase-d2-api-examples.Rmd,PASS,
+HTML figure identity v30-phase-d2-api-examples,PASS,0
+HTML R chunk count v30-phase-d2-api-examples,PASS,1
+HTML no external scripts v30-phase-d2-api-examples,PASS,
+PDF readable v30-phase-d2-api-examples,PASS,1 pages; 1275 characters; empty=[]
+PDF page bounds v30-phase-d2-api-examples,PASS,outside-page text=[]
+PDF text replacement characters v30-phase-d2-api-examples,PASS,[]
+Rmd identity v31-neural-ode-agronomy.Rmd,PASS,
+HTML figure identity v31-neural-ode-agronomy,PASS,1
+HTML R chunk count v31-neural-ode-agronomy,PASS,11
+HTML no external scripts v31-neural-ode-agronomy,PASS,
+PDF readable v31-neural-ode-agronomy,PASS,10 pages; 33231 characters; empty=[]
+PDF page bounds v31-neural-ode-agronomy,PASS,outside-page text=[]
+PDF text replacement characters v31-neural-ode-agronomy,PASS,[]
+Rmd identity v32-ude-mechanistic-crop-growth.Rmd,PASS,
+HTML figure identity v32-ude-mechanistic-crop-growth,PASS,1
+HTML R chunk count v32-ude-mechanistic-crop-growth,PASS,11
+HTML no external scripts v32-ude-mechanistic-crop-growth,PASS,
+PDF readable v32-ude-mechanistic-crop-growth,PASS,10 pages; 33325 characters; empty=[]
+PDF page bounds v32-ude-mechanistic-crop-growth,PASS,outside-page text=[]
+PDF text replacement characters v32-ude-mechanistic-crop-growth,PASS,[]
+Rmd identity v33-pinn-soil-water-richards.Rmd,PASS,
+HTML figure identity v33-pinn-soil-water-richards,PASS,1
+HTML R chunk count v33-pinn-soil-water-richards,PASS,13
+HTML no external scripts v33-pinn-soil-water-richards,PASS,
+PDF readable v33-pinn-soil-water-richards,PASS,11 pages; 34319 characters; empty=[]
+PDF page bounds v33-pinn-soil-water-richards,PASS,outside-page text=[]
+PDF text replacement characters v33-pinn-soil-water-richards,PASS,[]
+Rmd identity v34-pinn-and-neural-dynamics-plant-physiology.Rmd,PASS,
+HTML figure identity v34-pinn-and-neural-dynamics-plant-physiology,PASS,1
+HTML R chunk count v34-pinn-and-neural-dynamics-plant-physiology,PASS,13
+HTML no external scripts v34-pinn-and-neural-dynamics-plant-physiology,PASS,
+PDF readable v34-pinn-and-neural-dynamics-plant-physiology,PASS,10 pages; 33259 characters; empty=[]
+PDF page bounds v34-pinn-and-neural-dynamics-plant-physiology,PASS,outside-page text=[]
+PDF text replacement characters v34-pinn-and-neural-dynamics-plant-physiology,PASS,[]
+Rmd identity v35-missing-physics-fertility-and-soils.Rmd,PASS,
+HTML figure identity v35-missing-physics-fertility-and-soils,PASS,1
+HTML R chunk count v35-missing-physics-fertility-and-soils,PASS,13
+HTML no external scripts v35-missing-physics-fertility-and-soils,PASS,
+PDF readable v35-missing-physics-fertility-and-soils,PASS,10 pages; 33378 characters; empty=[]
+PDF page bounds v35-missing-physics-fertility-and-soils,PASS,outside-page text=[]
+PDF text replacement characters v35-missing-physics-fertility-and-soils,PASS,[]
+Rmd identity v36-ude-symbolic-mechanism-discovery.Rmd,PASS,
+HTML figure identity v36-ude-symbolic-mechanism-discovery,PASS,1
+HTML R chunk count v36-ude-symbolic-mechanism-discovery,PASS,12
+HTML no external scripts v36-ude-symbolic-mechanism-discovery,PASS,
+PDF readable v36-ude-symbolic-mechanism-discovery,PASS,10 pages; 34465 characters; empty=[]
+PDF page bounds v36-ude-symbolic-mechanism-discovery,PASS,outside-page text=[]
+PDF text replacement characters v36-ude-symbolic-mechanism-discovery,PASS,[]
+Rmd identity v37-sciml-diagnostics-and-reproducibility.Rmd,PASS,
+HTML figure identity v37-sciml-diagnostics-and-reproducibility,PASS,1
+HTML R chunk count v37-sciml-diagnostics-and-reproducibility,PASS,14
+HTML no external scripts v37-sciml-diagnostics-and-reproducibility,PASS,
+PDF readable v37-sciml-diagnostics-and-reproducibility,PASS,10 pages; 35173 characters; empty=[]
+PDF page bounds v37-sciml-diagnostics-and-reproducibility,PASS,outside-page text=[]
+PDF text replacement characters v37-sciml-diagnostics-and-reproducibility,PASS,[]
+Rmd identity v38-dynamic-design-and-optimal-measurement.Rmd,PASS,
+HTML figure identity v38-dynamic-design-and-optimal-measurement,PASS,1
+HTML R chunk count v38-dynamic-design-and-optimal-measurement,PASS,15
+HTML no external scripts v38-dynamic-design-and-optimal-measurement,PASS,
+PDF readable v38-dynamic-design-and-optimal-measurement,PASS,10 pages; 35262 characters; empty=[]
+PDF page bounds v38-dynamic-design-and-optimal-measurement,PASS,outside-page text=[]
+PDF text replacement characters v38-dynamic-design-and-optimal-measurement,PASS,[]
+Rmd identity v39-dynamic-irrigation-and-fertigation-control.Rmd,PASS,
+HTML figure identity v39-dynamic-irrigation-and-fertigation-control,PASS,1
+HTML R chunk count v39-dynamic-irrigation-and-fertigation-control,PASS,16
+HTML no external scripts v39-dynamic-irrigation-and-fertigation-control,PASS,
+PDF readable v39-dynamic-irrigation-and-fertigation-control,PASS,11 pages; 36277 characters; empty=[]
+PDF page bounds v39-dynamic-irrigation-and-fertigation-control,PASS,outside-page text=[]
+PDF text replacement characters v39-dynamic-irrigation-and-fertigation-control,PASS,[]
+Rmd identity v40-full-sciml-discovery-cycle.Rmd,PASS,
+HTML figure identity v40-full-sciml-discovery-cycle,PASS,1
+HTML R chunk count v40-full-sciml-discovery-cycle,PASS,17
+HTML no external scripts v40-full-sciml-discovery-cycle,PASS,
+PDF readable v40-full-sciml-discovery-cycle,PASS,11 pages; 36320 characters; empty=[]
+PDF page bounds v40-full-sciml-discovery-cycle,PASS,outside-page text=[]
+PDF text replacement characters v40-full-sciml-discovery-cycle,PASS,[]
+Rmd identity v41-phase-e-api-examples.Rmd,PASS,
+HTML figure identity v41-phase-e-api-examples,PASS,0
+HTML R chunk count v41-phase-e-api-examples,PASS,1
+HTML no external scripts v41-phase-e-api-examples,PASS,
+PDF readable v41-phase-e-api-examples,PASS,2 pages; 3771 characters; empty=[]
+PDF page bounds v41-phase-e-api-examples,PASS,outside-page text=[]
+PDF text replacement characters v41-phase-e-api-examples,PASS,[]
+Rmd identity v42-getting-started-tutorial-pt.Rmd,PASS,
+HTML figure identity v42-getting-started-tutorial-pt,PASS,40
+HTML R chunk count v42-getting-started-tutorial-pt,PASS,33
+HTML no external scripts v42-getting-started-tutorial-pt,PASS,
+PDF readable v42-getting-started-tutorial-pt,PASS,54 pages; 126086 characters; empty=[]
+PDF page bounds v42-getting-started-tutorial-pt,PASS,outside-page text=[]
+PDF text replacement characters v42-getting-started-tutorial-pt,PASS,[]
+Rmd identity v42-getting-started-tutorial.Rmd,PASS,
+HTML figure identity v42-getting-started-tutorial,PASS,40
+HTML R chunk count v42-getting-started-tutorial,PASS,33
+HTML no external scripts v42-getting-started-tutorial,PASS,
+PDF readable v42-getting-started-tutorial,PASS,52 pages; 112792 characters; empty=[]
+PDF page bounds v42-getting-started-tutorial,PASS,outside-page text=[]
+PDF text replacement characters v42-getting-started-tutorial,PASS,[]
+Rmd identity v43-parameter-interpretation.Rmd,PASS,
+HTML figure identity v43-parameter-interpretation,PASS,3
+HTML R chunk count v43-parameter-interpretation,PASS,17
+HTML no external scripts v43-parameter-interpretation,PASS,
+PDF readable v43-parameter-interpretation,PASS,12 pages; 34203 characters; empty=[]
+PDF page bounds v43-parameter-interpretation,PASS,outside-page text=[]
+PDF text replacement characters v43-parameter-interpretation,PASS,[]
+Rmd identity v44-curve-features.Rmd,PASS,
+HTML figure identity v44-curve-features,PASS,1
+HTML R chunk count v44-curve-features,PASS,12
+HTML no external scripts v44-curve-features,PASS,
+PDF readable v44-curve-features,PASS,9 pages; 30555 characters; empty=[]
+PDF page bounds v44-curve-features,PASS,outside-page text=[]
+PDF text replacement characters v44-curve-features,PASS,[]
+Rmd identity v45-scientific-contrasts.Rmd,PASS,
+HTML figure identity v45-scientific-contrasts,PASS,1
+HTML R chunk count v45-scientific-contrasts,PASS,12
+HTML no external scripts v45-scientific-contrasts,PASS,
+PDF readable v45-scientific-contrasts,PASS,9 pages; 31756 characters; empty=[]
+PDF page bounds v45-scientific-contrasts,PASS,outside-page text=[]
+PDF text replacement characters v45-scientific-contrasts,PASS,[]
+Rmd identity v46-practical-relevance.Rmd,PASS,
+HTML figure identity v46-practical-relevance,PASS,1
+HTML R chunk count v46-practical-relevance,PASS,12
+HTML no external scripts v46-practical-relevance,PASS,
+PDF readable v46-practical-relevance,PASS,9 pages; 32002 characters; empty=[]
+PDF page bounds v46-practical-relevance,PASS,outside-page text=[]
+PDF text replacement characters v46-practical-relevance,PASS,[]
+Rmd identity v47-sciml-interpretation.Rmd,PASS,
+HTML figure identity v47-sciml-interpretation,PASS,1
+HTML R chunk count v47-sciml-interpretation,PASS,14
+HTML no external scripts v47-sciml-interpretation,PASS,
+PDF readable v47-sciml-interpretation,PASS,9 pages; 33334 characters; empty=[]
+PDF page bounds v47-sciml-interpretation,PASS,outside-page text=[]
+PDF text replacement characters v47-sciml-interpretation,PASS,[]
+Local links,PASS,5883 checked; 0 unresolved
+139 embedded images,PASS,139
+canonical asset inst/infographics/nlrFlow_infographics_EN.pdf,PASS,
+canonical asset inst/infographics/nlrFlow_infographics_EN.html,PASS,
+canonical asset inst/cheatsheets/nlrFlow_cheatsheets_EN.pdf,PASS,

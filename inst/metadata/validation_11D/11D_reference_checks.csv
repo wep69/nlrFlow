@@ -1,0 +1,65 @@
+check,status
+equivalent TOST vs CI,PASS
+equivalent benefit vs lower bound,PASS
+equivalent harm vs upper bound,PASS
+equivalent noninferiority vs lower bound,PASS
+equivalent class,PASS
+equivalent equality test vs CI,PASS
+imprecise TOST vs CI,PASS
+imprecise benefit vs lower bound,PASS
+imprecise harm vs upper bound,PASS
+imprecise noninferiority vs lower bound,PASS
+imprecise class,PASS
+imprecise equality test vs CI,PASS
+benefit TOST vs CI,PASS
+benefit benefit vs lower bound,PASS
+benefit harm vs upper bound,PASS
+benefit noninferiority vs lower bound,PASS
+benefit class,PASS
+benefit equality test vs CI,PASS
+harm TOST vs CI,PASS
+harm benefit vs lower bound,PASS
+harm harm vs upper bound,PASS
+harm noninferiority vs lower bound,PASS
+harm class,PASS
+harm equality test vs CI,PASS
+different_but_uncertain TOST vs CI,PASS
+different_but_uncertain benefit vs lower bound,PASS
+different_but_uncertain harm vs upper bound,PASS
+different_but_uncertain noninferiority vs lower bound,PASS
+different_but_uncertain class,PASS
+different_but_uncertain equality test vs CI,PASS
+asymmetric_log_ratio TOST vs CI,PASS
+asymmetric_log_ratio benefit vs lower bound,PASS
+asymmetric_log_ratio harm vs upper bound,PASS
+asymmetric_log_ratio noninferiority vs lower bound,PASS
+asymmetric_log_ratio class,PASS
+asymmetric_log_ratio equality test vs CI,PASS
+boundary TOST vs CI,PASS
+boundary benefit vs lower bound,PASS
+boundary harm vs upper bound,PASS
+boundary noninferiority vs lower bound,PASS
+boundary class,PASS
+boundary equality test vs CI,PASS
+Holm no smaller than raw,PASS
+Holm no larger than Bonferroni,PASS
+Holm monotone,PASS
+Holm direct ordered formula,PASS
+centered analytic mass,PASS
+centered sum,PASS
+centered noninferiority,PASS
+beneficial analytic mass,PASS
+beneficial sum,PASS
+beneficial noninferiority,PASS
+harmful analytic mass,PASS
+harmful sum,PASS
+harmful noninferiority,PASS
+wide analytic mass,PASS
+wide sum,PASS
+wide noninferiority,PASS
+discrete boundary mass,PASS
+discrete mass sum,PASS
+discrete noninferiority,PASS
+simulation TOST identity,PASS
+boundary type I within MC tolerance,PASS
+two-equivalence Holm first rejection within MC tolerance,PASS

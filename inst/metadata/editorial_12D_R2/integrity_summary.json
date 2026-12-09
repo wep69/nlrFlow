@@ -1,0 +1,16 @@
+{
+  "base_files": 953,
+  "modified": 16,
+  "added": 15,
+  "removed": 0,
+  "total_files": 968,
+  "exports": 100,
+  "vignettes": 43,
+  "revised_vignettes": 7,
+  "R_chunks": 103,
+  "new_R_chunks": 32,
+  "before_words": 8593,
+  "after_words": 28544,
+  "native_R": "NOT RUN",
+  "code_and_datasets_unchanged": true
+}

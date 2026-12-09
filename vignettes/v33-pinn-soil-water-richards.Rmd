@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F35_pinn_and_water_balance.png
 title: "Physics-Informed Neural Networks for Soil Water Dynamics"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,20 +12,22 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Agronomic problem
 
-Soil-water measurements are often sparse in depth and time while the governing flow equation is well established. The PINN layer in `nlrFlow` therefore includes a dedicated `richards_1d` problem rather than treating a physics-informed model as ordinary curve fitting. The foundational PINN formulation combines data and governing differential equations [@Raissi2019PINN]. Recent soil-water studies demonstrate the relevance of physics-informed learning for Richards-equation inversion and hydraulic-parameter estimation [@Li2025PINNSoil; @Gong2025PINNRichards; @Qi2026PINNPTF].
+Field soil-water measurements may be sparse in depth and time, but the current adapter requires a complete depth-by-time observation grid with at least two depths and three distinct times. The governing flow equation is well established. The PINN layer in `nlrFlow` therefore includes a dedicated `richards_1d` problem rather than treating a physics-informed model as ordinary curve fitting. The foundational PINN formulation combines data and governing differential equations [@Raissi2019PINN]. Recent soil-water studies demonstrate the relevance of physics-informed learning for Richards-equation inversion and hydraulic-parameter estimation [@Li2025PINNSoil; @Gong2025PINNRichards; @Qi2026PINNPTF].
 
 For a vertical profile, a common form is
 
 \[
-\frac{\partial \theta}{\partial t}
-=\frac{\partial}{\partial z}\left[K(\theta)\left(\frac{\partial h}{\partial z}+1\right)\right].
+\frac{\partial \theta}{\partial t}=-\frac{\partial q}{\partial z}-s,\quad q=K(\theta)\left(1-\frac{\partial h}{\partial z}\right),
 \]
 
 # 1. Richards 1-D PINN
+
+Here depth is positive downward, with pressure head in cm, conductivity in cm/day and time in days. The sink is expressed per unit depth.
 
 The teaching dataset contains volumetric water content across depths and days. The current backend forms a depth semidiscretization and trains a NeuralPDE `NNODE` representation against observations while preserving hydraulic parameters in the model specification.
 
@@ -40,7 +44,7 @@ pinn_water <- nl_pinn(
   parameters=c(theta_r=.06, theta_s=.46, alpha=.035, n=1.55, Ks=8.0),
   estimate_parameters=FALSE,
   strategy="weighted_interval", collocation_points=800,
-  hidden=c(24,24), seed=20260817, maxiters=1800
+  hidden=c(24,24), seed=20260817, maxiters=1800, audit_points=201
 )
 
 p <- nl_plot(pinn_water)
@@ -58,14 +62,12 @@ pinn_inverse <- nl_pinn(
   sw,"richards_1d","day","theta_cm3_cm3",depth="depth_cm",
   covariates=c("rain_mm_d","ET0_mm_d"),
   parameters=c(theta_r=.07,theta_s=.44,alpha=.025,n=1.45,Ks=6),
-  estimate_parameters=TRUE, hidden=c(24,24), seed=20260818
+  estimate_parameters=TRUE, hidden=c(24,24), seed=20260818, dry_run=TRUE
 )
-nl_sciml_diagnose(pinn_inverse)
-nl_table(pinn_inverse)
-pinn_inverse$parameters
+pinn_inverse$config
 ```
 
-Hydraulic estimates should always be checked against physically admissible ranges and independent measurements. A numerically optimized parameter is not automatically a valid soil property.
+Inverse estimation is currently a specification only; it does not produce estimates. Hydraulic estimates in a future validated inverse workflow should always be checked against physically admissible ranges and independent measurements. A numerically optimized parameter is not automatically a valid soil property.
 
 # 3. Simpler ODE PINN examples
 
@@ -99,3 +101,210 @@ The scientific objective should be stated before optimization: parameter precisi
 # When not to use a PINN
 
 Do not use a PINN when the governing equation is not trusted, when boundary/initial conditions are poorly known and dominate the solution, or when a standard numerical inverse problem is already stable and transparent. Physics-informed does not mean physics-correct when the supplied physics is wrong.
+
+# 10D: physical and numerical audit
+
+`audit_points=201` compares the learned interpolant with a conventional Tsit5 solve of the same semidiscretized model on a dense time grid augmented with observation/forcing knots. Compare `diagnostics` for data MSE, initial error, sampled and dense physics residuals, derivative-step sensitivity, reference discrepancies, hydraulic-bound violations and cumulative water balance in cm. These are post-fit quantities, not the components of the optimizer objective. The grid can overlap collocation points; it is not an independent experimental validation set.
+
+The numerical layer widths are the first depth spacing followed by consecutive depth differences. Forcing columns are unique rain/irrigation and ET series (mm/day), identical across depths at each time. Missing forcing means zero. ET is a prescribed surface-layer sink, and the lower boundary is free drainage. No runoff, ponding, root-distributed uptake or general boundary-condition interface is implemented. The clipping of effective saturation stabilizes the RHS, not the prediction; violations are reported. The balance refers only to the specified discrete geometry, not a verified physical field-scale storage estimate. Verify layer geometry and all fluxes before applying to real soils. The native Julia benchmark is pending.
+
+# Extended laboratory: hydraulic constitutive laws and discrete balance
+
+## Learning objectives
+
+Explain effective saturation, pressure head and conductivity; derive a layer balance that uses consistent units; distinguish physical diagnostics from the training objective; and evaluate why inverse parameter estimation requires independent information. The formulation below describes the fixed-parameter depth-semidiscretized teaching adapter, not a general-purpose PDE solver. The constitutive relation follows van Genuchten (1980), [doi:10.2136/sssaj1980.03615995004400050002x](https://doi.org/10.2136/sssaj1980.03615995004400050002x).
+
+With residual and saturated water contents $\theta_r,\theta_s$, define $S_e=(\theta-\theta_r)/(\theta_s-\theta_r)$ and $m=1-1/n$. In the interior $0<S_e<1$, the inverse retention law and conductivity are
+
+\[
+h=-\alpha^{-1}(S_e^{-1/m}-1)^{1/n},\qquad
+K=K_s S_e^{1/2}[1-(1-S_e^{1/m})^m]^2.
+\]
+
+Here $h$ is negative for unsaturated soil, $\alpha$ has inverse length units and $K_s$ is length/time. With $\theta_r=0.06$ and $\theta_s=0.46$, a water content 0.26 corresponds to half effective saturation. A dry profile has larger suction magnitude and smaller conductivity. The backend clamps effective saturation for its RHS evaluation; this numerical protection does not project predicted water contents into the admissible interval. Bound violations must still be checked.
+
+```{r lab-hydraulics-12g}
+th <- c(.10,.18,.26,.34,.42); se <- (th-.06)/(.46-.06)
+n <- 1.55; m <- 1-1/n; alpha <- .035; Ks <- 8
+h <- -(se^(-1/m)-1)^(1/n)/alpha
+K <- Ks*sqrt(se)*(1-(1-se^(1/m))^m)^2
+stopifnot(all(diff(h)>0),all(diff(K)>0),all(K<Ks))
+data.frame(theta=th,head_cm=h,K_cm_day=K)
+```
+
+## The discrete storage budget
+
+Let layer widths be $\Delta z_j$ in cm. Storage $S=\sum_j\theta_j\Delta z_j$ is in cm of water. For the discrete fluxes $q_0,\ldots,q_J$ and integrated sinks $e_j$ in cm/day, the layer equation is $\Delta z_j\dot\theta_j=q_{j-1}-q_j-e_j$. Summing eliminates internal fluxes exactly, leaving the surface influx minus drainage minus sinks. The current runner uses arithmetic interfacial conductivity, depth positive downward, and free drainage at the lower boundary. It converts rainfall and ET from mm/day to cm/day. Prescribed ET acts at the surface layer, not throughout a distributed root zone. A more complete field model would need additional boundary and uptake terms.
+
+```{r lab-water-budget-12g}
+dz <- c(10,15,25); q <- c(1.2,.7,.4,.2); sink <- c(.3,0,0)
+dtheta <- (head(q,-1)-tail(q,-1)-sink)/dz
+c(storage_rate=sum(dz*dtheta),boundary_rate=q[1]-tail(q,1)-sum(sink))
+stopifnot(isTRUE(all.equal(sum(dz*dtheta),.7)))
+```
+
+**Worked problem.** Initial water contents 0.20, 0.25 and 0.30 with the widths above give storage $2+3.75+7.5=13.25$ cm. If net influx is 0.7 cm/day for two days, final storage is 14.65 cm. This is a constant-flux calculation, not a Richards solution: actual drainage changes with water content. For irregular depths, verify the assumed geometry rather than interpreting the current layer-width convention as an exact control volume around each sensor.
+
+## Validation and inverse problem
+
+A learned field may match observations while having a large differential residual between sample times. Conversely, it may solve the wrong boundary-value problem very accurately. Inspect measurement error by depth, the initial condition, sampled and dense residuals, derivative-step sensitivity, conventional ODE-reference discrepancy, hydraulic bounds and cumulative storage error separately. Neither low training loss nor small storage discrepancy alone proves accuracy of local water redistribution. The complete-grid contract does not support arbitrary missing depth-time cells. An independently measured retention curve, hydraulic conductivity or a controlled infiltration experiment can reduce confounding between hydraulic parameters; inverse PINN execution remains disabled. The planned F35 illustration should label flux orientation, layer geometry and diagnostics explicitly.
+
+# Advanced workshop: the Richards equation, fluxes and conservation
+
+## Coordinate and observation conventions
+
+Take depth $z$ positive downward, pressure head $h$ in metres and water content $\theta$ in cubic metres per cubic metre. The elevation head is $-z$ relative to the surface, so the total head is $h-z$. Darcy's law gives downward flux $q=-K(h)\partial_z(h-z)=K(h)(1-\partial_z h)$. Conservation over a control volume with positive root uptake $s$ yields
+
+\[
+\partial_t\theta=-\partial_z q-s=\partial_z[K(h)(\partial_z h-1)]-s.
+\]
+
+This convention must not be mixed with a coordinate increasing upward. In the mixed form, storage is expressed in water content while flux is calculated from head and conductivity. A pressure-head formulation uses $\partial_t\theta=C(h)\partial_t h$ where the retention function is differentiable. Near saturation, this capacity can be small and the equation can become difficult numerically. The derivation is a mathematical teaching convention, not a statement about the internal coordinate convention of every backend. Read the implemented specification before comparing residual signs.
+
+The van Genuchten retention relation for $h<0$ is $S_e=[1+(\alpha |h|)^n]^{-m}$ with $m=1-1/n$, $n>1$ and $\theta=\theta_r+(\theta_s-\theta_r)S_e$. At saturation take $S_e=1$. With the Mualem closure and pore-connectivity exponent $l=1/2$, $K=K_s S_e^l[1-(1-S_e^{1/m})^m]^2$. The inverse relation for $0<S_e<1$ is $h=-[S_e^{-1/m}-1]^{1/n}/\alpha$. A retention measurement alone does not observe conductivity; the latter depends on a constitutive closure and its parameters. Extrapolation to dry conditions may be especially sensitive to the assumed relation. The primary source is [van Genuchten (1980)](https://doi.org/10.2136/sssaj1980.03615995004400050002x).
+
+```{r lab-richards-inverse-12gr2}
+alpha <- 2; n <- 1.6; m <- 1-1/n; tr <- .06; ts <- .43; Ks <- .12
+hvals <- c(-2,-1,-.2,-.01)
+Se <- (1+(alpha*abs(hvals))^n)^(-m)
+theta <- tr+(ts-tr)*Se
+K <- Ks*sqrt(Se)*(1-(1-Se^(1/m))^m)^2
+recovered <- -(Se^(-1/m)-1)^(1/n)/alpha
+stopifnot(max(abs(recovered-hvals))<1e-8,all(diff(K)>0))
+data.frame(head=hvals,theta,K,recovered)
+```
+
+## Finite-volume teaching comparator
+
+For a cell of thickness $\Delta z_i$, integrate conservation across the cell and approximate the mean storage. During a time interval $\Delta t$,
+
+\[
+\theta_i^{n+1}=\theta_i^n+\frac{\Delta t}{\Delta z_i}(q_{i-1/2}-q_{i+1/2})-\Delta t\,s_i.
+\]
+
+Summing after multiplication by thickness cancels all shared interior fluxes. Thus the column budget changes only through the top boundary, bottom boundary and integrated sinks. This identity holds for the discretized budget if neighboring cells use exactly the same interface flux. It does not prove that the chosen interface conductivity or time step is accurate. Explicit updates may violate bounds, especially in a wetting front; a nonlinear implicit solver or smaller step may be needed. For background on mass-conservative mixed-form methods, see [Celia et al. (1990)](https://doi.org/10.1029/WR026i007p01483).
+
+**Worked problem.** A column has two cells of thicknesses 0.1 and 0.2 m, with initial water contents 0.25 and 0.30. Over one day, assumed constant downward fluxes at the top, interface and bottom are 0.012, 0.004 and 0.002 m/day, with volumetric sink rates 0.01 and 0.005 per day. The new water contents are $0.25+(0.012-0.004)/0.1-0.01=0.32$ and $0.30+(0.004-0.002)/0.2-0.005=0.305$. Total storage rises from 0.085 to 0.093 m, an increase of 8 mm. The net boundary input is 10 mm and root removal is 2 mm. The exact closure of this illustrative update follows from the shared interface flux; the fluxes themselves are stipulated, not solved from Richards' equation.
+
+```{r lab-richards-fv-12gr2}
+dz <- c(.1,.2); old <- c(.25,.30); flux <- c(.012,.004,.002)
+sink <- c(.01,.005); dt <- 1
+new <- old+dt*(head(flux,-1)-tail(flux,-1))/dz-dt*sink
+storage_change <- sum(dz*(new-old))
+net <- dt*(flux[1]-tail(flux,1)-sum(dz*sink))
+stopifnot(abs(storage_change-net)<1e-12)
+c(storage_before=sum(old*dz),storage_after=sum(new*dz),closure=storage_change-net)
+```
+
+## PINN loss and the conservation test
+
+A PINN can approximate $h(z,t)$ and obtain derivatives by automatic differentiation. Its loss may include observations, initial values, boundary conditions and an equation residual at collocation points. The terms have different units and sample sizes; comparing unscaled magnitudes is misleading. Choose characteristic scales and evaluate each component separately. A small mean residual at collocation points does not imply that the maximum residual is small in a wetting front. A dense audit grid can reveal local departures, but even a dense finite grid does not certify an arbitrary continuous function. Flux and storage should be compared on a separate grid with a consistent quadrature convention. A residual calculated by finite differences is an independent sampled diagnostic, not necessarily identical to the differentiation used during training.
+
+As a thought experiment, suppose 99 collocation residuals are zero and one is 1 in scaled units. The mean squared residual is 0.01, while the maximum absolute residual is 1. If the large residual occurs at the boundary where infiltration enters, the mean may hide a material error. Record location-specific maxima, quantiles, time slices and conservation defects. [Wang, Teng and Perdikaris (2021)](https://doi.org/10.1137/20M1318043) discuss difficulties associated with gradients in PINN objectives; a change in loss weights can improve optimization without providing independent physical validation.
+
+## Experiment design and inverse limitations
+
+Design measurements to separate retention, conductivity, root uptake and boundary forcing. A moisture profile taken after a single infiltration event can be compatible with multiple hydraulic parameter sets; head observations, known input volumes and drainage measurements can narrow alternatives. A soil column with a known lower boundary is not interchangeable with a field plot with heterogeneous layers and uncertain water table. For transfer, withhold entire profiles or infiltration episodes rather than random depth-time cells, which are dependent through the dynamics. Fit preprocessing only on training observations.
+
+The current inverse hydraulic PINN interface is specification-only. Do not present inferred parameters as package output. A future inverse implementation must test parameter recovery with simulated truths, sensitivity to boundary errors, interval coverage and independent soil measurements. The current forward examples require a complete grid and native backend execution. Present the finite-volume laboratory as a conservation comparator, not as a substitute solver. The planned figure should show the positive-downward convention, flux arrows, storage cells and root removal; distinguish a model solution from a bookkeeping identity.
+
+## Laboratory extension: a boundary residual may dominate a water budget
+
+Suppose the upper boundary supplies a prescribed infiltration flux and the bottom boundary is free drainage under the adopted positive-downward coordinate. For a uniform head profile, $\partial_z h=0$ and $q=K(h)$, not zero. A zero-flux condition instead requires $\partial_z h=1$ when $K>0$. Confusing these boundary conditions can create a large storage error even if interior residuals are small. If head is prescribed at the surface, the surface flux is an output; if flux is prescribed, the surface head is generally an output. Switching between the two boundary types during ponding requires an explicit rule. This advanced boundary switching is not claimed as a current package feature.
+
+For a column with no sinks, top input 15 mm/day and bottom output 5 mm/day, a two-day period increases storage by 20 mm. A predicted increase of 17 mm implies a closure discrepancy of -3 mm under the specified sign convention. Reporting 17 mm alone does not show whether the discrepancy stems from solution error, inaccurate boundary flux or a measurement uncertainty. If storage is inferred from sensors at a few depths, quadrature and sensor calibration affect the comparison. A sensor at a single depth does not measure total column storage. If the observed profile covers only the top 30 cm, flux across that lower observation boundary is needed for its partial budget.
+
+```{r lab-richards-boundary-12gr2}
+input <- 15*2; output <- 5*2; observed_change <- 17
+expected_change <- input-output
+c(expected_mm=expected_change,observed_mm=observed_change,
+  closure_mm=observed_change-expected_change)
+```
+
+For a PINN audit, compare a sequence of collocation designs and record equation, initial, boundary and observation losses separately. Hold the evaluation grid fixed while increasing collocation resolution; otherwise a change in loss may reflect sampling instead of model improvement. Include regions near wetting fronts and the boundaries. Evaluate the same physical units after restoring any standardized coordinates. A derivative with respect to a normalized depth must be multiplied by the inverse depth scale to obtain a physical gradient. Incorrect scaling can change the apparent hydraulic conductivity or balance without affecting a plotted fit in normalized coordinates.
+
+A student can implement the two-cell update from the earlier laboratory with smaller steps under prescribed piecewise constant fluxes, verify conservation, and then explain why this does not validate the constitutive flux closure. The next task is to replace the stipulated fluxes with a verified hydraulic solver and compare against a measured infiltration experiment. The distinction between balance and constitutive accuracy is fundamental: conservation constrains the sum of flows but not their distribution through the profile. The [Celia et al. study](https://doi.org/10.1029/WR026i007p01483) is recommended background for the numerical conservation problem.
+# Capstone: a water pulse, a moving wetting front and evidence for a PINN
+
+A soil column of depth 0.6 m receives a measured irrigation pulse. Water-content sensors are installed at three depths, and a drainage collector records outflow at the bottom. A conventional numerical Richards solution and a physics-informed neural model are compared. The planned use is to predict storage change and drainage after a new pulse, not merely interpolate moisture at observed depths. All numbers below are hypothetical teaching values. The balance references are not additional implementations of the package PINN solver.
+
+## Coordinate conventions and measurable quantities
+
+Let $z$ increase downwards, $h$ denote matric pressure head in metres, and $q$ be downward-positive volumetric flux in metres per day. For vertical one-dimensional flow with a chosen downward coordinate, Darcy flux is $q=K(h)(1-\partial h/\partial z)$. The conservation equation is $\partial\theta/\partial t=-\partial q/\partial z-S$, where $S$ is a volumetric sink per day. This convention uses total hydraulic head $h-z$. Reversing the vertical coordinate without changing the gravity term can produce a physically incorrect model that still minimizes a numerical objective. The gravitational contribution should be tested using a unit-gradient situation and a hydrostatic situation. With constant pressure head, the gradient term vanishes and downward flux is $K$. In hydrostatic equilibrium, $\partial h/\partial z=1$ and flux vanishes. These are simple sign checks before attempting any inverse modeling.
+
+For a cell of thickness $\Delta z$, the mean volumetric water content multiplied by thickness is equivalent water depth in metres. Integrating the PDE over depth gives
+
+$$\frac{dW}{dt}=q(0,t)-q(L,t)-\int_0^L S(z,t)\,dz,\qquad W(t)=\int_0^L\theta(z,t)\,dz.$$
+
+This identity is independent of the particular retention curve. A small local residual at sampled collocation points is not the same as an independently verified integrated balance. In a column with no roots, $S$ may be zero; a planted column requires a sink model or an independent uptake estimate. An observed top irrigation rate need not equal the top infiltration flux if there is ponding or runoff. Define the surface boundary correctly before attributing a discrepancy to the conductivity relation.
+
+## Worked experiment: a storage balance on unequal layers
+
+Divide the column into three layers of thickness 0.1, 0.2 and 0.3 m. Initial mean volumetric water contents are 0.18, 0.22 and 0.25. Following a pulse, they are 0.28, 0.25 and 0.26. Storage increases from $(0.1)(0.18)+(0.2)(0.22)+(0.3)(0.25)=0.137$ m to 0.156 m. The change is 19 mm. Suppose cumulative infiltration is 25 mm and measured drainage is 4 mm, with no measured sink. The boundary budget predicts a 21 mm increase. The storage-minus-flux discrepancy is -2 mm. This sign convention means observed storage is lower than accounted inflow minus outflow. Before suggesting missing evaporation, inspect uncertainty in the measurements and spatial representativeness of the sensors.
+
+```{r column-water-budget-12gr3}
+dz <- c(.1,.2,.3); before <- c(.18,.22,.25); after <- c(.28,.25,.26)
+W0 <- sum(dz*before)*1000; W1 <- sum(dz*after)*1000
+infil <- 25; drain <- 4; balance <- W1-W0-infil+drain
+stopifnot(abs(W0-137)<1e-10,abs(W1-156)<1e-10,
+          abs(balance+2)<1e-10)
+data.frame(W0_mm=W0,W1_mm=W1,change_mm=W1-W0,
+           flux_change_mm=infil-drain,discrepancy_mm=balance)
+```
+
+A common shortcut takes the arithmetic average of the three sensor values and multiplies by the total depth. With equal layers this gives the correct discrete integral; with unequal layers it does not. Here the shortcut estimates a 28 mm increase rather than 19 mm. That 9 mm numerical difference is larger than the actual boundary discrepancy. A sensor measures a local volume, not the entire layer mean. The exercise deliberately assumes that these means are known; real sensors need calibration, an interpolation method or a spatial observation model. A neural model should not be rewarded for agreement with a storage estimate that is itself incorrectly integrated.
+
+## Propagate the uncertainty in the water budget
+
+Suppose the independent standard deviations of the six water-content observations are all 0.01 m$^3$ m$^{-3}$, infiltration is measured with SD 1 mm, and drainage with SD 0.5 mm. The storage change is a weighted difference of six observations. Its variance in mm$^2$ is $2(1000)^2(0.01)^2\sum_i(\Delta z_i)^2=28$. Adding the independent boundary variances gives 29.25 mm$^2$, SD about 5.41 mm. The discrepancy of -2 mm is less than one standard deviation. It cannot establish a missing sink. If the same sensors have correlated calibration offsets at both times, a persistent offset may cancel when taking differences. Depth-correlated calibration uncertainty can instead increase the variance. The independent calculation is a transparent reference, not a justification for assuming independence in a real column.
+
+```{r water-budget-uncertainty-12gr3}
+var_change <- 2*sum((1000*dz*.01)^2)
+var_total <- var_change+1^2+.5^2
+stopifnot(abs(var_change-28)<1e-10,abs(var_total-29.25)<1e-10)
+c(sd_mm=sqrt(var_total),standardized_discrepancy=balance/sqrt(var_total))
+```
+
+This uncertainty concerns the measured budget. Solver error, spatial quadrature and neural approximation error must be controlled separately. Reporting a wide sensor confidence interval does not excuse a solver that violates conservation. Conversely, a discrete method can satisfy its internal conservation equation exactly and still produce a physically inaccurate wetting front if the constitutive relation or boundary conditions are wrong. Numerical convergence, measurement agreement and process validity are three different acceptance gates.
+
+## A physics residual can miss an important region
+
+A PINN objective typically combines terms for agreement with observations, the initial state, boundary conditions and the differential equation. These terms have different physical units before scaling. A single mean squared residual may be dominated by regions with slow variation, while the moving front occupies a small portion of space-time. Suppose 95 collocation points have residual magnitude 0.001 per day and five near the front have magnitude 0.10 per day. The pooled mean squared residual is 0.00050095 day$^{-2}$; the maximum is 0.10 per day. The root mean square is approximately 0.0224 per day, which conceals the larger front errors. Inspect residuals by depth, time interval and region of expected sharp transition. Use an independent evaluation grid with extra points near the front; do not merely move all collocation points into the observed wetting front after examining the test observations.
+
+```{r wetting-front-residual-12gr3}
+r <- c(rep(.001,95),rep(.1,5))
+stopifnot(abs(mean(r^2)-.00050095)<1e-12)
+c(rmse=sqrt(mean(r^2)),max_abs=max(abs(r)),front_rmse=sqrt(mean(tail(r,5)^2)))
+```
+
+The scale chosen for a PDE residual should be documented. If time is rescaled from days to hours, the numerical derivative and source change accordingly. Changing the units must not arbitrarily make the physical constraint more or less important. Loss weights can express a tradeoff but do not convert unmodeled uncertainty into a statistically calibrated likelihood. A PINN trained with the same physical equations as a comparator is not independent proof of those equations. Independent observations and experimental perturbations remain necessary.
+
+## Compare the forward solver and neural approximation fairly
+
+A defensible comparison starts with a retention and conductivity parameter set derived from independent soil measurements or an explicitly stated hypothetical scenario. Use the same initial state, boundary flux or head, time origin and output locations. A conventional discretization should undergo spatial and temporal refinement, preferably using a conservative formulation for storage. A PINN should be evaluated on a grid not used in its training loss, and its boundary residual and storage discrepancy should be compared in physical units. The classical solver should not be evaluated at stricter output times than the PINN, or given noisier forcing without explanation. Record runtime, hardware and failed runs only after actually executing both methods.
+
+The current `nl_pinn()` Richards template is tied to its documented discretized representation and requires a complete time-depth grid. It is not a general inverse hydraulic-parameter estimator. The inverse specification is a dry run and should not be presented as an estimated retention curve. If the research question concerns hydraulic parameters, independently measure or infer them with a method supporting the appropriate likelihood and constraints. Multiple pressure-head and water-content measurements across wetting and drying regimes may be needed; a single monotone water-content series rarely separates all hydraulic parameters precisely. The parameters can be practically confounded with the boundary flux and initial state. Validate any inferred retention curve against independent measurements before claiming transfer to another soil.
+
+## From the laboratory to a field question
+
+A field plot differs from a column in heterogeneity, preferential flow, root distribution, evaporation and boundary conditions. A one-dimensional homogeneous approximation may be informative when lateral gradients are small, but it need not predict flow near a localized dripper. State whether the intended application is a vertical laboratory profile, a plot-average water budget, or a spatial prediction. Keep the independent experimental units and the sensor-level measurement errors distinct. Holding out a depth within a column evaluates spatial interpolation in that column; holding out an entire column tests transfer across preparations; holding out a soil type is more demanding still. None of these targets can be certified from training residuals alone.
+
+**Figure brief F35 (optional extension exercise).** Draw the downward coordinate, layer thicknesses, incoming and outgoing fluxes, sensor locations and sink definition. Pair a storage-change table with a boundary-flux budget and its uncertainty. A separate panel would illustrate local residuals at the moving front. The diagram should not label the reference budget as an actual native PINN result. Further reading: [Celia et al. (1990)](https://doi.org/10.1029/WR026i007p01483) and [openRE, a mass-conservative Richards teaching implementation](https://gmd.copernicus.org/articles/16/659/2023/).
+
+## Additional exercise: separate a storage error from a boundary error
+
+A positive storage residual could arise from underestimated inflow, overestimated drainage or a numerical error in storage integration. Reversing the sign convention for bottom flux changes the budget systematically. Before fitting new hydraulic parameters, reconstruct each term from the original measurement units and timestamps. Then evaluate the balance using the same time interval for every contribution. This simple bookkeeping check may resolve an apparent physical discrepancy without modifying the constitutive model.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F35 | PINN and water balance {#fig-f35}
+
+```{r infographic-f35-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F35. Physics-informed training for the supported soil-water formulation requires residual, initial/boundary and water-balance checks.", fig.alt="Three-panel conceptual diagram: layered soil column with vertical coordinate and top/bottom water flux. loss components observation, semidiscretized Richards residual, initial and boundary conditions. water balance check over depth and time.", error=FALSE}
+knitr::include_graphics("figures/F35_pinn_and_water_balance.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

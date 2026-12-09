@@ -1,0 +1,19 @@
+{
+  "reference_records": 114,
+  "candidate_references": 81,
+  "merged_records": 33,
+  "internal_crosswalk": 19,
+  "blocks": 74,
+  "backlog_records": 38,
+  "priorities": {
+    "P0": 27,
+    "P1": 11
+  },
+  "protocols": 27,
+  "benchmarks": 27,
+  "reference_checks": 31,
+  "protected_files": 230,
+  "baseline_hashes": 297,
+  "runtime": "NOT RUN",
+  "source_sha256": "7e2b61e0330c49ce23273cd976e6cfdfe7f741f921a6442975a364a9955576fa"
+}

@@ -4,23 +4,42 @@
 \alias{nl_curve_test}
 \title{Compare nested curve specifications}
 \usage{
-nl_curve_test(reduced, full, nested = FALSE)
+nl_curve_test(reduced, full = NULL, nested = FALSE, newdata = NULL, reference = NULL, level = 0.95,
+covariance = "model", cluster = NULL, adjust = "holm", joint = FALSE, design_confirmed = FALSE)
 }
 \arguments{
 \item{reduced}{Reduced \code{nlrfit}.}
 
-\item{full}{Full \code{nlrfit}.}
+\item{full}{Full \code{nlrfit}; NULL for paired contrasts.}
 
 \item{nested}{Logical confirmation of mathematical nesting.}
+\item{newdata}{Target mean covariate data frame. Unclassed integer and double vectors are compatible; other covariate classes and factor levels must match the fitted data. Values must remain in observed marginal support; declared treatment levels must have been observed.}
+\item{reference}{Matching reference mean covariate data frame.}
+\item{level}{Confidence level.}
+\item{covariance}{Covariance type.}
+\item{cluster}{Explicit cluster column without declared design.}
+\item{adjust}{P-value adjustment method.}
+\item{joint}{Request a full-rank joint Wald F test.}
+\item{design_confirmed}{Explicit confirmation for supported declared designs.}
 }
 \value{
-A list with fit-comparison table and optional LRT.
+For two fits, a list with comparison, optional LRT and note. For paired predictions from one fit, a list with contrasts, grid_target, grid_reference, joint_test and note. The latter is a finite-grid mean difference, not a likelihood-ratio test.
 }
 \description{
-Compares a reduced and full curve model and can perform an LRT only when nesting is explicitly confirmed.
+Legacy nested comparisons are retained. With full omitted and paired newdata/reference, compare mean predictions from the same fit over a finite grid. No continuous band or independent-fit covariance is implied.
 }
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_curve_test(f,f,nested=FALSE)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_curve_test(f,f,nested=FALSE)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_curve_test(f,f,nested=FALSE)
+# Growth: finite-grid contrast between times within one fit.
+d <- data.frame(x=1:25); d$y <- 12/(1+exp(-.3*(d$x-10)))+.05*sin(d$x)
+f <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
+nl_curve_test(f,newdata=data.frame(x=c(10,15)),reference=data.frame(x=c(5,10)))
+# Fertility: nested saturation curves with and without a baseline.
+x <- rep(1:20,2); d <- data.frame(x=x,y=8*x/(4+x)+.3+.05*cos(seq_along(x)))
+f0 <- nl_fit(y~a*x/(b+x),d,list(a=8,b=3),engine="nls")
+f1 <- nl_fit(y~a*x/(b+x)+c0,d,list(a=8,b=3,c0=.1),engine="nls")
+nl_curve_test(f0,f1,nested=TRUE)
+# Infiltration: paired mean response differences at two times.
+d <- data.frame(x=1:30); d$y <- 120*(1-exp(-.08*d$x))+.2*sin(d$x)
+f <- nl_fit(y~a*(1-exp(-k*x)),d,list(a=110,k=.07),engine="nls")
+nl_curve_test(f,newdata=data.frame(x=c(10,20)),reference=data.frame(x=c(3,7)),adjust="bonferroni")
 }

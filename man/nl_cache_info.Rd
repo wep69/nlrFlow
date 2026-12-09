@@ -6,6 +6,11 @@
 \usage{
 nl_cache_info()
 }
+\value{Invisibly returns NULL; prints cache information.}
 \description{
 Show cache size
+}
+
+\details{
+Reports v2 cache file counts and size, not verified hits or scientific validation. No fit is automatically cached.
 }

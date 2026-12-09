@@ -46,3 +46,143 @@ nl_doctor()
 ```
 
 The complete current ecosystem review is in `STATE_OF_THE_ART.md`; machine-readable metadata are supplied with the source snapshot.
+
+## Interpretation as a separate methodological layer (12H)
+
+The choice of an estimation engine and the choice of a scientific estimand are distinct decisions. The package's interpretation layer is not a new universal inferential engine. Its five typed result classes expose point parameter meanings, finite-support curve geometry, common-fit contrasts, practical relevance and sampled SciML descriptions. Their assumptions differ. A method that is available in the registry may not be supported by a particular interpretation adapter. Read the current function contract and the scientific acceptance records in `VALIDATION_11G.md` before planning an analysis.
+
+For example, a nonlinear mixed-effects or Bayesian model may produce population, conditional and predictive quantities that are scientifically valuable. The current `nl_curve_contrast()` adapter is limited to a supported common fixed-effect NLS fit; it must not be described as a general mixed-effects or posterior contrast routine. A point vector of canonical coefficients can be interpreted independently of how it was obtained, but `nl_interpret_parameters()` does not receive the uncertainty or fit object. The geometry layer likewise computes quantities conditional on fixed parameters. It does not propagate sampling uncertainty. The posterior practical relevance path requires user-supplied aligned effects, not an arbitrary fitted posterior model, and does not automatically audit convergence.
+
+UDEs can encode incomplete process knowledge by combining physical and learned terms [@Rackauckas2020UDE]. The new sampled interpretation describes derivative contributions along the hybrid trajectory and separates states and partitions. This does not establish a causal decomposition or mechanism recovery. A well-fitting neural correction can represent omitted covariates, measurement bias, an inaccurate forcing function, a numerical approximation or an actual unmodelled process. Design independent experiments to distinguish these explanations. Some generic UDE and inverse PINN routes remain specification-only; do not cite their dry-run specifications as completed estimation results.
+
+### Evidence for a methodological comparison
+
+A scientifically useful benchmark fixes the question, training data, held-out data, units and evaluation criterion before comparing implementations. A classical growth model and a neural ODE should be compared on the same observation process and deployment horizon. Report predictive error, failures, computation and, where meaningful, uncertainty and physical constraints. Equal RMSE does not imply equal identifiability, computational cost or biological validity. A method that fails on some seeds or experimental units should not receive an artificially favorable score computed only on its successful cases. Preserve the attempted runs, configuration, environment, and the denominators for every summary. Such a comparison is planned in phase 13; no comparative runtime claims are made here.
+
+The relevant distinction is between an independently verified numerical identity, a package unit test, a successful native build, a benchmark against another estimator, and an independent scientific application. They provide different forms of evidence. The phase 11 reference scripts check mathematical identities and fixtures without executing native R/Julia. They do not establish backend parity or scientific validation. An installable package also may contain intentionally unsupported routes. Report these limitations explicitly, not as evidence that a method has failed on data it has never analyzed.
+
+For teaching, start with V01 through V07, then choose the uncertainty and dependence tutorials appropriate to the design. V43 through V47 are a focused interpretation sequence and V14 explains reporting. The integrated tutorials will be expanded in phases 12I and 12J. The existing literature inventory is historical; this section is a scope update, not a fresh systematic review of every dependency or a claim that the package is superior to them.
+
+# 1. A methodological landscape organized by questions rather than packages
+
+Nonlinear regression encompasses several different scientific and computational problems. A nonlinear conditional mean with independent Gaussian residuals may be estimated by ordinary nonlinear least squares, whereas heterogeneous residual variance, correlation, random effects, censoring, process noise or measurement error require different probability models. A computational engine can optimize many objectives, but the ability to optimize an expression does not establish that the expression describes the observation process. The ecosystem should therefore be organized according to the scientific estimand, experimental structure, likelihood, numerical method and validation target. Comparing package names without specifying these distinctions can lead to comparisons between procedures that answer different questions.
+
+The role of `nlrFlow` is to coordinate supported methods, expose model contracts and retain analysis metadata. It is not a claim that the package originated every estimator to which it provides access. For a classical NLS model, the essential ingredients are a mean equation, response and predictor definitions, starting values, parameter constraints where appropriate, and a defensible residual model. The numerical problem can be difficult even in a simple independent design because the objective may have local minima, flat directions or boundary solutions. Different algorithms may converge to different parameter vectors with similar residual sums of squares. A useful comparison examines prediction, parameter identification, objective values, convergence and numerical precision, not just whether a function returned an object.
+
+Generalized nonlinear least squares changes the covariance structure of residuals; it can be suitable for a heteroscedastic mean response or repeated measurements with specified within-unit correlation. A nonlinear mixed-effects model additionally represents variability in coefficients across experimental units. Its mean for a typical unit need not equal its marginal mean across the population. Quantile regression targets a conditional quantile rather than the conditional mean. Resistant regression reduces the influence of large residuals according to a chosen loss but does not automatically fix an incorrect dependence structure. Censored and truncated likelihoods model different observation mechanisms; substituting a detected minimum for every censored observation may change the target and bias estimates. These distinctions should be made before choosing a numerical engine. See V08 through V12 and V24 for detailed methods.
+
+In a dynamic model, the scientific mean may be defined implicitly by a differential equation. In that case the numerical solver is part of the fitting workflow. A state-space model separates observation noise from process noise, while a deterministic ODE may account only for observation error. A neural ODE, universal differential equation or physics-informed neural network adds further flexibility and training considerations. The methods cannot be ranked universally without considering whether the task is prediction, parameter recovery, uncertainty calibration, physical conservation or mechanism discovery. A classical empirical curve can be a strong predictive comparator even when the proposed method is mechanistic. Conversely, a good empirical fit does not demonstrate that its coefficient values correspond to identified physical processes.
+
+## 1.1. Estimands can differ even under similar-looking fits
+
+Consider a hypothetical nonlinear response with two experimental strata. Within each stratum a treatment may have a different conditional mean. The marginal effect depends on how the strata are weighted. If the conditional treatment effects are .2 and .8 Mg/ha and the target population contains 75 percent of the first stratum, the standardized effect is .35 Mg/ha. If the target population contains only 25 percent of the first stratum, the effect is .65. A model trained on the same conditional data can therefore support different population summaries without an inconsistency. A method comparison that reports only a single marginal effect must specify its target distribution. The current common-fit curve-contrast adapter addresses declared prediction grids and is not a general transportability engine.
+
+```{r ecosystem-estimand-r2}
+effects <- c(.2,.8)
+W <- rbind(c(.75,.25),c(.25,.75))
+ans <- drop(W%*%effects)
+stopifnot(max(abs(ans-c(.35,.65)))<1e-12)
+ans
+```
+
+For a positive random response, the mean, median and a high quantile may each have practical relevance. A mean yield estimate is useful for aggregate planning; a lower quantile can be useful for downside risk. Under a lognormal distribution with log mean $\mu$ and variance $\sigma^2$, the median is $e^\mu$ and the mean is $e^{\mu+\sigma^2/2}$. Two methods may both be accurate for their own targets yet disagree numerically because they estimate different functionals. Comparing their errors against the wrong target is not a meaningful benchmark. The practical relevance layer similarly requires an effect and uncertainty on a consistent analysis scale; it does not convert a quantile effect to a mean effect.
+
+# 2. Numerical methods are separate from inferential guarantees
+
+A numerical solver or optimizer is evaluated for its ability to approximate a specified objective or equation. An inferential procedure is evaluated for its sampling or posterior properties under an assumed model. Success on one dimension does not establish success on the other. Automatic differentiation can provide derivatives of a computational graph with high numerical accuracy, but it does not ensure that a likelihood is identifiable or a Hessian well conditioned. A Laplace approximation can be accurate for a near-Gaussian posterior and poor near boundaries or for multimodal distributions. Variational inference can be efficient but may approximate dependence or dispersion poorly. MCMC can also fail if its geometry is difficult or chains do not explore the relevant regions. Compare them using diagnostics appropriate to each route rather than treating computational speed as the sole criterion.
+
+A simple reference illustrates the distinction. Suppose an objective near its minimum has Hessian $H=\operatorname{diag}(100,0.01)$. Its eigenvalues differ by a factor of ten thousand, so the second direction is much flatter. An exact gradient and a zero gradient at the minimum do not make the second coefficient precise. If $H$ is interpreted as a regular observed information matrix in a local quadratic likelihood approximation, its inverse has diagonal entries .01 and 100. The uncertainty scale in the second direction is much larger. Changing the parameter units can alter the numerical condition number without changing the physical predictions; therefore diagnose identifiability with meaningful scales, profiles and experimental support as well as numerical conditioning.
+
+```{r information-r2}
+H <- diag(c(100,.01)); V <- solve(H)
+stopifnot(abs(kappa(H,exact=TRUE)-10000)<1e-6,
+          max(abs(diag(V)-c(.01,100)))<1e-12)
+```
+
+Profile likelihood methods investigate the remaining objective variation when one parameter is fixed and the others are reoptimized. In partially observed dynamic models, practical and structural identifiability can differ, as discussed by Raue et al. (2009, https://doi.org/10.1093/bioinformatics/btp358). A weak direction in a local information matrix does not by itself establish structural nonidentifiability; a full-rank local matrix does not rule out distant alternative solutions. Distinguish a numerical diagnostic from a mathematical statement about the model. A designed experiment may improve practical identification by measuring an informative part of the trajectory, but a structurally redundant parametrization may require a different model or additional observation channels.
+
+The phase 11 interpretation functions add another layer. An interpretable point characteristic can be obtained from a registered parameter vector even if it was estimated by an external method. But the interpretation result contains no sampling covariance unless its own interface explicitly accepts it. It would be incorrect to market point geometry as providing uncertainty intervals for every model family. Similarly, a package may expose Bayesian fitting and an independent posterior relevance calculator without supporting a direct contrast method for arbitrary Bayesian fit objects. Report the actual supported transition between objects, and retain any manual post-processing code needed to bridge them.
+
+# 3. A reproducible benchmarking protocol for the next development phase
+
+A future benchmark should start with a specification that can be evaluated independently of software branding. Define the scientific question, model equation, parameter constraints, observation mechanism, experimental-unit structure, data availability, target functional and acceptance criteria. For simulated data, preserve the data-generating parameters and the random seed, and distinguish the simulation seed from an optimizer or neural training seed. Use the same simulated dataset across methods when they target the same estimand. Avoid tuning one method on the held-out outcomes while restricting another to training data. For a real dataset, define a common training partition, assessment partition and prediction horizon. The benchmark should be repeatable in an isolated environment with dependency versions recorded.
+
+A useful comparison has several dimensions: failure rate, estimation bias, variability, interval coverage and width, predictive error, runtime and memory, plus physical diagnostics where relevant. A method can be accurate but unstable, fast but biased, or precise but poorly calibrated. A single ranking by RMSE can conceal such trade-offs. For a parameter recovery simulation with true value $\beta$, report mean error, root mean squared error and coverage of the declared interval. For a prediction exercise, use observations not used for fitting or model selection. If several methods are tuned, use a nested validation structure or an independent test set. For physical models, report mass or energy balance and admissible state ranges separately from predictive error.
+
+## 3.1. Failures and denominators
+
+Consider a purely hypothetical simulation of ten attempted runs. Method A produces eight finite RMSE values, all equal to .5, and fails twice. Method B produces ten finite RMSE values, all .6. The conditional mean RMSE among successes is smaller for A, but its success rate is .8 rather than 1. A table that reports only .5 versus .6 favors A while concealing its operational limitation. Neither method has been executed here; this is a teaching example of denominator arithmetic. Depending on the research goal, report conditional accuracy and failure rate side by side, or predefine a failure penalty for a decision-oriented score. Do not invent a penalty after inspecting the rankings. A failed run does not have an observed RMSE; replacing it with zero would be especially misleading.
+
+```{r benchmark-denominator-r2}
+a <- c(rep(.5,8),NA,NA); b <- rep(.6,10)
+metric <- function(x)c(success=mean(is.finite(x)),conditional_RMSE=mean(x[is.finite(x)]))
+out <- rbind(A=metric(a),B=metric(b))
+stopifnot(max(abs(out-rbind(c(.8,.5),c(1,.6))))<1e-12)
+out
+```
+
+When intervals are unavailable on failed runs, their empirical coverage among successful fits should be reported with its denominator. If an operational procedure must always return an interval, unavailable intervals are also an availability failure. A conditional coverage estimate of .95 among 80 successes does not imply that 95 of 100 attempted analyses delivered a covering interval. For coverage uncertainty, the number of independent simulated datasets matters; multiple predictions within the same simulated dataset are not necessarily independent Bernoulli trials. Use a simulation-level summary or an appropriate variance estimator. State whether the coverage target is a mean, a parameter, a new observation, a new cluster or an entire trajectory.
+
+A simple Monte Carlo illustration uses 200 independent simulated cases with 188 covering intervals, giving empirical coverage .94 and a binomial standard error approximately $\sqrt{.94(.06)/200}=.0168$. The difference from a nominal .95 target is small relative to simulation uncertainty. This does not establish exact calibration, particularly if failures or dependent cases were excluded. A benchmark needs enough replicates to distinguish practically important coverage deviations. Report uncertainty around benchmark summaries and avoid declaring a winner based on tiny differences that could be due to Monte Carlo variability.
+
+```{r coverage-mc-r2}
+covered <- 188; n <- 200
+p <- covered/n; se <- sqrt(p*(1-p)/n)
+stopifnot(abs(p-.94)<1e-12,abs(se-.0167928556)<1e-8)
+c(coverage=p,mcse=se)
+```
+
+## 3.2. Comparing methods under matched observation processes
+
+For a simulated crop-growth experiment, define a common logistic mean, independent plot effects if relevant, the observation times, and measurement noise. Ordinary NLS may be an appropriate baseline when errors are independent and its mean equation is correct. If repeated measurements share random effects, compare models using a conditional or marginal prediction target that matches the deployment setting. Do not compare a conditional prediction for an already observed plant with a population prediction for a new plant and interpret a lower error as an intrinsic method advantage. A separate simulation scenario can introduce heteroscedasticity or misspecification to study how methods respond. A benchmark organized by scenarios is more informative than averaging over data-generating processes with arbitrary weights.
+
+For nonlinear quantile methods, the scoring rule should match the quantile target. The pinball loss for level $\tau$ is $\rho_\tau(e)=e(\tau-I(e<0))$ for error $e=y-q$. With $\tau=.9$, underpredicting by two costs 1.8, while overpredicting by two costs .2. This asymmetry is intentional. Ranking a .9-quantile estimator by squared error against the conditional mean would answer a different question. Report coverage or calibration of the conditional quantile where appropriate, not merely loss. For interval prediction, assess both coverage and width on a common prediction target and horizon. Very wide intervals can attain high coverage without being useful; narrow intervals can be misleading if poorly calibrated.
+
+```{r quantile-score-r2}
+rho <- function(e,tau) e*(tau-(e<0))
+stopifnot(max(abs(rho(c(2,-2),.9)-c(1.8,.2)))<1e-12)
+```
+
+# 4. A decision map for using existing interfaces
+
+A researcher beginning with an independent nonlinear mean problem should inspect the registered equation, select appropriate starting values and fit a supported model. The subsequent diagnostics determine whether the model and uncertainty method are defensible. If data reveal variance heterogeneity or dependence, consider the specialized routes instead of adding a more flexible curve solely to reduce residual error. If the response is measured only above a detection limit, define the observation mechanism before selecting a censored or truncated model. If parameters are not practically identifiable, plan informative measurements or focus on estimable functionals. In each case the methodological question precedes the selection of an engine.
+
+After obtaining an appropriate fit, identify the intended output. A canonical parameter vector can be sent to `nl_interpret_parameters()` for point interpretation and alternative parameterizations. Finite-grid features can be evaluated by `nl_curve_features()` conditional on a vector of parameters. For a supported common fixed-effect NLS fit, `nl_curve_contrast()` produces finite-family contrasts with the declared covariance and scales. A typed contrast can be handed to `nl_practical_effect()` with justified margins on the analysis scale. Posterior relevance can instead be computed from aligned user-supplied posterior effects after convergence assessment. A supported executed SciML result can be passed to `nl_sciml_interpret()` for sampled metrics and derivative contributions. These transitions must not be generalized to unsupported fit classes merely because the function names sound broad.
+
+```{r capabilities-record-r2, eval=FALSE}
+# Inspect the installed version; a capability listing is not a test run.
+cap <- nl_capabilities()
+models <- nl_models()
+health <- nl_doctor()
+print(cap); print(models); print(health)
+```
+
+For a project that needs a capability currently listed as specification-only, preserve the specification and report that no fit was produced. A dry-run object can help plan configuration but cannot supply estimated parameters, predictive errors or empirical coverage. Optional backends must be installed and verified locally; a documented interface alone does not establish compatibility with every version. The appropriate response to a missing backend is to record the dependency and validation condition, not to substitute a different estimator without telling the researcher. If an external workflow is used, cite the actual estimator and preserve the conversion between objects.
+
+## 4.1. Case study: choosing between a mechanistic model and a neural correction
+
+A hypothetical irrigation study has soil-water measurements at three depths and recorded rainfall and irrigation. A deterministic mechanistic model predicts water content using an assumed hydraulic relation. A hybrid model adds a learned correction. To compare them fairly, both should receive the same forcing information and initial state at evaluation time. If the hybrid sees future observed rainfall but the baseline uses only forecast rainfall, the comparison is confounded by information availability. If the hybrid is tuned against the test season while the baseline is not, the nominal test errors are optimistic. Use a validation partition appropriate to the deployment goal and record every training attempt.
+
+The scientific acceptance criteria can include predictive RMSE at each depth, conservation of water over the profile, nonnegative and physically bounded states, numerical stability, and uncertainty or failure rates where relevant. A hybrid with smaller RMSE but a larger water-balance discrepancy may still be useful for a descriptive forecasting task, but should not be claimed as a superior physical model without qualification. A correction that correlates with drainage is not proof that it recovered a missing drainage law. Design an independent experiment to measure the proposed process, and compare alternative hypotheses. The planned phase 13 will address comparative evidence; this tutorial does not assert that such benchmarks have already been completed.
+
+# 5. Reading and evidence hierarchy
+
+Use Bates and Watts (1988, https://doi.org/10.1002/9780470316757) for classical nonlinear regression geometry and transformations, Hothorn, Bretz and Westfall (2008, https://doi.org/10.1002/bimj.200810425) for simultaneous inference concepts, and Lakens (2017, https://doi.org/10.1177/1948550617697177) for equivalence-test foundations. These works help explain the scientific questions addressed in V43 through V46; they are not assertions that every procedure discussed in them is implemented by the current package. The previous bibliography entries are retained from the historical ecosystem inventory and have not all been independently reconfirmed in this editorial pass. For backend-specific settings, consult the documentation for the actually installed version. A reference establishes a method's conceptual provenance, not that the current wrapper has been validated.
+
+For a paper describing the software, distinguish method novelty from engineering integration. A supported cross-object workflow, preserved experimental metadata, explicit scientific limitations and consistent reporting may be useful contributions. Claims of new statistical estimators require mathematical and empirical evidence beyond an interface. Claims of better numerical performance require matched, reproducible benchmarks. Claims of biological discovery require independent scientific confirmation. Native tests, independent numerical references, documentation audits and published empirical applications are complementary evidence types, not interchangeable labels. This distinction is particularly important for a package integrating many optional engines and experimental routes.
+
+**Problem 1.** An optimizer returns a finite objective and a small gradient, but the Hessian has a very small eigenvalue. Solution: optimization may have succeeded locally while the parameter remains weakly identified. Inspect scaled information, likelihood profiles and scientific support; do not infer precise parameter recovery from convergence alone.
+
+**Problem 2.** Method A fits all plants including held-out measurements before selecting its hyperparameters. Method B selects hyperparameters using training plants only. Solution: the comparison is not a matched external validation. Redesign the assessment so both have access to the same information at selection time.
+
+**Problem 3.** A method covers 95 percent of parameters among 80 successful cases in 100 attempts. Solution: report conditional coverage 76/80 and success 80/100. Only 76 attempts delivered a covering interval; failure handling must be specified for any unconditional operational metric.
+
+**Problem 4.** A Bayesian fit is available, but a common-fit NLS contrast adapter rejects its class. Solution: respect the interface contract. Derive scientifically appropriate posterior contrasts from aligned draws and audit convergence before calculating descriptive posterior relevance. Do not relabel the fit to bypass validation.
+
+**Problem 5.** A package manuscript proposes that its learned correction identifies a new soil process. Solution: numerical and predictive accuracy are insufficient to establish that mechanism. Present it as a hypothesis and specify the independent observations or interventions that would distinguish competing explanations.
+
+The next integrative tutorial should connect these methodological decisions from foundations to advanced workflows while preserving the scope of each adapter. A useful teaching sequence includes examples that succeed, cases in which inference is unresolved, and examples that are deliberately specification-only. The ecosystem review should be updated when real benchmarks and native acceptance records become available. No external engine performance measurements were made in this editorial extension. Native R and Julia execution remains pending.
+
+## 5.1. A minimum method-comparison record
+
+For each future benchmark scenario, preserve the estimand, data-generating equation, true parameter values when simulated, unit of replication, evaluation split, software versions, configuration, attempted runs, acceptance criteria and failure handling. Retain the raw replicate-level scores so a reviewer can recompute uncertainty and compare paired differences. A performance claim should be restricted to the examined scenarios, not extrapolated to all nonlinear regression problems. An unsupported route belongs in the scope table rather than in the ranking. The benchmark plan must also state whether it compares estimation quality, conditional prediction, deployment reliability or scientific interpretation; these criteria may lead to different conclusions.

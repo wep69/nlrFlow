@@ -1,0 +1,9 @@
+file,correction
+v22-conformal-measurement-error.Rmd,Explicit package loading in setup
+v22-conformal-measurement-error.Rmd,Replace undefined external data with complete hypothetical group example and fixed starts
+v23-sensitivity-optimal-design.Rmd,Explicit package loading in setup
+v28-symbolic-knowledge-discovery.Rmd,Explicit package loading in setup
+v28-symbolic-knowledge-discovery.Rmd,Use scaleOffset for exact-reference NLS example
+v28-symbolic-knowledge-discovery.Rmd,Avoid logarithm operator for fertility doses including zero
+v29-model-discrimination-sequential-discovery.Rmd,Explicit package loading in setup
+v29-model-discrimination-sequential-discovery.Rmd,Avoid unsupported guarantee of structural resolution

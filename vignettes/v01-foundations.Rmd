@@ -1,4 +1,7 @@
 ---
+resource_files:
+  - figures/F01_nonlinear_workflow.png
+  - figures/F02_linear_versus_nonlinear_parameters.png
 title: "Foundations of nonlinear regression"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,6 +15,12 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
+## Learning objectives and prerequisites
+
+Distinguish nonlinearity in parameters from curvature in predictors, choose a model using its domain and estimand, and read a fitted curve without confusing fit with biological evidence. Prerequisites: introductory regression, derivatives and an installed nlrFlow package.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
+
 Nonlinear regression is nonlinear in unknown parameters, not merely curved in the predictor. This vignette distinguishes model mechanism, parameterization, initialization, identifiability, residual structure and uncertainty.
 
 ```{r}
@@ -19,3 +28,244 @@ nl_models()
 nl_model_info("richards")
 nl_teach("richards")
 ```
+
+## Registered-model admissibility and biological interpretation
+
+The development release checks 24 registered scalar-parameter models when the formula is generated through `nl_fit(model=...)`. Inspect `nl_model_info("van_genuchten")$domain` before fitting: the predictor is suction magnitude or signed unsaturated head, not positive saturated pressure. Positive volume fractions and `n > 1` are required. Freundlich sorption is exactly zero at zero concentration.
+
+Richards `xmid` is a location parameter; the inflection for this parameterization is `xmid - scal*log(nu)`. A Gaussian peak can have two inflections and Michaelis–Menten none. The generic `t50` is the unique midpoint crossing on the specified grid, not necessarily half the asymptote. Optional `nl_derive(f, quantities="ED50")` requires a registered Brain-Cousens fit and a grid spanning the descending nominal midpoint. The nominal `EC50` itself is not the effective dose when hormesis is present. For uncertainty, inspect the number of defined draws rather than interpreting a conditional interval as unconditional coverage.
+
+## Interpret parameter values on their scientific scale (11A)
+
+`nl_interpret_parameters()` uses the registered scalar equation, not the name of a coefficient in isolation. The following numbers are hypothetical point values, not experimental estimates.
+
+```{r}
+nl_interpret_parameters("richards", c(Asym=20,xmid=12,scal=3,nu=2),
+  x_unit="day", y_unit="g", support=c(0,18))
+```
+
+In this parameterization the inflection is at $x_{\mathrm{mid}}-s\log(\nu)$, whereas half the upper asymptote occurs at $x_{\mathrm{mid}}-s\log(2^\nu-1)$. Neither generally equals `xmid`. Unit labels are annotations, not conversions. An inside-range landmark is not proof that the parameter is precisely estimated. For curve shape interpretation and equivalent parameterizations, see Tjørve and Tjørve (2010), <PubMed ID 20831877>.
+## The scientific question comes before the equation
+
+A regression equation describes a conditional response, not necessarily the underlying process. In a fertilizer experiment, a curve of expected yield against applied nutrient describes the response in the environments, cultivars and management systems represented by the observations. It does not by itself establish that the same coefficients apply to another soil or season. In plant growth studies, a fitted trajectory may approximate a biological process without describing how individual cells expand or how carbon is allocated. Specify the target population, measurement unit, predictor range and reason for fitting before choosing a functional form.
+
+A model is nonlinear in its parameters when the dependence of the expected response on at least one unknown coefficient cannot be written as a fixed linear combination of known basis functions. A quadratic polynomial in dose can have a curved graph but remains linear in its three coefficients. In a saturation model the unknown half-saturation parameter enters a denominator; the usual linear regression normal equations cannot solve simultaneously for all coefficients. Some nonlinear models are partially linear. Conditional on a known rate constant, the asymptote and amplitude of a Mitscherlich curve enter linearly. Variable projection can exploit this property, but the remaining optimization is still nonlinear and may have multiple minima.
+
+Write the mean model as
+
+$$Y_i=f(x_i;\boldsymbol\theta)+\varepsilon_i,\qquad E(\varepsilon_i\mid x_i)=0.$$
+
+With independent errors of constant variance, nonlinear least squares minimizes
+
+$$S(\boldsymbol\theta)=\sum_{i=1}^n\{y_i-f(x_i;\boldsymbol\theta)\}^2.$$
+
+Weights replace each squared residual by a weighted contribution. Weights must have a scientific or statistical interpretation; a large weight does not make an uncertain observation inherently more reliable. If a variance function or a correlation structure is estimated jointly with the curve, the likelihood involves more than a weighted residual sum of squares. Generalized and mixed-effects methods in later vignettes address those distinctions. The minimum of a quantile loss targets a conditional quantile, not the conditional mean above.
+
+## A geometric view of estimation
+
+At a current parameter vector, the Jacobian contains the partial derivatives of the predicted response with respect to each parameter. The local linear approximation is useful for updating coefficients and constructing approximate standard errors. If two columns are nearly proportional, moving parameters together can change the predicted curve very little. A small residual sum of squares is therefore compatible with a large uncertainty in individual parameters. The Jacobian is local: its rank at one parameter vector is not proof of global structural identifiability.
+
+Gauss-Newton updates use this local geometry; damping or trust-region strategies reduce the chance of excessively large steps. Damping does not create missing information. Additional observations around an inflection or near saturation may distinguish parameters that cannot be separated using early observations alone. In the starting-values vignette, compare admissible initial values and examine the fitted objective rather than treating convergence as a biological conclusion.
+
+Under the classical independent Gaussian model, the familiar local covariance approximation is $\hat\sigma^2(J^\mathsf{T}J)^{-1}$, with residual variance estimated from the residual sum of squares and residual degrees of freedom. This approximation can be unreliable when the model is strongly curved in parameter space, a parameter is near a boundary, the rank is deficient or the error model is incorrect. Profile and bootstrap procedures answer different uncertainty questions and have their own assumptions. An interval for an expected response is not an interval for a future observation; the latter additionally includes observation variability.
+
+## A practical catalogue of model families
+
+The table below is a navigation aid rather than a recommendation to fit every equation. The installed registry is the authority for exact formulas, parameter domains and implementation limitations. Use `nl_model_info()` to obtain the current contract. The parameter abbreviations in the table are names used by the package, not universal conventions.
+
+| Registered model | Typical scientific use | Interpretation checkpoint |
+|---|---|---|
+| `logistic` | Symmetric sigmoidal growth | `scal` is a time scale, not its reciprocal |
+| `gompertz` | Asymmetric growth | Inflection response is `Asym/e`, not `Asym/2` |
+| `richards` | Flexible sigmoid | Shape changes the inflection location |
+| `chapman_richards` | Growth from a nonnegative origin | Shape determines whether an interior inflection exists |
+| `mitscherlich` | Diminishing nutrient response | Zero-dose response is `Asym - delta` |
+| `michaelis_menten` | Saturation | `Km` is the half-saturation predictor |
+| `hill` | Increasing or decreasing dose response | Check sign and support of the exponent |
+| `monomolecular` | Approach to an equilibrium | `y0` is the zero-predictor response |
+| `power` | Allometric scaling | Coefficient changes when predictor units change |
+| `linear_plateau` | Constant marginal response until sufficiency | Breakpoint is a kink |
+| `quadratic_plateau` | Declining marginal response until sufficiency | Stationary knot requires appropriate curvature |
+| `rectangular_hyperbola` | Light response | Net saturation differs from gross saturation |
+| `nonrectangular_hyperbola` | Light response with curvature | Curvature may be poorly informed |
+| `gaussian_peak` | Optimum environmental response | Peak location is not an inflection |
+| `weibull_growth` | Flexible cumulative growth | Shape affects initial rate and inflection |
+| `von_bertalanffy` | Growth | Restrict interpretation to physical domain |
+| `emax` | Baseline plus saturating effect | Upper limit is `E0 + Emax` |
+| `exponential_decay` | Declining response toward equilibrium | Half-life concerns the amplitude above plateau |
+| `langmuir` | Equilibrium sorption | `1/K` is the half-saturation concentration |
+| `freundlich` | Empirical sorption | No finite saturation is implied |
+| `van_genuchten` | Unsaturated water retention | Water content is a fraction; use one suction convention |
+| `log_logistic4` | Dose response | Inspect sign convention for slope |
+| `substrate_inhibition` | Response that declines at high substrate | `Vmax` is a scale, not the attained maximum |
+| `brain_cousens` | Hormetic dose response | Nominal `EC50` need not equal effective ED50 |
+
+```{r registry-contracts}
+registry <- nl_models()
+stopifnot(nrow(registry) == 24L)
+for (m in c("logistic", "mitscherlich", "van_genuchten")) {
+  info <- nl_model_info(m)
+  print(info$parameter_table)
+  print(info$domain)
+}
+```
+
+## Worked example: saturation versus a straight line
+
+The following artificial data are generated from a known two-parameter saturation equation with independent Gaussian noise. They are not measured crop responses. The aim is to see why the predictor range matters. Use the same generated response for each candidate; otherwise differences in residual error do not compare models on an equal basis.
+
+```{r foundations-saturation}
+set.seed(20260817)
+d <- data.frame(x=seq(0,20,length.out=40))
+d$y <- 12*d$x/(4+d$x) + rnorm(nrow(d),sd=.15)
+plot(y~x,d,xlab="Dose (illustrative units)",ylab="Response (illustrative units)")
+f <- nl_fit(data=d,model="michaelis_menten",response="y",predictor="x",
+            start=list(Vmax=11,Km=3),engine="nls")
+print(coef(f))
+print(nl_identify(f))
+lines(d$x,as.numeric(predict(f,newdata=data.frame(x=d$x))),col="steelblue")
+```
+
+Read the estimates in response and predictor units respectively. Neither coefficient equals the slope at zero; that slope is the ratio of the two coefficients. The fitted saturation value lies above the observed response at every finite positive dose under this equation. Compare the range of data with the estimated half-saturation point before extrapolating to an asymptote. Now consider a planned experiment limited to a very small fraction of the half-saturation dose. In that region $f(x)$ is approximately $(V_{\max}/K_m)x$. A precise estimate of this ratio may coexist with imprecise individual estimates of numerator and denominator.
+
+## Interpreting evidence and deciding what to report
+
+A useful report states the scientific estimand, actual functional equation, coefficient units, initialization and optimizer, error model and design, number of observations and independent experimental units, convergence evidence, parameter uncertainty and support of predictions. A selected model should be described as one of a declared candidate set. Information criteria are only meaningful on compatible likelihoods and data. Cross-validation must match the target: predicting a new observation of a known unit differs from predicting a new plot, plant or future time.
+
+For a first analysis, work through the starting-values tutorial, then the okra growth or soil-fertility case. For nonlinear contrasts and rates, consult the manuals of `nl_interpret_parameters()`, `nl_curve_features()`, `nl_derive()` and `nl_curve_contrast()`. The latter functions have different contracts: a point-parameter geometric calculation has no sampling uncertainty, while a fitted-model analysis may propagate uncertainty under its documented restrictions. The numerical and scientific acceptance status of this development version must be read separately from the examples.
+
+**Self-check.** Why is a quadratic curve not necessarily a nonlinear regression? Why can two very different parameter vectors give similar fitted responses? Which experimental measurements would help distinguish them? Explain why a prediction interval and confidence band cannot be interchanged.
+
+## A second lesson: from a biological hypothesis to an estimable mean function
+
+Consider a nutrient-uptake experiment in which root material is exposed to a range of solution concentrations. A plausible working hypothesis is that uptake approaches a finite maximum as concentration increases. Let $V$ be the maximum uptake rate and $K$ the concentration at half of that maximum. The Michaelis-Menten mean response is $m(x)=Vx/(K+x)$. It predicts zero uptake at zero concentration and strictly positive, diminishing marginal uptake for positive concentration when both parameters are positive. These constraints are part of the hypothesis. A model with a positive intercept may be appropriate if background uptake is measured, whereas a model that forces a zero intercept cannot explain a persistent positive background. An observed reading below zero may be measurement error rather than negative biological uptake; forcing every measured response to be positive changes the statistical problem.
+
+The first derivative is $VK/(K+x)^2$ and the second derivative is $-2VK/(K+x)^3$. Consequently, the curve is concave over the nonnegative predictor domain. Its initial slope is $V/K$. A dataset concentrated near zero mainly informs that ratio. For $x$ small relative to $K$, a series expansion gives $m(x)\approx (V/K)x$. Doubling both $V$ and $K$ has little effect on the first-order approximation even though the implied saturation changes substantially. This is an explanation of weak practical identification, not a reason to fix a parameter without additional evidence. Conversely, observations exclusively at very high concentrations can inform $V$ while providing little information about $K$. The response range of an experiment is therefore as important as its total number of rows.
+
+### Worked example: design and local information
+
+Use the same point parameter vector under two hypothetical measurement schedules. The first schedule concentrates on the initial response; the second includes points below, near and above half-saturation. This example deliberately uses no simulated residuals, because the goal is the geometry of the mean function rather than the behavior of a particular estimator. Assume equal, independent measurement variance for the calculation. Differentiating the response with respect to $V$ and $K$ gives columns $x/(K+x)$ and $-Vx/(K+x)^2$. Scaling the columns by the corresponding parameter values compares sensitivities to relative parameter changes. A singular-value ratio near one indicates a more balanced local geometry than a large ratio. It is not a formal test with a universal threshold.
+
+```{r r2-information}
+V <- 10; K <- 4
+sensitivity <- function(x) cbind(V*x/(K+x), -K*V*x/(K+x)^2)
+designs <- list(narrow=seq(.05,.5,length.out=8),
+                broad=c(.1,.5,1,2,4,8,16,32))
+condition <- vapply(designs,function(x) {
+  s <- svd(sensitivity(x),nu=0,nv=0)$d
+  s[1]/s[2]
+}, numeric(1))
+print(condition)
+stopifnot(condition['narrow'] > condition['broad'])
+```
+
+There are eight measurements in each schedule. The broad design is more informative for separating the two parameters at the specified nominal values. This result is conditional on $V=10$, $K=4$ and the equal-variance assumption. If observations at large concentrations are much noisier, or if an upper concentration damages the plants, the preferred schedule may change. A design optimization should use feasible concentrations, realistic measurement errors and a range of plausible parameter values. It should never recommend a biologically harmful concentration merely because that point improves the local determinant.
+
+### Three meanings of a model coefficient
+
+Parameters can represent an interpretable limit, a geometric scale, or a purely convenient coefficient. The maximum $V$ has the same units as the response, whereas $K$ has the units of the concentration. In a power law $a x^b$, the dimension of $a$ depends on $b$ and on the chosen predictor units. In a logistic curve the scale of the exponent must be dimensionless; thus the time scale and time have the same unit. Changing the predictor from days to weeks changes the numerical time scale but leaves the physical response unchanged. These facts are useful tests for a manuscript table. If the units printed beside a rate parameter are incompatible with the equation, either the definition or the conversion is incorrect.
+
+Distinguish the model name from its parameterization. Two implementations can call a quantity a rate constant while using reciprocals of one another. Before comparing studies, rewrite both equations using a common notation, derive the relevant conversion and compare predictions at identical physical predictor values. `nl_model_info()` and `nl_interpret_parameters()` help to inspect the registered definitions, but neither knows the units used in an external article unless the reader supplies them. Report the exact equation and parameterization in the methods rather than citing only the name of the family.
+
+### Worked example: uncertainty for a response
+
+Suppose an illustrative fit supplies estimates $V=10$, $K=4$ with covariance matrix having diagonal elements 0.36 and 0.25 and off-diagonal 0.18. This positive definite matrix is hypothetical. At concentration 4, the derivative with respect to $V$ is 0.5 and that with respect to $K$ is -0.625. The delta-method variance is $g^\mathsf{T}\Sigma g$. The covariance term can be negative even when the covariance itself is positive because the sensitivity directions oppose one another. Ignoring it may exaggerate or underestimate uncertainty.
+
+```{r r2-delta}
+g <- c(.5,-.625)
+S <- matrix(c(.36,.18,.18,.25),2,2)
+var_mean <- drop(t(g)%*%S%*%g)
+var_diag <- sum(g^2*diag(S))
+print(c(mean=5,SE=sqrt(var_mean),SE_ignoring_covariance=sqrt(var_diag)))
+stopifnot(var_mean > 0, var_mean < var_diag)
+```
+
+The calculation illustrates a local normal approximation for a mean response. It is not a confidence interval derived from real data. If a future observation also has independent variance $0.16$, the local predictive variance becomes $g^\mathsf{T}\Sigma g+0.16$. When observations are grouped, this extra term may need between-unit variance and the distinction between a known and a new group. Reporting a confidence band as a prediction band can give decision makers an unrealistically narrow range of outcomes.
+
+### Guided interpretation and solved questions
+
+1. Why does a curved polynomial not require nonlinear parameter estimation? Its columns $1,x,x^2$ are fixed once the predictor is observed; only their coefficients are estimated. A nonlinear saturation curve changes the basis function as $K$ changes.
+2. What does the response at $x=K$ equal? Substituting yields $V/2$, a result that follows from the equation, not from the data. If $K$ lies outside the observed concentration range, the half-saturation characteristic is model-based extrapolation.
+3. Can an apparently excellent fitted curve justify a causal interpretation? No. A causal claim depends on treatment assignment, confounding control and the target intervention. The regression curve may be excellent for description without identifying a causal effect.
+4. Is a larger number of observations always better for estimating a saturation parameter? It can improve precision under a correct sampling model, but repeated measurements confined to the low-concentration region may still fail to separate $V$ and $K$. Improve the coverage of informative regions and respect independent experimental units.
+
+### Planned figure captions and reading
+
+**F01 (planned): Nonlinear regression workflow.** The diagram should follow the scientific question, design, model, numerical fit, diagnostics, prediction and interpretation; an unsuccessful diagnostic returns the analyst to the relevant earlier step. **F02 (planned): Curvature versus parameter nonlinearity.** Show a quadratic and a saturation curve, label fixed versus parameter-dependent basis functions, and use hypothetical values. Neither figure is included in this source revision.
+
+For classical nonlinear least squares and starting-value sensitivity, see the [NIST Engineering Statistics Handbook, Nonlinear Least Squares Regression](https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd142.htm). For the package-specific equations and their domains, use the installed registry rather than inferring the definition of a parameter from its name.
+
+## Laboratory: compare scientific questions under a common data-generating model
+
+The following exercise connects the previous discussion of the mean response to estimation and validation. Imagine a controlled uptake trial with seven concentration levels and three independently prepared experimental vessels per level. The expected response in each vessel is $10x/(4+x)$, and assume for the purpose of the simulation that residuals are independent with a standard deviation of 0.35 response units. A reproducible simulation could use `set.seed()` and `rnorm()`, but students should repeat the exercise with multiple seeds if they wish to study sampling variability. The example below defines the design and model before generating outcomes. The models are not selected using the known data-generating equation in a real experiment: the equation is known here only because this is a teaching simulation.
+
+```{r r2-foundations-laboratory, eval=FALSE}
+set.seed(45101)
+laboratory <- expand.grid(x=c(0,.5,1,2,4,8,16),vessel=1:3)
+laboratory$y <- 10*laboratory$x/(4+laboratory$x) + rnorm(nrow(laboratory),0,.35)
+fit_sat <- nl_fit(data=laboratory,model='michaelis_menten',
+                  response='y',predictor='x',start=list(Vmax=9,Km=3),engine='nls')
+fit_linear <- lm(y~x,data=laboratory)
+print(coef(fit_sat))
+print(coef(fit_linear))
+plot(y~x,laboratory)
+xx <- seq(0,16,length.out=100)
+lines(xx,predict(fit_sat,newdata=data.frame(x=xx)),col='steelblue')
+lines(xx,predict(fit_linear,newdata=data.frame(x=xx)),col='darkorange')
+```
+
+Do not assume that the simulated nonlinear fit converges. The code is supplied for local execution and inspection. The linear model has an intercept, whereas the saturation model in this example forces zero mean response at zero. As a result, a comparison partly reflects the intercept restriction. If a nonzero background response is scientifically plausible, compare candidates that allow this background rather than attributing all differences to saturation. The comparison is illustrative of how a model imposes a shape, not a formal contest designed to favor a specific estimator. For formal likelihood comparison, both candidate fits must use the same response values, compatible likelihoods and data weights. Transforming a response in one candidate and not the other changes the density scale unless the relevant Jacobian correction is made. AIC computed on incomparable response scales is not a valid shortcut.
+
+### Residuals, errors and uncertainty
+
+The unobserved error is the deviation from the true conditional mean in a posited statistical model. The residual is the deviation from the fitted conditional mean. Residuals depend on parameter estimation and therefore need not behave as a sample of independent errors, even when the underlying errors are independent. In nonlinear models, their local leverage and correlation structure can be approximated using the Jacobian. A residual plot is valuable for identifying patterns but is not a proof of all assumptions. Inspect whether the residual spread changes with concentration, whether certain vessels show common deviations, and whether systematic curvature remains after fitting. A straight-line candidate applied to an increasing saturation curve may show positive residuals in the middle and negative residuals at the endpoints. A nonlinear mean can reduce such structure, but a variance model may still be necessary.
+
+An outlying observation may arise from a recording error, an unusual vessel or a genuine response. Check the primary record. Never delete the point solely because removing it improves the fit. If the observation is correct and scientifically plausible, show how a prespecified resistant or alternative error model changes the estimates. Resistant methods may change the target and the loss function; do not compare their objective values to Gaussian sums of squares without an explicit common probability model. A high conditional quantile may answer a question about upper response potential that the conditional mean cannot answer. Conversely, fitting a median because the mean fit is difficult does not answer the original mean-response question unless the target is changed and declared.
+
+### Prediction at a measured and an unmeasured concentration
+
+A useful distinction for students is interpolation versus extrapolation in a controlled trial. Predicting at concentration 6 using measurements at 4 and 8 is interpolation under the chosen mean model, although the value still depends on the fitted curvature. Predicting at concentration 100 goes far beyond the observed design. The saturation family imposes a limit, while the linear family continues increasing. Neither prediction at 100 is supported directly by the experiment. The difference between them demonstrates structural model uncertainty. A confidence band around one fitted curve generally does not incorporate the possibility that a different mean function is appropriate outside the observed range. An additional experiment at safe high concentrations would be more informative than reporting a narrow conditional confidence interval and calling the extrapolation reliable.
+
+If the objective is a future observation rather than the mean, use an error model representing the new measurement process. The simulated residual standard deviation is known to the exercise designer but would usually be estimated in practice. If a new vessel belongs to a different batch, a variance component for batch may be relevant. An independent holdout at concentrations not used for training can assess a defined prediction problem; it does not certify an unlimited extrapolation. The package's validation vignette distinguishes random-row, group and temporal splits. The correct unit depends on how the experiment and prediction task are structured.
+
+### Reading a reported nonlinear estimate
+
+Suppose a paper reports a half-saturation estimate of four concentration units with a standard error of 0.3. Before interpreting it, verify the equation, units, likelihood and sampling design. Ask whether four lies within the measured range and whether the asymptote was identified from measurements that approach saturation. Ask how the standard error was obtained: an inverse Hessian, a local linear approximation, a bootstrap or another method. If the parameter is near zero, a symmetric Wald interval may enter an inadmissible region. A profile interval or a transformation may be preferable but also requires a valid inferential procedure. An interval entirely inside a positive domain is not by itself evidence that the model describes the biology. Report the fitted curve, the raw data and a diagnostic summary together.
+
+### Solved synthesis exercise
+
+A student wishes to report two quantities from the simulation, the predicted mean at concentration 4 and the concentration at which the model reaches 90 percent of its limit. For the point reference $V=10$, $K=4$, the first quantity is 5. The second solves $x/(K+x)=0.9$, giving $x=9K=36$. The second lies outside the training maximum of 16. It should be explicitly labeled a model-derived extrapolation, even though the calculation is algebraically exact. Uncertainty of the first quantity depends on both $V$ and $K$ and their covariance; the uncertainty of the second depends only on $K$ for this parameterization. This is why a table of coefficients alone cannot answer every scientific question. The result depends on the function of coefficients, the support and the relevant uncertainty method.
+
+A defensible conclusion from the controlled laboratory would state which mean equation was fitted, what experimental unit was assumed, how the data were generated, what diagnostics were observed, and which predictions were restricted to the design. If the data-generating model is known by construction, mention that this is a simulation and distinguish recovery of a known parameter from external validation of a real biological process. For a real experiment, replace knowledge of the generating mechanism with scientific hypotheses and evidence. Never present this teaching simulation as evidence that nutrient uptake in a particular species follows Michaelis-Menten kinetics.
+
+## Final review: choosing an uncertainty procedure for a scientific quantity
+
+The method should follow the target. A local covariance approximation can be useful when the fitted model is regular, the parameters are well identified and the assumed error model is appropriate. A profile likelihood examines how the optimized likelihood changes while a parameter or another quantity is constrained. It can expose asymmetry that a local symmetric interval obscures. A bootstrap constructs a distribution of estimates by repeating a specified sampling or simulation mechanism. Its validity depends on whether the mechanism reproduces the relevant uncertainty. A Bayesian credible interval describes uncertainty under a prior, likelihood and posterior computation. These procedures are not interchangeable simply because all report a lower and upper endpoint. In particular, confidence statements concern repeated sampling behavior under specified assumptions, whereas posterior probabilities are conditional on the model and observed data.
+
+For a scientific prediction from a nonlinear mean model, identify the estimand first and then propagate uncertainty through the actual function that defines it. A quantity such as a half-saturation concentration may depend on one parameter in one family and several parameters in another. Joint uncertainty must be propagated if multiple estimates enter the quantity. If the derived quantity is not defined at some parameter values, document the domain and the treatment of undefined results. A numerical routine that silently discards such values can produce an interval with a misleading interpretation. The package provides several routes with different contracts; check the relevant help topic for supported fitted objects before requesting an interval.
+
+### A final self-assessment
+
+For each of the following examples, identify the mean function, sampling unit and scientific target before specifying the estimator. First, a randomized dose trial seeks expected grain yield for a new plot in the same environment. The unit of treatment assignment is the plot, and the prediction must account for appropriate plot-level variability. Second, a repeated measurement trial follows biomass on the same plants and seeks an estimate of the mean growth curve. The plant is the relevant biological unit, and dependence among its measurements should be considered. Third, a laboratory study measures a saturation response and seeks the concentration at half maximum. The quantity is a function of the curve parameters and its uncertainty depends on the specific parameterization. Fourth, a study aims to predict a future season. Validation within the original season is not a substitute for validation against the target seasons. These answers establish the analysis plan, not its numerical results.
+
+**Completion criterion.** A student should be able to write a short analysis plan specifying the equation, admissible domain, observational unit, objective function, convergence checks, target quantity, uncertainty method and validation strategy. If any element cannot be justified from the available data, mark it as a limitation and identify what additional evidence is necessary. Use the separate vignettes on starting values, inference, mixed effects and prediction for the implementation details.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F01 | Nonlinear workflow {#fig-f01}
+
+```{r infographic-f01-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F01. A nonlinear analysis is an iterative process: study design determines the estimand and validation target, and diagnostic failures can trigger revision.", fig.alt="Three-panel conceptual diagram: study question → experimental unit → response and covariates. candidate equations → starts → fit → admissibility and residual diagnostics, with a return arrow for revision. independent target-aware validation → scientific interpretation → report.", error=FALSE}
+knitr::include_graphics("figures/F01_nonlinear_workflow.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F02 | Linear versus nonlinear parameters {#fig-f02}
+
+```{r infographic-f02-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F02. Curvature in the predictor does not determine whether regression is nonlinear in its unknown parameters.", fig.alt="Three-panel conceptual diagram: quadratic predictor curve y=a+b x+c x², with a,b,c identified as linear coefficients. exponential saturation y=A(1−exp(−kx)), k inside exponent. compare linear and nonlinear dependence on parameters using highlighted parameter positions.", error=FALSE}
+knitr::include_graphics("figures/F02_linear_versus_nonlinear_parameters.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

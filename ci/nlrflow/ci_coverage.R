@@ -1,0 +1,8 @@
+a <- commandArgs(TRUE); stopifnot(length(a)==1L, !file.exists(a[1]))
+stopifnot(read.dcf('DESCRIPTION')[1,'Package']=='nlrFlow')
+dir.create(a[1],recursive=TRUE)
+c <- covr::package_coverage(path='.',type='tests')
+p <- covr::percent_coverage(c); stopifnot(length(p)==1L, is.finite(p))
+saveRDS(c,file.path(a[1],'coverage.rds'))
+write.csv(data.frame(percent=p),file.path(a[1],'coverage.csv'),row.names=FALSE)
+writeLines(capture.output(sessionInfo()),file.path(a[1],'session.txt'))

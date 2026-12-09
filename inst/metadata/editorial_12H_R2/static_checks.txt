@@ -1,0 +1,77 @@
+PASS: v14-publication-outputs.Rmd balanced fences
+PASS: v14-publication-outputs.Rmd unique explicit chunk labels
+PASS: v14-publication-outputs.Rmd package load and vignette index
+PASS: v14-publication-outputs.Rmd called nl_* names exported
+PASS: v14-publication-outputs.Rmd prior text retained
+PASS: v14-publication-outputs.Rmd editorial guide met
+PASS: v14-publication-outputs.Rmd new chunks and solved problems
+PASS: v14-publication-outputs.Rmd pending native status
+PASS: v15-state-of-the-art.Rmd balanced fences
+PASS: v15-state-of-the-art.Rmd unique explicit chunk labels
+PASS: v15-state-of-the-art.Rmd package load and vignette index
+PASS: v15-state-of-the-art.Rmd called nl_* names exported
+PASS: v15-state-of-the-art.Rmd prior text retained
+PASS: v15-state-of-the-art.Rmd editorial guide met
+PASS: v15-state-of-the-art.Rmd new chunks and solved problems
+PASS: v15-state-of-the-art.Rmd pending native status
+PASS: v43-parameter-interpretation.Rmd balanced fences
+PASS: v43-parameter-interpretation.Rmd unique explicit chunk labels
+PASS: v43-parameter-interpretation.Rmd package load and vignette index
+PASS: v43-parameter-interpretation.Rmd called nl_* names exported
+PASS: v43-parameter-interpretation.Rmd prior text retained
+PASS: v43-parameter-interpretation.Rmd editorial guide met
+PASS: v43-parameter-interpretation.Rmd new chunks and solved problems
+PASS: v43-parameter-interpretation.Rmd pending native status
+PASS: v44-curve-features.Rmd balanced fences
+PASS: v44-curve-features.Rmd unique explicit chunk labels
+PASS: v44-curve-features.Rmd package load and vignette index
+PASS: v44-curve-features.Rmd called nl_* names exported
+PASS: v44-curve-features.Rmd prior text retained
+PASS: v44-curve-features.Rmd editorial guide met
+PASS: v44-curve-features.Rmd new chunks and solved problems
+PASS: v44-curve-features.Rmd pending native status
+PASS: v45-scientific-contrasts.Rmd balanced fences
+PASS: v45-scientific-contrasts.Rmd unique explicit chunk labels
+PASS: v45-scientific-contrasts.Rmd package load and vignette index
+PASS: v45-scientific-contrasts.Rmd called nl_* names exported
+PASS: v45-scientific-contrasts.Rmd prior text retained
+PASS: v45-scientific-contrasts.Rmd editorial guide met
+PASS: v45-scientific-contrasts.Rmd new chunks and solved problems
+PASS: v45-scientific-contrasts.Rmd pending native status
+PASS: v46-practical-relevance.Rmd balanced fences
+PASS: v46-practical-relevance.Rmd unique explicit chunk labels
+PASS: v46-practical-relevance.Rmd package load and vignette index
+PASS: v46-practical-relevance.Rmd called nl_* names exported
+PASS: v46-practical-relevance.Rmd prior text retained
+PASS: v46-practical-relevance.Rmd editorial guide met
+PASS: v46-practical-relevance.Rmd new chunks and solved problems
+PASS: v46-practical-relevance.Rmd pending native status
+PASS: v47-sciml-interpretation.Rmd balanced fences
+PASS: v47-sciml-interpretation.Rmd unique explicit chunk labels
+PASS: v47-sciml-interpretation.Rmd package load and vignette index
+PASS: v47-sciml-interpretation.Rmd called nl_* names exported
+PASS: v47-sciml-interpretation.Rmd prior text retained
+PASS: v47-sciml-interpretation.Rmd editorial guide met
+PASS: v47-sciml-interpretation.Rmd new chunks and solved problems
+PASS: v47-sciml-interpretation.Rmd pending native status
+PASS: seven assigned vignettes
+PASS: 48 vignettes
+PASS: 124 Rd
+PASS: R/ previous files unchanged
+PASS: man/ previous files unchanged
+PASS: inst/julia/ previous files unchanged
+PASS: inst/extdata/ previous files unchanged
+PASS: tests/ previous files unchanged
+PASS: inst/metadata/validation_ previous files unchanged
+PASS: inst/metadata/editorial_12H/ previous files unchanged
+PASS: data/ previous files unchanged
+PASS: all other vignette files unchanged
+PASS: all previous paths retained
+PASS: 100 exports and unchanged NAMESPACE
+PASS: block registry unchanged
+PASS: version consistent
+PASS: vignette manifest exact file coverage
+PASS: 24-model index exact coverage
+PASS: reference_checks.csv all passed
+PASS: replay_12H_checks.csv all passed
+76/76 static checks. Native R/Julia NOT RUN.

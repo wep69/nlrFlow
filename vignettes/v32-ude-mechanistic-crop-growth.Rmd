@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F34_neural_ode_and_ude.png
 title: "Universal Differential Equations for Mechanistic Agronomy"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Why a UDE?
@@ -84,3 +87,198 @@ A publication-ready UDE analysis should report the known equations and parameter
 # When not to use a UDE
 
 Avoid a UDE if there is no credible known component, if the data are too sparse to identify both known and learned terms, or if the neural correction overwhelms the mechanistic component across the whole observed domain. In the last situation, reconsider the mechanistic model before interpreting the correction biologically.
+
+# Temporal validation (10C)
+
+Set `validation_after` before fitting; the training prefix must contain at least three distinct times. For time-varying covariates, `future_covariates_known=TRUE` is a declaration that the future path is available at the forecast origin, not a way to make observed future weather available retrospectively. The loss scale and the training interpolation exclude withheld rows. The forecast starts at the predicted terminal state. Inspect `fit$temporal_validation$metrics` and `fit$temporal_validation$membership` rather than the pooled in-sample summary. Set `nonnegative` to state names only when scientifically appropriate. Counts of negative states do not enforce physical constraints. For UDE, the holdout adds a mechanism-only comparator with the same initial condition and covariates. A neural correction is not proof of a missing mechanism; mass-balance claims require consistent units (e.g., convert soil concentration to areal mass before summing nitrogen compartments). Keep the holdout untouched during model choice. Repeat on independent trajectories to assess transfer. Julia execution and native validation of this feature remain pending.
+
+# Extended laboratory: known mechanism, correction and identifiability
+
+## Learning objectives
+
+Write the implemented crop template in physical units, distinguish ablation from derivative decomposition, and determine what a learned correction can and cannot identify. Work through a synthetic example before running the optional Julia backend. The UDE principle is described in [@Rackauckas2020UDE]; the current package exposes specific templates rather than a general differentiable adapter.
+
+The crop template computes a known derivative from radiation-use efficiency $R$, radiation $I$, temperature $T$, normalized water status $w$, and respiration $\rho$:
+
+\[
+f_K(B,I,T,w)=RI\exp[-((T-T_{opt})/T_w)^2]w-\rho B.
+\]
+
+For radiation in MJ m$^{-2}$ day$^{-1}$ and biomass in g m$^{-2}$, $R$ must convert radiation to biomass, $\rho$ has units day$^{-1}$ and $T_w$ has the same temperature increment units as $T-T_{opt}$. The nitrogen covariate can enter the neural component but does not explicitly multiply this known crop rate. The known parameters are supplied constants, not estimates automatically inferred by the neural optimization. An externally determined radiation-use efficiency may be uncertain; the hybrid correction can compensate for its misspecification.
+
+For $B=100$, $R=2.8$, $I=10$, $T=T_{opt}=26$, $w=0.8$, and $\rho=0.01$, the known rate is 21.4 g m$^{-2}$ day$^{-1}$. An additive correction of -4 gives 17.4. If instead the known efficiency is lowered, a correction closer to zero can fit the same derivative. This is a simple observational equivalence; the data constrain the sum more directly than its decomposition.
+
+```{r lab-crop-rate-12g}
+known <- function(B,I,T,w,R=2.8) R*I*exp(-((T-26)/10)^2)*w-.01*B
+k <- known(100,10,26,.8); target <- k-4
+r_equiv <- (target+.01*100)/(10*.8)
+c(known=k,total=target,alternative_R=r_equiv,
+  alternative_neural=target-known(100,10,26,.8,r_equiv))
+```
+
+## Correction along the hybrid path versus mechanistic baseline
+
+The derivative decomposition holds at the hybrid solution $B_H(t)$. The independent mechanism-only comparator solves its own initial-value problem $\dot B_M=f_K(B_M,u)$. Except in special linear cases, integrating $f_N$ along $B_H$ is not the difference between $B_H$ and $B_M$, because $f_K$ itself changes when the state changes. For the simple case $\dot B=a-rB+c$ with constant correction $c$, the difference from the mechanistic solution is $c(1-e^{-rt})/r$, not $ct$. At $r=0.1$, $c=-2$ and $t=10$, this difference is about -12.64 rather than -20. The known component adjusts in response to the changed biomass.
+
+```{r lab-ablation-12g}
+t <- c(0,2,5,10); r <- .1; cc <- -2
+delta <- cc/r*(-expm1(-r*t))
+data.frame(day=t,hybrid_minus_mechanistic=delta,integrated_correction=cc*t)
+```
+
+**Worked problem.** Two fitted models have the same total derivative of 17.4 at the above state, but one has a fixed efficiency of 2.8 and the other 2.3. The latter known rate is $2.3\times8-1=17.4$ and needs no correction there. Thus the first model's negative correction alone does not establish nitrogen limitation. A factorial trial crossing nitrogen and water while measuring intercepted radiation can distinguish rival explanations if the treatment allocation and experimental units support causal comparison.
+
+## Scientific acceptance gate
+
+Start with credible units and independently estimated constants; compare mechanism-only, fully neural and hybrid trajectories; retain seed-specific results and error on held-out plots; inspect signed and absolute corrections by state and temporal partition with `nl_sciml_interpret()`. The latter describes sampled-path contributions rather than a causal attribution. A new experiment must perturb covariates independently enough to distinguish a missing interaction from a biased known coefficient. The F34 figure brief contrasts the vector fields and F40 highlights cancellation without labeling the correction as established biology.
+
+# Advanced workshop: separating known physics from learned dynamics
+
+## A constrained decomposition is a scientific assumption
+
+A universal differential equation can combine a known term and an unknown approximation: $\dot x=f_0(t,x,u;\theta)+g_\phi(t,x,u)$. In crop growth, $f_0$ may describe intercepted radiation and a maintenance cost, while $g_\phi$ represents systematic discrepancy. A discrepancy function can compensate for omitted stress, biased observations, a mistaken initial condition, numerical error, or a wrong known parameter. Therefore its existence is not evidence of a single missing biological process. The [UDE framework of Rackauckas et al.](https://arxiv.org/abs/2001.04385) supplies a general computational formulation, not a guarantee of identifiability for a particular agronomic data set.
+
+Suppose $\dot B=a-rB+g(B)$ with radiation input $a$ known. If $g(B)=cB$, the combined dynamics reduce to $\dot B=a-(r-c)B$. Every pair $(r,c)$ with the same difference yields the same trajectory for any initial condition. This is structural non-identifiability. More measurements of biomass under the identical model do not remove it. A prior, penalty, or constraint can select one decomposition, but then the choice depends on that added information. Independent respiration measurements, or a perturbation that makes the two rates respond differently, can help distinguish them if the physical hypotheses predict different observations.
+
+```{r lab-ude-ridge-12gr2}
+a <- 2; B0 <- 3; t <- c(0,2,5,10)
+trajectory <- function(r,c) a/(r-c)+(B0-a/(r-c))*exp(-(r-c)*t)
+first <- trajectory(.3,.1); second <- trajectory(.5,.3)
+stopifnot(max(abs(first-second))<1e-10)
+data.frame(time=t,first=first,second=second)
+```
+
+## Correction, ablation and counterfactual dynamics
+
+For $\dot B=a-rB+c$ with fixed $r>0$ and constant correction $c$, integrating along the hybrid path gives $ct$ as its cumulative signed correction. Removing the correction and solving the baseline again yields a terminal difference $c(1-e^{-rt})/r$. These two quantities coincide only in special cases, such as $r=0$. The former sums a rate along a specified path; the latter compares entire solutions. In a nonlinear model, the difference is even more dependent on feedback through the state. A decomposition table produced on sampled points cannot replace reintegration for an ablation comparison.
+
+**Worked problem.** For $r=0.2$, $c=2$ and $T=5$ days, the signed cumulative correction is 10 mass units. The terminal ablation difference is $10(1-e^{-1})$, approximately 6.32 units. The remaining difference reflects the removal process acting on the additional stock over time. Neither quantity is a causal estimate of changing a field treatment without a justified intervention model.
+
+```{r lab-ude-ablation-12gr2}
+r <- .2; cterm <- 2; t <- 5
+signed <- cterm*t; ablation <- cterm*(-expm1(-r*t))/r
+stopifnot(ablation<signed)
+c(signed=signed,ablation=ablation)
+```
+
+A flexible correction can violate conservation. One design is to represent an unknown transfer flux $J$ and add $-J$ to the donor equation and $+J$ to the recipient. The sum then cancels algebraically for any $J$. Positivity requires further restrictions; the donor cannot continue losing mass at a positive rate when empty. One possible teaching constraint is $J=k_\phi(x,u)X$ with $k_\phi\geq0$, where $X$ is donor stock. This construction does not establish that the current package exposes arbitrary custom architectures. The generic UDE remains a specification-only route in this snapshot.
+
+## Exercise: when the learned term should vanish
+
+In a well-controlled reference treatment, independent measurements support a calibrated radiation-use model. In a drought treatment, an additional stress term may be necessary. An architecture constrained to vanish at a declared reference water status can encode this hypothesis. But the reference treatment itself has uncertainty: forcing the correction to zero assumes the known model is correct there. If the reference residuals are large or structured, reconsider calibration before transferring the constraint. A soft penalty can express uncertainty in the constraint, although its weight must be justified and assessed with independent data. Comparing penalized objectives with different weights is not the same as comparing predictive errors on common observations.
+
+Take a synthetic two-treatment example. The known model predicts daily growth 4 g in both treatments, while observed rates are 4 and 2 g. A candidate correction $-\gamma(1-w)$ with relative water $w=1$ and $w=0.5$ fits the two rates at $\gamma=4$ g/day. At $w=0.75$ it predicts a correction of -1 g/day. The intermediate prediction tests the assumed linear stress relationship; it is not an observed result. A saturated or threshold stress function can fit the same endpoints with different interpolation. An experiment that includes intermediate water levels and replicated plots can discriminate those alternatives.
+
+## Protocol for a mechanistic ablation study
+
+Calibrate the physical parameters with training data or independent process measurements. Record which parameters are held fixed and which are estimated jointly. Fit a mechanistic-only model, a neural-only dynamic model and a UDE on the same training units, using the same observation operator and final prediction times. Avoid comparing a mechanistic model trained on fewer covariates with a hybrid using future forcing unless the differing information sets are explicitly part of the research question. Reserve a separate environment or season for evaluation. For an interpretation analysis, compare the correction across matching states and inputs, not merely at the same day when trajectories occupy different states. Check extrapolation and physical constraints throughout the integration domain.
+
+At reporting, describe the range of inputs and state values supported by measurements. Include known and learned derivatives, signed and absolute integrated contributions, cancellation and the independently integrated ablation trajectory, using units. In the package, `nl_sciml_interpret()` summarizes sampled contributions and errors on executed artifacts. A large magnitude share can occur even when signed contributions cancel; it is a descriptive ratio rather than the fraction of variation explained by biology. Repeat the training with predeclared seeds, but distinguish optimizer sensitivity from measurement or parameter uncertainty. If the decomposition varies widely while predictions remain similar, report predictive utility and defer the process claim. A future experiment can target the region where alternative mechanisms disagree. The planned figure should distinguish the shared state path used for derivative decomposition from the two distinct paths used for ablation.
+
+## Laboratory extension: regularization does not create information
+
+A penalty on the neural contribution can favor small corrections. In a simple teaching analogue, suppose observations identify only $d=r-c=0.2$. A penalty $\lambda c^2$ with $\lambda>0$ selects $c=0$ among exact-fit pairs, giving $r=0.2$. A prior fixing $r$ near 0.5 instead favors $c\approx0.3$. Neither choice is evidence from the trajectory that the selected decomposition is true. This is an important distinction between regularization for prediction and information about a process. Report the sensitivity of the scientific claim to the penalty and to independently justified parameter ranges.
+
+In a more general model, consider a known derivative vector $F$ and a correction basis matrix $G$ sampled on a fixed trajectory. If a column of $G$ is proportional to a derivative of $F$ with respect to a known parameter, the sampled sensitivity matrix may have deficient rank. This is a local diagnostic; a full dynamic sensitivity includes feedback through the trajectory. As a preliminary check, compute singular values on standardized columns, since physical units can otherwise dominate. If independent process data are collected, augment the observation model rather than treating their information as an arbitrary penalty. For example, a direct respiration assay has an explicit observation uncertainty, which can constrain $r$ in addition to biomass time series.
+
+```{r lab-ude-confounding-12gr2}
+B <- c(2,4,7,9)
+J <- cbind(known_rate=-B,correction_rate=B)
+sv <- svd(J)$d
+stopifnot(qr(J)$rank==1L)
+c(singular1=sv[1],singular2=sv[2])
+```
+
+A useful extension is to add an independent observation of the known rate. Its sensitivity row is $(1,0)$ in this idealized two-parameter problem, making the augmented matrix full rank. The precision of the assay determines the practical gain: an extremely noisy measurement may add little information despite resolving the algebraic rank. In a real UDE, a neural network has many parameters and raw weight identifiability is often neither possible nor the scientific target. Assess the stability of the physical parameter and correction function over a declared domain instead. Do not infer a mechanistic interpretation from a neural coefficient solely because optimization converged.
+
+For the student project, fit alternative calibrations of the known mechanism on training data, then evaluate their hybrid predictions and correction patterns on an independent forcing regime. If the corrections change while predictive accuracy remains comparable, record that process attribution is not established. A smaller correction under a stronger penalty may be preferable for parsimony, but the penalty selection must not reuse the final assessment data. Keep the independent calibration uncertainty and optimizer seed variation separate in the report.
+# Capstone: testing whether a learned stress response deserves a mechanistic interpretation
+
+A greenhouse team studies crop growth under three irrigation regimes. The mechanistic model contains a saturation term, a measured environmental forcing and a constant loss rate. A preliminary fit under moderate stress fails to predict recovery after rewatering. A hybrid model is proposed to account for omitted physiology. The question is not whether a flexible correction can reduce residuals, but whether a reproducible improvement persists on new plants and whether an experiment can distinguish competing explanations of the correction. The following hypothetical calculations are independent teaching references, not fitted results from the package.
+
+## Construct the baseline and specify the physical hypothesis
+
+Let $B$ be living dry biomass per unit ground area, $K$ a reference capacity with the same units, and $w$ relative soil water between zero and one. Consider a baseline
+
+$$f_m(B,w)=r w B(1-B/K)-mB,$$
+
+where $r$ and $m$ have inverse-time units. The product $wB$ expresses a particular hypothesis about the proportionality of growth to relative water status. Its simplicity makes it a useful comparator but does not establish that the measured water variable is the causal driver. The state definition also matters: harvested cumulative dry mass cannot decline under this equation in the same sense as living standing biomass. A biologically interpretable modification begins with a physically meaningful state.
+
+Suppose the baseline assumes no memory of prior stress. The missing process might be an acclimation state $z$ satisfying $\dot z=(w-z)/\tau$, with $z(0)=w(0)$. A delayed stress response could replace $w$ by $z$ in the growth term. Relative to the original baseline, the candidate correction is
+
+$$g(B,w,z)=r(z-w)B(1-B/K).$$
+
+It has the same units as the baseline derivative. When water drops suddenly from 1 to 0.2, the internal state initially remains close to 1, making the correction positive; when water returns to 1, a lagged state below 1 makes the correction negative. This sign reversal does not imply that the neural term represents both an anabolic and a catabolic pathway. It is consistent with a single omitted lag. Other mechanisms, including a biased water measurement or delayed canopy recovery, can generate similar patterns. A UDE without the internal state may approximate the correction on one trajectory but cannot generally represent its history dependence in a transferable way.
+
+## Worked problem: identical current water status, different histories
+
+For a fixed water level $w$ during an interval of length $d$, the adaptation state changes according to
+
+$$z(t+d)=w+[z(t)-w]\exp(-d/\tau).$$
+
+Take $\tau=2$ days. For a fully acclimated dry plant with $z=0.2$ at rewatering, after two days at $w=1$ the state becomes $1-0.8e^{-1}=0.7057$. Another plant kept at $w=1$ remains at $z=1$. Both now have the same water measurement, but differ in their growth response. At the same biomass of 20 g m$^{-2}$, capacity 100 g m$^{-2}$ and rate $r=0.2$ day$^{-1}$, the difference in gross growth is $0.2(1-0.7057)20(1-20/100)$, about 0.942 g m$^{-2}$ day$^{-1}$. A deterministic memoryless correction of just current biomass and water cannot return both values at the same input. One might supply a history summary, infer a latent state with suitable data, or decline to extrapolate beyond the calibration trajectories. Merely increasing the network width cannot solve contradictory input-output information.
+
+```{r stress-memory-12gr3}
+adapt <- function(z,w,d,tau) w+(z-w)*exp(-d/tau)
+z <- adapt(.2,1,2,2)
+gross <- function(z,B=20,r=.2,K=100) r*z*B*(1-B/K)
+stopifnot(abs(z-(1-.8/exp(1)))<1e-12,
+          abs(gross(1)-gross(z)-2.56/exp(1))<1e-12)
+data.frame(history=c('dry then rewetted','continuously wet'),
+           water=1, acclimation=c(z,1), gross_growth=gross(c(z,1)))
+```
+
+The reference holds biomass fixed solely to compare instantaneous derivatives. It is not a predicted two-day biomass trajectory. To obtain the trajectory, solve both state equations with their time-dependent forcing and initial conditions. The distinction is crucial in an ablation experiment: removing a correction while keeping the original trajectory fixed shows a derivative difference; removing it and integrating again changes the state, which changes subsequent derivatives. The two calculations answer different scientific questions.
+
+## Design competing explanations as explicit models
+
+Define three competitors before training. Model A is the original memoryless mechanistic baseline. Model B has the explicit first-order adaptation state and an unknown but bounded relaxation time. Model C augments the baseline with a learned correction using the information available under the chosen implementation. A fourth, purely neural model may be a predictive benchmark, but it cannot be compared using an information criterion based on a training loss with a different scale or an undefined number of effective parameters. Compare held-out errors and physical admissibility instead.
+
+An informative study exposes independent groups to a stable regime, a short dry pulse, a prolonged pulse and a rewatering period. If all plants are observed only along a monotonic dry-down, time, water status and adaptation state become strongly associated. A flexible model can fit that restricted curve without learning how recovery works. A crossed schedule containing similar current water values but different histories separates the candidate lag mechanism from a memoryless response. Where feasible, measure a proxy for physiological adjustment separately, such as a carefully standardized gas-exchange or fluorescence response. The proxy requires its own observation model; do not treat it as the exact latent state by assigning it the same symbol.
+
+Use different randomization blocks for the confirmation experiment, ensuring that schedule and chamber are not perfectly confounded. An analysis with one chamber per treatment cannot distinguish treatment from chamber without assumptions that the data cannot check. If every time point comes from a different destructively sampled plant, the trajectory is a population mean or a collection of independent cross-sections, not a single plant history. This affects both the likelihood and the meaning of predictive validation. A time-course plot does not by itself establish longitudinal replication.
+
+## Worked problem: why penalizing the neural correction selects a decomposition
+
+Suppose a locally fitted net loss coefficient is 0.12 per day, written as $m-c$, where $m$ is the mechanistic loss and $cB$ a learned correction. Every pair on $c=m-0.12$ gives the same net loss. A quadratic penalty $\lambda c^2$ favors $c=0$ if $m$ is free. If independent physiology fixes $m=0.20$, the same trajectory instead requires $c=0.08$. These estimates differ even when predictions are identical. A penalty is a modeling preference or regularization assumption; it is not evidence that the biological loss rate equals 0.12. If an external assay informs $m$, the uncertainty of that assay must be propagated to the inferred correction.
+
+To illustrate, if the net coefficient has standard deviation 0.02 and an independent mechanistic assay gives $m=0.20$ with standard deviation 0.03, then $c=m-0.12$ has standard deviation $\sqrt{0.03^2+0.02^2}=0.0361$. If the measurements are positively correlated the variance of the difference is smaller, and if negatively correlated it is larger. Reporting only the conditional neural fit would miss this uncertainty. A sample of optimization seeds is not a substitute for a distribution of measurement error and fitted physical parameters.
+
+```{r regularization-decomposition-12gr3}
+m <- seq(.12,.32,by=.04); cterm <- m-.12
+stopifnot(max(abs(m-cterm-.12))<1e-12,
+          which.min(cterm^2)==1L)
+unc <- sqrt(.03^2+.02^2)
+data.frame(m,cterm,net=m-cterm,penalty=cterm^2)
+unc
+```
+
+## Integration with the existing hybrid interface
+
+The `nl_ude()` interface is appropriate for supported templates with a known mechanistic component and a learnable correction. Use the `dry_run` route to examine a specification where the corresponding execution adapter is unavailable. In particular, do not convert the generic physiology specification into a claimed fitted model. For executed supported templates, `nl_sciml_diagnose()` and `nl_sciml_interpret()` address sampled trajectory agreement and decomposition diagnostics. Retain the units and partition keys, and compare the mechanism-only baseline under the same initial state and forcing. Neither routine supplies a causal identification procedure. A local learned term whose sign and magnitude are consistent across seeds is a stronger candidate for subsequent testing than one whose shape is unstable, but both may represent confounding.
+
+## Acceptance criteria for the case study
+
+Define a scientifically meaningful improvement in biomass prediction before fitting. Also define whether negative states, impossible nutrient stocks or excessive water-balance defects render a fit inadmissible. Use external evidence to determine the range of physically plausible rates. Fit all models on training data, select hyperparameters on a designated validation set and use the confirmation experiment once. A flexible model that improves prediction but lacks a uniquely supported decomposition can still be reported as a conditional predictor. If the explicit lag mechanism performs as well as the UDE on confirmation data, it may be preferred because its predictions under novel schedules are tied to a testable time constant. A useful hybrid result may instead reveal that the lag model is too simple, guiding the next experiment.
+
+**Figure brief F34 (optional extension exercise).** Illustrate the same current water status under two previous irrigation schedules, and show the predicted adaptation states and instantaneous derivatives. A separate diagram should distinguish derivative attribution from reintegration of a baseline without the neural term. Values would be the hypothetical reference quantities above, not measured data. The conceptual framework follows the [UDE preprint](https://arxiv.org/abs/2001.04385); these specific hypotheses are teaching examples.
+
+## Additional exercise: compare penalties with physical information
+
+A student fits the same UDE at three regularization strengths and finds that the neural term becomes smaller as the penalty increases, while the mechanistic loss coefficient changes. This pattern is consistent with the nonidentifiable decomposition discussed above. To investigate it, first plot the total derivative along a common state and forcing grid, then plot the separate terms on that same grid. If the total derivative remains nearly unchanged while the separate terms vary, the chosen allocation is sensitive to the regularization assumption. Next perform mechanism-only reintegration for each fit, using the corresponding fitted physical parameters and the same initial condition. The resulting differences can be larger than those observed along the original hybrid trajectory. A penalty sensitivity plot is not a confidence band, because the different strengths are analyst choices rather than independent data replicates.
+
+The appropriate scientific conclusion depends on what was independently measured. If the physical loss rate is supported by a calibrated assay, constrain or inform it accordingly and propagate the assay uncertainty. If it is unsupported, retain the ambiguity explicitly. In either case, do not choose the penalty solely because it produces the most biologically appealing decomposition. The confirmation experiment should evaluate candidate predictions that are specified before its responses are observed. A concise hybrid equation is valuable only if the conditions under which it represents a process can be stated and tested.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F34 | Neural ODE and UDE {#fig-f34}
+
+```{r infographic-f34-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F34. Neural ODEs learn dynamics directly, whereas UDEs combine an explicit mechanistic component with a learnable correction.", fig.alt="Three-panel conceptual diagram: Neural ODE dx/dt=NN(x,t,u), followed by numerical integration. UDE dx/dt=f_known(x,t,u)+NN(x,t,u). compare held-out trajectories and check physical constraints.", error=FALSE}
+knitr::include_graphics("figures/F34_neural_ode_and_ude.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

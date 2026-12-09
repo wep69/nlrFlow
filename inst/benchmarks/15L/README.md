@@ -1,0 +1,1 @@
+15L native validation inputs. 15D analytic fixtures and 15E NIST transcriptions retained. Rat43 and BoxBOD already appear in 04E; do not count them twice. No native fit results supplied. See SOURCES_15E.md.

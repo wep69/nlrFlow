@@ -1,3 +1,66 @@
+> Current development snapshot: 0.12.0.9004 (12D); see `VALIDATION_12D.md` and `inst/metadata/editorial_12D/vignette_revision_inventory.csv`. Seven introductory teaching vignettes revised; length targets and native rendering remain pending. Earlier records below are historical.
+
+> Current development snapshot: 0.12.0.9001 (12A); see `VALIDATION_12A.md` and `inst/metadata/editorial_12A/EDITORIAL_PLAN.md`. Editorial inventory complete; native execution and scientific acceptance remain pending. Earlier version notices and records below are historical.
+
+> Current development snapshot 0.12.0 (11G): see `VALIDATION_11G.md`. Native runtime NOT RUN. Inventory: 100 exports, 93 scientific, 7 infrastructure, 74 blocks. Earlier records are historical.
+
+> Current development snapshot 0.11.0.9006 (11F): see `VALIDATION_11F.md`. Native runtime NOT RUN. Current inventory: 100 exports, 93 scientific, 7 infrastructure, 74 blocks. Earlier records below are historical.
+
+> Current development snapshot 0.11.0.9004 (11D): see `VALIDATION_11D.md`. Native runtime NOT RUN. Current inventory: 99 exports, 92 scientific, 7 infrastructure, 74 blocks. Earlier records below are historical.
+
+> Current development snapshot 0.11.0.9002 (11B): see `VALIDATION_11B.md`. Native runtime NOT RUN. Historical records below are retained.
+
+> Current 0.7.0.9002 snapshot: see `VALIDATION_07B.md`. Runtime NOT RUN.
+
+> Current 0.7.0 snapshot: see `VALIDATION_06E.md`. Runtime NOT RUN.
+> Current 0.6.0 snapshot: see `VALIDATION_05E.md`. Runtime NOT RUN.
+
+> Historical 0.5.0.9004 snapshot: see `VALIDATION_05D.md`. Runtime NOT RUN.
+
+> Historical 0.5.0.9003 snapshot: see `VALIDATION_05C.md`. Runtime NOT RUN.
+
+> Current 0.5.0.9001 snapshot: see `VALIDATION_05A.md`. Runtime NOT RUN. Historical records retained.
+
+> Current 0.5.0 snapshot: see `VALIDATION_04E.md`. Runtime NOT RUN. Historical records retained.
+
+> Current 0.4.0.9004 snapshot: see `VALIDATION_04D.md`. Runtime NOT RUN. Historical records retained.
+
+> Current 0.4.0.9001 snapshot: see `VALIDATION_04A.md`. Runtime NOT RUN. Historical records retained.
+
+> Historical records below are retained for traceability. For the current 0.4.0 snapshot, see `VALIDATION_03E.md` and `inst/metadata/migration_03E/MIGRATION_CONTRACT.md`. Runtime NOT RUN.
+
+# Current reference: 0.3.1 (01G)
+
+Use `REFERENCE_01G.md` and `VALIDATION_01G.md` first. The following reports are retained as historical evidence only.
+
+# Current development snapshot: 0.3.0.9008 (01F.8)
+
+Integrated static audit only. R, Julia, PySR, installation, examples, rendered vignettes and R CMD build/check are NOT RUN. See VALIDATION_01F8.md. All sections below are historical reports for the stated versions, not results for 0.3.0.9008.
+
+# Development validation status: 0.3.0.9006 (01F.6)
+
+R and Julia execution pending. See VALIDATION_01F6.md for new checks and limitations.
+
+# Development validation status: 0.3.0.9005 (01F.5)
+
+Ten Python source verification scripts passed, including 19 new lexical gates. Nine new R scenarios are prepared but not run. R and Julia runtime and R CMD build/check remain pending. See VALIDATION_01F5.md.
+
+# Development validation status: 0.3.0.9004 (01F.4)
+
+Nine Python scripts passed, including 19 new source gates and 14 independent numerical reference checks. Twelve new R testthat scenarios are prepared, not run. See VALIDATION_01F4.md. R and Julia runtime, R CMD build/check and empirical calibration remain pending. Earlier reports below are historical.
+
+# Development validation status: 0.3.0.9003 (01F.3)
+
+See VALIDATION_01F3.md. R and Julia runtime tests remain pending.
+
+# Development validation status: 0.3.0.9002 (01F.2)
+
+Seven Python verification scripts passed, including nine new source checks and eighteen independent mathematical reference checks. These checks do not execute R. Ten new testthat scenarios are prepared but NOT RUN. R, Rscript and Julia are unavailable. R CMD build and R CMD check remain pending. See VALIDATION_01F2.md for scope and local commands. Previous reports below are historical.
+
+# Development validation status: 0.3.0.9001 (01F.1)
+
+The five source gates are rerun for this snapshot. R, Rscript and Julia are unavailable in the construction environment; no R or Julia runtime tests, build or check have been performed. See `tools/validate_01f1.py` and `tests/testthat/test-fit-specification-01f1.R`. The prior release validation report follows as historical context only.
+
 # nlrFlow Validation Status
 
 Version: **0.3.0.9000**  

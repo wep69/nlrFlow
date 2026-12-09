@@ -25,6 +25,9 @@ An \code{nlrfit_list} containing successful fits, failures, and an audit trail.
 \description{
 Fits a common response-predictor relationship using several registered models, retaining failures in an auditable result.
 }
+\details{
+Only candidates with confirmed convergence enter the retained fits. Backends without a verified convergence adapter are recorded as failures in this development version.
+}
 \examples{
 okra <- nl_data("okra_growth_means"); nl_fit_many(okra,"fruit_length","day_after_flowering",c("logistic","gompertz","richards"),engine="nls")
 fert <- subset(nl_data("soil_fertility_p"),soil_class=="Clayey"); nl_fit_many(fert,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls")

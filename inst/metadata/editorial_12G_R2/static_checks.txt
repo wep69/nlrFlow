@@ -1,0 +1,75 @@
+PASS: v20-dynamic-ode.Rmd original text retained
+PASS: v20-dynamic-ode.Rmd balanced fences
+PASS: v20-dynamic-ode.Rmd unique explicit labels
+PASS: v20-dynamic-ode.Rmd expanded with laboratory
+PASS: v20-dynamic-ode.Rmd new named nlrFlow calls exist
+PASS: v31-neural-ode-agronomy.Rmd original text retained
+PASS: v31-neural-ode-agronomy.Rmd balanced fences
+PASS: v31-neural-ode-agronomy.Rmd unique explicit labels
+PASS: v31-neural-ode-agronomy.Rmd expanded with laboratory
+PASS: v31-neural-ode-agronomy.Rmd new named nlrFlow calls exist
+PASS: v32-ude-mechanistic-crop-growth.Rmd original text retained
+PASS: v32-ude-mechanistic-crop-growth.Rmd balanced fences
+PASS: v32-ude-mechanistic-crop-growth.Rmd unique explicit labels
+PASS: v32-ude-mechanistic-crop-growth.Rmd expanded with laboratory
+PASS: v32-ude-mechanistic-crop-growth.Rmd new named nlrFlow calls exist
+PASS: v33-pinn-soil-water-richards.Rmd original text retained
+PASS: v33-pinn-soil-water-richards.Rmd balanced fences
+PASS: v33-pinn-soil-water-richards.Rmd unique explicit labels
+PASS: v33-pinn-soil-water-richards.Rmd expanded with laboratory
+PASS: v33-pinn-soil-water-richards.Rmd new named nlrFlow calls exist
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd original text retained
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd balanced fences
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd unique explicit labels
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd expanded with laboratory
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd new named nlrFlow calls exist
+PASS: v35-missing-physics-fertility-and-soils.Rmd original text retained
+PASS: v35-missing-physics-fertility-and-soils.Rmd balanced fences
+PASS: v35-missing-physics-fertility-and-soils.Rmd unique explicit labels
+PASS: v35-missing-physics-fertility-and-soils.Rmd expanded with laboratory
+PASS: v35-missing-physics-fertility-and-soils.Rmd new named nlrFlow calls exist
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd original text retained
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd balanced fences
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd unique explicit labels
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd expanded with laboratory
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd new named nlrFlow calls exist
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd original text retained
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd balanced fences
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd unique explicit labels
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd expanded with laboratory
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd new named nlrFlow calls exist
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd original text retained
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd balanced fences
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd unique explicit labels
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd expanded with laboratory
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd new named nlrFlow calls exist
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd original text retained
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd balanced fences
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd unique explicit labels
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd expanded with laboratory
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd new named nlrFlow calls exist
+PASS: v40-full-sciml-discovery-cycle.Rmd original text retained
+PASS: v40-full-sciml-discovery-cycle.Rmd balanced fences
+PASS: v40-full-sciml-discovery-cycle.Rmd unique explicit labels
+PASS: v40-full-sciml-discovery-cycle.Rmd expanded with laboratory
+PASS: v40-full-sciml-discovery-cycle.Rmd new named nlrFlow calls exist
+PASS: 11 assigned vignettes
+PASS: 43 vignettes
+PASS: 124 Rd files
+PASS: R/ all previous files unchanged
+PASS: man/ all previous files unchanged
+PASS: inst/julia/ all previous files unchanged
+PASS: inst/extdata/ all previous files unchanged
+PASS: tests/ all previous files unchanged
+PASS: inst/metadata/validation_ all previous files unchanged
+PASS: inst/metadata/editorial_12G/ all previous files unchanged
+PASS: other vignette files unchanged
+PASS: all previous paths retained
+PASS: 100 exports and NAMESPACE unchanged
+PASS: block registry unchanged
+PASS: generic UDE dry run preserved
+PASS: inverse PINN dry run preserved
+PASS: version consistency
+PASS: reference_checks.csv all passed
+PASS: replay_12G_checks.csv all passed
+74/74 static checks. Native R/Julia NOT RUN.

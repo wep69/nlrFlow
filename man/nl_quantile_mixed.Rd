@@ -9,7 +9,7 @@ nl_quantile_mixed(y, x, groups, initial, exprNL, covar = NA, tau = 0.5, ...)
 \arguments{
 \item{y}{Response vector.}
 
-\item{x}{Predictor vector or matrix accepted by \code{qrNLMM::QRNLMM}.}
+\item{x}{Finite numeric longitudinal predictor vector accepted by \code{qrNLMM::QRNLMM}.}
 
 \item{groups}{Group/subject identifier.}
 
@@ -32,10 +32,19 @@ using the SAEM/asymmetric-Laplace implementation in \code{qrNLMM}. The model
 expression and initial parameter structure are kept explicit because they are
 study-specific.
 }
+\details{
+Use a finite longitudinal predictor vector and aligned groups/covariates. Native quantile identity and order are checked; original arguments and initial RNG state are recorded. Returned SAEM output is not proof of convergence; native fitted-row order and marginal quantiles are not certified.
+}
 \examples{
 \dontrun{
-a <- nl_data("agronomy_growth"); # nl_quantile_mixed(a$biomass_Mg_ha,a$day,interaction(a$cultivar,a$block,drop=TRUE),initial,exprNL,tau=c(.1,.5,.9))
-p <- nl_data("plant_physiology_light"); # nl_quantile_mixed(p$A_umol_CO2_m2_s,p$PAR_umol_m2_s,p$plant_id,initial,exprNL,tau=.5)
-s <- nl_data("soil_infiltration"); # nl_quantile_mixed(s$cumulative_infiltration_mm,s$time_min,interaction(s$management,s$block,drop=TRUE),initial,exprNL,tau=.9)
+a <- nl_data("agronomy_growth")
+e <- expression((fixed[1]+random[1])/(1+exp((fixed[2]-x)/fixed[3])))
+nl_quantile_mixed(a$biomass_Mg_ha,a$day,interaction(a$cultivar,a$block),c(18,50,12),e,tau=.5)
+p <- nl_data("plant_physiology_light")
+e <- expression((fixed[1]+random[1])*x/(fixed[2]+x)-fixed[3])
+nl_quantile_mixed(p$A_umol_CO2_m2_s,p$PAR_umol_m2_s,p$plant_id,c(30,400,1),e,tau=.25)
+s <- nl_data("soil_infiltration")
+e <- expression((fixed[1]+random[1])*x/(fixed[2]+x))
+nl_quantile_mixed(s$cumulative_infiltration_mm,s$time_min,interaction(s$management,s$block),c(140,30),e,tau=c(.25,.5,.75))
 }
 }

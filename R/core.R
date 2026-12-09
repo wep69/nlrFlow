@@ -33,7 +33,8 @@
 #' @param data A data frame.
 #' @param response Response column name.
 #' @param predictor Primary numeric predictor column name.
-#' @param group Optional grouping variable or variables.
+#' @param group Optional grouping variable or variables (descriptive only).
+#' @param design Optional explicit design declaration list; see `nl_fit()` and the design contract guide.
 #' @return An object of class `nlr_audit` containing summaries, warnings, and an audit trail.
 #' @examples
 #' # Example 1: okra fruit growth
@@ -45,11 +46,16 @@
 #' nl_audit(okra, "fruit_length", "day_after_flowering")
 #' nl_audit(fert, "grain_yield_Mg_ha", "P2O5_kg_ha", "soil_class")
 #' nl_audit(phys, "A_umol_CO2_m2_s", "PAR_umol_m2_s", "water_regime")
+#' d <- data.frame(id=1:6, dose=rep(1:3, each=2), y=1:6)
+#' sp <- list(type="DIC", experimental_unit="id", observational_unit="id",
+#'            resampling_unit="id", treatment="dose")
+#' nl_audit(d, "y", "dose", design=sp)$design$counts
 #' @export
-nl_audit <- function(data, response, predictor, group = NULL) {
+nl_audit <- function(data, response, predictor, group = NULL, design = NULL) {
   if (!is.data.frame(data)) {
     stop("`data` must be a data frame; got ", class(data)[1L], ".", call. = FALSE)
   }
+  contract <- .nl_design_contract(data, design)
   .nl_require_columns(data, c(response, predictor), "nl_audit()")
   y <- data[[response]]; x <- data[[predictor]]
   if (!is.numeric(x)) {
@@ -72,13 +78,13 @@ nl_audit <- function(data, response, predictor, group = NULL) {
   warnings <- character()
   if (anyNA(y) || anyNA(x)) warnings <- c(warnings, "Missing values detected in response or predictor.")
   if (length(unique(x[is.finite(x)])) < 5L) warnings <- c(warnings, "Fewer than five distinct predictor values; complex nonlinear models may be weakly identified.")
-  if (max(tabx) == 1L) warnings <- c(warnings, "No exact predictor replication detected; pure-error lack-of-fit decomposition is unavailable.")
+  if (length(tabx) && max(tabx) == 1L) warnings <- c(warnings, "No exact predictor replication detected; pure-error lack-of-fit decomposition is unavailable. Repeated predictor values alone do not establish independent replication.")
   q <- stats::quantile(y, c(.25,.5,.75), na.rm=TRUE); iqr <- q[3]-q[1]
   outlier_n <- if (is.finite(iqr) && iqr > 0) sum(y < q[1]-3*iqr | y > q[3]+3*iqr, na.rm=TRUE) else 0L
   structure(list(n=nrow(data), response=response, predictor=predictor, groups=if(is.null(grp)) 0L else nlevels(grp),
                  distinct_x=length(unique(x)), replicated_x=sum(tabx>1), missing=sum(!stats::complete.cases(y,x)),
                  response_range=range(y,na.rm=TRUE), predictor_range=range(x,na.rm=TRUE), extreme_outlier_flags=outlier_n,
-                 warnings=warnings,
+                 warnings=c(warnings,contract$flags), design=contract,
                  audit=c("Input columns validated","Predictor support inspected","Replication inspected","Scale/outlier screen completed")),
             class="nlr_audit")
 }
@@ -87,15 +93,12 @@ nl_audit <- function(data, response, predictor, group = NULL) {
 #' Returns the built-in model registry used by model-based fitting and teaching functions.
 #' @return A data frame describing model names, categories, parameters, and equations.
 #' @examples
-#' # Example 1: okra fruit growth
-#' okra <- nl_data("okra_growth_means")
-#' # Example 2: soil fertility
-#' fert <- nl_data("soil_fertility_p")
-#' # Example 3: plant physiology
-#' phys <- nl_data("plant_physiology_light")
-#' head(nl_models())
-#' subset(nl_models(), category == "fertility")
-#' subset(nl_models(), category == "physiology")
+#' # Identify available growth models and parameter names.
+#' subset(nl_models(),category=="growth",select=c(model,parameters))
+#' # Select fertilizer-response model candidates.
+#' subset(nl_models(),category=="fertility")
+#' # Inspect physiological response equations.
+#' subset(nl_models(),category=="physiology",select=c(model,equation))
 #' @export
 nl_models <- function() {
   reg <- .nl_registry()
@@ -105,7 +108,7 @@ nl_models <- function() {
 }
 #' Inspect one nonlinear model
 #'
-#' Provides equation, parameter names, category, starting-value suggestions, and teaching notes for a registered model.
+#' Provides equation, parameter names, category, starting-value suggestions, and teaching notes for a registered model. The domain field describes model-specific checks when implemented. The model_contract field distinguishes recommended scientific support from implemented checks and gives algebraic alternative parameterizations where available. The parameter_table includes dimensional units (X predictor, Y response, 1 dimensionless). Alternatives are descriptive, not automatically fitted or used to transform covariance. The parameter_bounds field describes separable scientific bounds and lists coupled restrictions; gradient_method describes the local diagnostic, not an optimizer gradient.
 #' @param model Registered model name.
 #' @return A structured list of model information.
 #' @examples
@@ -117,9 +120,21 @@ nl_models <- function() {
 #' nl_model_info("nonrectangular_hyperbola")
 #' @export
 nl_model_info <- function(model) {
-  reg <- .nl_registry(); if(!model %in% names(reg)) stop("Unknown model: ",model,call.=FALSE)
-  z <- reg[[model]]; gl <- .nl_parameter_glossary()
-  z$parameter_table <- data.frame(parameter=z$parameters,meaning=unname(gl[z$parameters]),row.names=NULL,check.names=FALSE)
+  reg <- .nl_registry(); if (!is.character(model) || length(model)!=1L || is.na(model) || !model %in% names(reg)) stop("Unknown model: ",paste(model,collapse=", "),call.=FALSE)
+  z <- reg[[model]]
+  contract <- .nl_model_contracts()[[model]]
+  z$parameter_table <- data.frame(parameter=z$parameters, meaning=contract$meaning,
+                                  unit=contract$units, row.names=NULL, check.names=FALSE)
+  z$domain <- .nl_model_domain_note(model)
+  z$parameter_bounds <- .nl_model_bounds(model)
+  z$gradient_method <- if(model %in% .nl_analytic_models()) "analytic parameter Jacobian (local diagnostic only)" else "finite differences with domain checks; nondifferentiable points rejected where detected"
+  z$model_contract <- list(schema_version=1L, predictor_domain=contract$predictor_domain,
+    recommended_parameters=contract$recommended_parameters, enforcement=contract$enforcement,
+    units_convention="X = predictor unit; Y = response unit; 1 = dimensionless; water content is a fraction",
+    limitation=contract$limitation,
+    alternative=if (nzchar(contract$alternative)) list(name=contract$alternative,
+      rhs=contract$alternative_rhs, forward=contract$forward, reverse=contract$reverse, units=contract$alternative_units,
+      scope="Algebraic equivalence on documented support; not an alternative fitting engine") else NULL)
   z$notes <- switch(z$category,
     sigmoidal="Use data spanning acceleration, inflection and plateau regions whenever possible; shape parameters can be weakly identified when one region is absent.",
     growth="Interpret asymptote, timing and rate only over scientifically supported predictor ranges; avoid extrapolating a plateau from early growth alone.",
@@ -129,13 +144,14 @@ nl_model_info <- function(model) {
     soil_hydraulic="Use physically defensible water-content and shape bounds and preserve repeated measurements within cores when present.",
     dose_response="Check response direction, predictor support around the central effective range and whether hormesis/inhibition is scientifically plausible before adding shape flexibility.",
     "Check parameter identifiability, scientific interpretation and the observed predictor range before extrapolation.")
-  z$starting_value_guidance <- "Use nl_start() for a data-informed first attempt, then nl_multistart() or nl_global_start() with scientifically plausible bounds when convergence is sensitive to initialization."
+  z$starting_value_guidance <- "Use nl_start() for a data-informed first attempt; optional adaptive, random, lhs, grid and allowlisted varpro searches return initialization proposals. Native fitting is separate."
+  z$variable_projection_parameters <- .nl_separable_parameters(model)
   z
 }
 #' Inspect backend capabilities
 #'
-#' Shows which scientific capabilities are implemented and which optional package provides each engine.
-#' @return A data frame with capability, engine, optional package, and availability.
+#' Reports declared capabilities, dependency probes and implementation restrictions. Availability is not scientific validation. Julia and Python are not initialized by this report.
+#' @return A data frame including capability, engine, package, dependency availability, runtime probe, implementation status, availability and scientific validation status. Unprobed external runtimes are conservatively unavailable.
 #' @examples
 #' nl_capabilities()
 #' subset(nl_capabilities(), capability == "mixed")
@@ -174,22 +190,14 @@ nl_capabilities <- function() {
     engine=c("Julia SciML: OrdinaryDiffEq + Lux","Julia SciML: OrdinaryDiffEq + SciMLSensitivity + Lux","Julia NeuralPDE","nlrFlow UDE decomposition","Julia SymbolicRegression.jl","nlrFlow + SciMLSensitivity outputs","nlrFlow dynamic design","Julia Optimization + differentiable model"),
     package=rep("internal",8),stringsAsFactors=FALSE)
   x <- rbind(x,extra)
-  x$available <- vapply(x$package,function(pkg) if(pkg=="internal") TRUE else requireNamespace(pkg,quietly=TRUE),logical(1))
-  sc <- x$capability %in% c("neural_ODE","universal_differential_equation","PINN","UDE_symbolic_discovery","dynamic_control")
-  sciml_ok <- .nl_sciml_capability_cached()
-  x$available[sc] <- sciml_ok
-  # Reticulate availability alone does not guarantee that the Python PySR environment is configured.
-  x$availability_note <- ifelse(x$capability=="symbolic_regression",
-    "TRUE means reticulate is installed; nl_symbolic() also checks for Python package pysr at runtime.","")
-  x$availability_note[sc & !sciml_ok] <-
-    "Julia found but required Julia packages are missing; run nl_sciml_setup(install = TRUE)."
-  x$availability_note[sc & sciml_ok] <- ""
+  x <- .nl_capability_evidence(x)
   x
 }
 #' Load a packaged teaching dataset
 #'
 #' Loads one of the frozen CSV teaching datasets distributed with nlrFlow.
 #' @param name Dataset name. Includes the original nonlinear-regression teaching data plus Scientific Machine Learning datasets prefixed with `sciml_`.
+#' @details Available names (rows): agronomy_growth (96), okra_growth_means (10), okra_growth_raw (530), plant_physiology_light (162), sciml_crop_growth (180), sciml_fertility_dynamic (117), sciml_fruit_growth (132), sciml_irrigation_horizon (15), sciml_physiology_dynamic (200), sciml_soil_water (105), soil_fertility_p (84), soil_infiltration (150), soil_p_sorption (108), soil_water_retention (135). See the dataset provenance topic for origin and limitations.
 #' @return A data frame.
 #' @examples
 #' # Example 1: raw okra observations

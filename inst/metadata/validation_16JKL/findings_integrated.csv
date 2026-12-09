@@ -1,0 +1,23 @@
+phase,id,finding,status,location,current_native
+16A,16A-01,v28 RMSE threshold,PATCHED_NATIVE_PENDING,vignettes/v28-symbolic-knowledge-discovery.Rmd,NOT_RUN
+16A,16A-02,integer/double curve pairs,PATCHED_NATIVE_PENDING,R/contrast-contract.R;man/nl_curve_test.Rd,NOT_RUN
+16A,16A-03,pkgdown local graphics,PATCHED_NATIVE_PENDING,vignettes/figures;vignettes/*.Rmd,NOT_RUN
+16A,16A-04,R CMD build/check,OPEN_RETEST_REQUIRED,full profile; testthat remains unresolved,NOT_RUN
+16B,E1,DBC delete-block BCa,PATCHED_NATIVE_PENDING,test-bootstrap-intervals-06d.R,NOT_RUN
+16B,E2,Small-draw DBC BCa rejection,PATCHED_NATIVE_PENDING,test-hierarchical-bootstrap-06b.R,NOT_RUN
+16B,16B-03,Composite and weighted block partitions,NEW_TESTS_NATIVE_PENDING,test-post-validation-16b.R,NOT_RUN
+16B,16B-04,Confirmatory coverage,OPEN,No coverage certification,NOT_RUN
+16C,E5,ODE trial rejection and maxsteps,PATCHED_NATIVE_PENDING,,NOT_RUN
+16C,E7,Michaelis-Menten positive profile,PATCHED_NATIVE_PENDING,,NOT_RUN
+16C,16C-03,Training-only refit and invalid inputs,NEW_TESTS_NATIVE_PENDING,,NOT_RUN
+16D,E3,Functional derivative,PATCHED_NATIVE_PENDING,,NOT_RUN
+16E,F1,Stacking boundary,PATCHED_NATIVE_PENDING,,NOT_RUN
+16F,E4,Backend record test,TEST_REVISED_NATIVE_PENDING,,NOT_RUN
+16F,E6,Economic delta test,TEST_REVISED_NATIVE_PENDING,,NOT_RUN
+16F,F2,Latent predictor names,TEST_REVISED_NATIVE_PENDING,,NOT_RUN
+16G,NIST,Original five nonmatching attempts preserved; additional data-derived multistart benchmark,INDEPENDENT_REFERENCE_PASS_NATIVE_PENDING,,NOT_RUN
+16H,SCIML_ZERO,Zero-scale mechanistic reference separated from learning,PATCHED_NATIVE_PENDING,,NOT_RUN
+16H,SCIML_DEFAULT,Adam Default limited to budget evidence; never success,PATCHED_NATIVE_PENDING,,NOT_RUN
+16H,SCIML_FLOAT,Float64 network params and states in neural ODE/UDE,PATCHED_NATIVE_PENDING,,NOT_RUN
+16H,SCIML_ALIAS,Reject zero-byte or unreadable executable paths,PATCHED_NATIVE_PENDING,,NOT_RUN
+16I,OPTIONAL,Real absence profile for selected optional backends,PREPARED_NATIVE_PENDING,,NOT_RUN

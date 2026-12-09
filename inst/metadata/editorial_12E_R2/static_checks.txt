@@ -1,0 +1,56 @@
+PASS: v08-bootstrap-inference.Rmd original content retained
+PASS: v08-bootstrap-inference.Rmd length
+PASS: v08-bootstrap-inference.Rmd R chunk fences
+PASS: v08-bootstrap-inference.Rmd unique named chunks
+PASS: v08-bootstrap-inference.Rmd no control characters
+PASS: v09-robust-quantile.Rmd original content retained
+PASS: v09-robust-quantile.Rmd length
+PASS: v09-robust-quantile.Rmd R chunk fences
+PASS: v09-robust-quantile.Rmd unique named chunks
+PASS: v09-robust-quantile.Rmd no control characters
+PASS: v10-gnls-factors.Rmd original content retained
+PASS: v10-gnls-factors.Rmd length
+PASS: v10-gnls-factors.Rmd R chunk fences
+PASS: v10-gnls-factors.Rmd unique named chunks
+PASS: v10-gnls-factors.Rmd no control characters
+PASS: v11-mixed-effects.Rmd original content retained
+PASS: v11-mixed-effects.Rmd length
+PASS: v11-mixed-effects.Rmd R chunk fences
+PASS: v11-mixed-effects.Rmd unique named chunks
+PASS: v11-mixed-effects.Rmd no control characters
+PASS: v12-bayesian.Rmd original content retained
+PASS: v12-bayesian.Rmd length
+PASS: v12-bayesian.Rmd R chunk fences
+PASS: v12-bayesian.Rmd unique named chunks
+PASS: v12-bayesian.Rmd no control characters
+PASS: v21-automatic-differentiation-rtmb.Rmd original content retained
+PASS: v21-automatic-differentiation-rtmb.Rmd length
+PASS: v21-automatic-differentiation-rtmb.Rmd R chunk fences
+PASS: v21-automatic-differentiation-rtmb.Rmd unique named chunks
+PASS: v21-automatic-differentiation-rtmb.Rmd no control characters
+PASS: v24-distributional-censoring-quantile.Rmd original content retained
+PASS: v24-distributional-censoring-quantile.Rmd length
+PASS: v24-distributional-censoring-quantile.Rmd R chunk fences
+PASS: v24-distributional-censoring-quantile.Rmd unique named chunks
+PASS: v24-distributional-censoring-quantile.Rmd no control characters
+PASS: v25-identifiability-state-space.Rmd original content retained
+PASS: v25-identifiability-state-space.Rmd length
+PASS: v25-identifiability-state-space.Rmd R chunk fences
+PASS: v25-identifiability-state-space.Rmd unique named chunks
+PASS: v25-identifiability-state-space.Rmd no control characters
+PASS: v26-gp-surrogate-abc-uncertainty.Rmd original content retained
+PASS: v26-gp-surrogate-abc-uncertainty.Rmd length
+PASS: v26-gp-surrogate-abc-uncertainty.Rmd R chunk fences
+PASS: v26-gp-surrogate-abc-uncertainty.Rmd unique named chunks
+PASS: v26-gp-surrogate-abc-uncertainty.Rmd no control characters
+PASS: all protected scientific files unchanged
+PASS: 43 vignette sources
+PASS: 124 Rd manuals
+PASS: all old files retained
+PASS: 9 selected vignettes
+PASS: 62 added worked problems
+PASS: new independent checks
+PASS: replayed independent checks
+PASS: other vignette sources unchanged
+PASS: all old metadata unchanged
+55/55 static checks. Native R/Julia NOT RUN.

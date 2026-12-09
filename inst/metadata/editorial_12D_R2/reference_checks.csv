@@ -1,0 +1,66 @@
+vignette,check,status
+V01,narrow full rank,PASS
+V01,narrow scaled Jacobian agrees with log-coordinate differences,PASS
+V01,broad full rank,PASS
+V01,broad scaled Jacobian agrees with log-coordinate differences,PASS
+V01,narrow worse conditioned,PASS
+V01,positive definite covariance,PASS
+V01,covariance identity,PASS
+V01,full variance positive and smaller than diagonal-only,PASS
+V02,grid minimum in expected region,PASS
+V02,continuous reference converged,PASS
+V02,continuous objective <= grid objective,PASS
+V02,grid optimum matches linear normal equation,PASS
+V02,day/week invariance,PASS
+V03,strictly increasing times,PASS
+V03,increments telescope,PASS
+V03,logistic landmark inversion,PASS
+V03,Gompertz landmark inversion,PASS
+V03,Gompertz inflection fraction,PASS
+V04,common support nonempty,PASS
+V04,crossing residual,PASS
+V04,area linearity,PASS
+V04,unit RMSE > row RMSE,PASS
+V05,integrated rate equals accumulated change,PASS
+V05,worked infiltration t=4,PASS
+V05,retention contents inside bounds,PASS
+V05,storage difference positive,PASS
+V05,Langmuir unit invariance,PASS
+V05,Freundlich unit invariance,PASS
+V05,Langmuir half saturation,PASS
+V06,economic grid vs analytic cost=0,PASS
+V06,boundary or stationarity cost=0,PASS
+V06,economic grid vs analytic cost=5,PASS
+V06,boundary or stationarity cost=5,PASS
+V06,economic grid vs analytic cost=15,PASS
+V06,boundary or stationarity cost=15,PASS
+V06,economic grid vs analytic cost=37.5,PASS
+V06,boundary or stationarity cost=37.5,PASS
+V06,economic grid vs analytic cost=50,PASS
+V06,boundary or stationarity cost=50,PASS
+V06,increment sufficiency,PASS
+V06,full asymptote fraction,PASS
+V06,expected optimum,PASS
+V06,worst outcome optimum,PASS
+V07,compensation,PASS
+V07,gross half saturation,PASS
+V07,net half saturation,PASS
+V07,rectangular limiting case,PASS
+V07,piecewise limiting case,PASS
+V07,quadratic relation,PASS
+V07,positive six-hour reference,PASS
+V01,90 percent saturation at nine K,PASS
+V02,identical initial slopes,PASS
+V02,small x predictions closer than high x predictions,PASS
+V02,midpoint recovered from fractional landmarks,PASS
+V02,scale recovered from fractional landmarks,PASS
+V03,observed day summaries contain finite SD,PASS
+V03,both last-day denominators positive,PASS
+V04,teaching plot identities,PASS
+V05,storage covariance positive definite,PASS
+V05,storage covariance identity,PASS
+V06,analytic optimum for cost 15,PASS
+V07,negative observations retained,PASS
+V07,plant identifiers,PASS
+V07,equal zero-light response,PASS
+V07,larger asymptote with lower initial slope,PASS

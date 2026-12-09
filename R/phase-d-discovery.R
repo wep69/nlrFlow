@@ -20,6 +20,7 @@
 #' @param python_env Optional reticulate Python environment name/path.
 #' @param seed Random seed forwarded when supported by PySR.
 #' @param ... Additional named arguments passed to `pysr.PySRRegressor`.
+#' @param validation_rows Optional unique integer row indices excluded from search; each candidate is evaluated on these rows with no automatic selection.
 #' @return An `nlr_symbolic` object containing the Python model and equation table.
 #' @examples
 #' \dontrun{
@@ -32,23 +33,42 @@ nl_symbolic <- function(data,response,predictors,niterations=200,
                         binary_operators=c("+","-","*","/"),
                         unary_operators=c("exp","log","sqrt"),maxsize=20,
                         model_selection=c("best","accuracy","score"),
-                        python_env=NULL,seed=20260817,...) {
+                        python_env=NULL,seed=20260817,...,validation_rows=NULL) {
+  .nl_symbolic_controls(niterations,maxsize,seed)
+  split <- .nl_symbolic_split(data,response,predictors,validation_rows)
   .nl_require("reticulate","PySR symbolic regression")
   model_selection<-match.arg(model_selection)
-  if(!response%in%names(data)||!all(predictors%in%names(data)))stop("response/predictors must be columns in data.",call.=FALSE)
+  if(!is.data.frame(data)||length(response)!=1L||!length(predictors)||anyDuplicated(predictors)||response%in%predictors||nrow(data)<3L||!response%in%names(data)||!all(predictors%in%names(data)))stop("response/predictors must be columns in data.",call.=FALSE)
   if(!is.numeric(data[[response]])||any(!vapply(data[predictors],is.numeric,logical(1))))stop("PySR response and predictors must be numeric.",call.=FALSE)
-  if(!is.null(python_env)) reticulate::use_python(python_env,required=FALSE)
+  if(any(!is.finite(as.matrix(data[c(response,predictors)])))) stop("PySR inputs must be finite.",call.=FALSE)
+  if(!is.null(python_env)) {
+    if(dir.exists(file.path(python_env,"conda-meta"))) reticulate::use_condaenv(python_env,required=TRUE) else if(dir.exists(python_env)) reticulate::use_virtualenv(python_env,required=TRUE) else if(file.exists(python_env)) reticulate::use_python(python_env,required=TRUE) else reticulate::use_condaenv(python_env,required=TRUE)
+  }
   pysr<-tryCatch(reticulate::import("pysr",delay_load=FALSE),error=function(e)e)
   if(inherits(pysr,"error"))stop("Python package 'pysr' is not available in the active reticulate environment. Install and configure PySR before using this backend.",call.=FALSE)
   args<-c(list(niterations=as.integer(niterations),binary_operators=as.list(binary_operators),
                unary_operators=as.list(unary_operators),maxsize=as.integer(maxsize),
                model_selection=model_selection,random_state=as.integer(seed),
                deterministic=TRUE,parallelism="serial"),list(...))
-  reg<-do.call(pysr$PySRRegressor,args)
-  X<-as.matrix(data[,predictors,drop=FALSE]);y<-as.numeric(data[[response]])
-  reg$fit(X,y,variable_names=as.list(predictors))
-  eq<-tryCatch(reticulate::py_to_r(reg$equations_),error=function(e)NULL)
-  structure(list(model=reg,equations=eq,response=response,predictors=predictors,
+  if(anyDuplicated(names(args))||any(!nzchar(names(args)))) stop("PySR extra arguments must be named and not duplicate explicit options.",call.=FALSE)
+  identity <- .nl_backend_identity("PySR",method="symbolic search")
+  identity$package <- "pysr"
+  identity$version <- as.character(pysr$`__version__`)
+  run <- .nl_backend_call(do.call(pysr$PySRRegressor,args),identity)
+  reg <- run$value
+  X<-as.matrix(data[split$train,predictors,drop=FALSE]);y<-as.numeric(data[[response]][split$train])
+  fit_run <- .nl_backend_call(reg$fit(X,y,variable_names=as.list(predictors)),identity)
+  eq<-reg$equations_
+  if(inherits(eq,"python.builtin.object")) eq<-reticulate::py_to_r(eq)
+  portable<-.nl_symbolic_portable(eq)
+  Xv <- as.matrix(data[split$validation,predictors,drop=FALSE])
+  validation <- .nl_symbolic_metrics(data[[response]][split$validation],function(i) as.numeric(reg$predict(Xv,index=as.integer(i-1L))),nrow(portable))
+  pycfg<-reticulate::py_config()
+  python_environment <- .nl_python_environment(pycfg)
+  metadata<-list(schema_version="2",environment=python_environment,seed=seed,settings_sha256=if(.nl_cache_portable(args)) digest::digest(args,algo="sha256") else NA_character_,python=pycfg$python,python_version=as.character(pycfg$version),pysr_version=as.character(pysr$`__version__`),training_sha256=digest::digest(data[split$train,c(response,predictors),drop=FALSE],algo="sha256"),data_sha256=digest::digest(data[c(response,predictors)],algo="sha256"),deterministic_requested=TRUE,parallelism="serial",status="candidate_search_completed")
+  record <- .nl_backend_record(identity,evidence="Candidate equation table checked; mechanism not validated",warnings=c(run$warnings,fit_run$warnings),
+    details=list(python=metadata$python,python_version=metadata$python_version,reticulate_version=.nl_backend_version("reticulate"),environment=python_environment))
+  structure(list(model=reg,equations=eq,portable_equations=portable,validation=validation,split=split,provenance=metadata,backend_record=record,response=response,predictors=predictors,
                  operators=list(binary=binary_operators,unary=unary_operators),
                  niterations=niterations,maxsize=maxsize,seed=seed,call=match.call()),
             class="nlr_symbolic")
@@ -78,13 +98,16 @@ nl_symbolic <- function(data,response,predictors,niterations=200,
 #' Combines predictive diagnostics with shape/domain checks. It can test finite
 #' extrapolation, positivity, monotonicity, response bounds, parameter bounds,
 #' and k-fold predictive error. Constraints are supplied explicitly so they are
-#' scientific assumptions rather than hidden package defaults.
+#' scientific assumptions rather than hidden package defaults. The `pass` field
+#' summarizes only the checks on the selected grid and parameter bounds. It does
+#' not certify convergence, identifiability, inferential validity or predictive
+#' adequacy. Review those separately, including failed or unavailable CV metrics.
 #'
 #' @param object A refit-capable `nlrfit`.
 #' @param predictor Main predictor used to build a dense validation grid.
 #' @param constraints Named list. Supported entries are `positive`, `monotonic`
 #'   (`increasing`, `decreasing`, or `none`), `response_range`, and
-#'   `parameter_bounds` (two-column matrix with parameter row names).
+#'   `parameter_bounds` (two-column numeric matrix with unique fitted parameter row names and finite ordered bounds). Invalid names and unassessable prediction constraints are not treated as passes.
 #' @param grid_n Number of grid points.
 #' @param extrapolation Fraction of observed predictor range added on each side.
 #' @param k Number of CV folds; set `NULL` to skip cross-validation.
@@ -100,14 +123,16 @@ nl_validate_candidate <- function(object,predictor,constraints=list(),grid_n=200
                                   extrapolation=.1,k=5,template=NULL,tolerance=1e-8) {
   if(!inherits(object,"nlrfit"))stop("object must be an nlrfit.",call.=FALSE)
   constraints <- .nl_check_constraint_names(constraints)
-  grid<-.nl_prediction_grid(object,predictor,grid_n,extrapolation,template);pred<-tryCatch(as.numeric(stats::predict(object$fit,newdata=grid)),error=function(e)rep(NA_real_,nrow(grid)))
-  finite_ok<-all(is.finite(pred));checks<-data.frame(check="finite_predictions",pass=finite_ok,violations=sum(!is.finite(pred)),stringsAsFactors=FALSE)
-  if(isTRUE(constraints$positive)){v<-sum(pred < -tolerance,na.rm=TRUE);checks<-rbind(checks,data.frame(check="positive_response",pass=v==0,violations=v))}
-  mono<-constraints$monotonic%||%"none";if(!mono%in%c("none","increasing","decreasing"))stop("constraints$monotonic must be none/increasing/decreasing.",call.=FALSE)
-  if(mono!="none"){dp<-diff(pred);v<-if(mono=="increasing")sum(dp < -tolerance,na.rm=TRUE) else sum(dp > tolerance,na.rm=TRUE);checks<-rbind(checks,data.frame(check=paste0("monotonic_",mono),pass=v==0,violations=v))}
-  if(!is.null(constraints$response_range)){rr<-as.numeric(constraints$response_range);if(length(rr)!=2||rr[1]>=rr[2])stop("response_range must contain lower < upper.",call.=FALSE);v<-sum(pred<rr[1]-tolerance|pred>rr[2]+tolerance,na.rm=TRUE);checks<-rbind(checks,data.frame(check="response_range",pass=v==0,violations=v))}
-  if(!is.null(constraints$parameter_bounds)){pb<-as.matrix(constraints$parameter_bounds);if(ncol(pb)!=2L||is.null(rownames(pb)))stop("parameter_bounds must be a two-column matrix/data frame with parameter row names.",call.=FALSE);cf<-coef(object);common<-intersect(names(cf),rownames(pb));v<-0L;if(length(common)){v<-sum(cf[common]<pb[common,1]-tolerance|cf[common]>pb[common,2]+tolerance)};checks<-rbind(checks,data.frame(check="parameter_bounds",pass=v==0,violations=v))}
-  resp<-.nl_response_name(object$formula);ob<-object$data[[resp]];pr<-as.numeric(stats::predict(object$fit,newdata=object$data));metrics<-data.frame(RMSE=.nl_rmse(ob,pr),MAE=.nl_mae(ob,pr),Bias=mean(pr-ob,na.rm=TRUE),AICc=.nl_aicc(object),CV_RMSE=NA_real_,CV_MAE=NA_real_)
+  .nl_candidate_controls(object$data,predictor,grid_n,extrapolation,template,tolerance,k)
+  cf <- if(is.null(constraints$parameter_bounds)) NULL else stats::coef(object)
+  constraints <- .nl_candidate_constraints(constraints,cf)
+  grid <- .nl_prediction_grid(object,predictor,grid_n,extrapolation,template)
+  pred <- tryCatch(stats::predict(object,newdata=grid),error=function(e) rep(NA_real_,nrow(grid)))
+  checks <- .nl_candidate_checks(pred,nrow(grid),constraints,cf,tolerance)
+  resp <- .nl_response_name(object$formula)
+  ob <- object$data[[resp]]
+  pr <- stats::predict(object,newdata=object$data)
+  metrics <- data.frame(RMSE=.nl_rmse(ob,pr),MAE=.nl_mae(ob,pr),Bias=mean(pr-ob,na.rm=TRUE),AICc=.nl_aicc(object),CV_RMSE=NA_real_,CV_MAE=NA_real_)
   if(!is.null(k)){cv<-tryCatch(nl_cv(object,k=min(k,nrow(object$data)-1L)),error=function(e)NULL);if(!is.null(cv)){metrics$CV_RMSE<-cv$RMSE;metrics$CV_MAE<-cv$MAE}}
   structure(list(pass=all(checks$pass),checks=checks,metrics=metrics,grid=grid,prediction=pred,
                  constraints=constraints,predictor=predictor,extrapolation=extrapolation),class="nlr_candidate_validation")
@@ -179,7 +204,7 @@ nl_discriminate <- function(fits,predictor,constraints=list(),grid_n=200,extrapo
   fits <- .nl_as_fit_list(fits, min_length = 2L)
   base<-fits[[1]];grid<-.nl_prediction_grid(base,predictor,grid_n,extrapolation);P<-matrix(NA_real_,nrow(grid),length(fits),dimnames=list(NULL,names(fits)))
   tab<-vector("list",length(fits))
-  for(i in seq_along(fits)){z<-fits[[i]];P[,i]<-tryCatch(as.numeric(stats::predict(z$fit,newdata=grid)),error=function(e)NA_real_);val<-tryCatch(nl_validate_candidate(z,predictor,constraints,grid_n,extrapolation,k),error=function(e)NULL);resp<-.nl_response_name(z$formula);ob<-z$data[[resp]];pr<-tryCatch(as.numeric(stats::predict(z$fit,newdata=z$data)),error=function(e)rep(NA_real_,length(ob)));tab[[i]]<-data.frame(model=names(fits)[i],AICc=.nl_aicc(z),RMSE=.nl_rmse(ob,pr),MAE=.nl_mae(ob,pr),CV_RMSE=if(is.null(val))NA else val$metrics$CV_RMSE,valid=if(is.null(val))FALSE else val$pass)}
+  for(i in seq_along(fits)){z<-fits[[i]];P[,i]<-tryCatch(as.numeric(stats::predict(z,newdata=grid)),error=function(e)NA_real_);val<-tryCatch(nl_validate_candidate(z,predictor,constraints,grid_n,extrapolation,k),error=function(e)NULL);resp<-.nl_response_name(z$formula);ob<-z$data[[resp]];pr<-tryCatch(as.numeric(stats::predict(z,newdata=z$data)),error=function(e)rep(NA_real_,length(ob)));tab[[i]]<-data.frame(model=names(fits)[i],AICc=.nl_aicc(z),RMSE=.nl_rmse(ob,pr),MAE=.nl_mae(ob,pr),CV_RMSE=if(is.null(val))NA else val$metrics$CV_RMSE,valid=if(is.null(val))FALSE else val$pass)}
   tab<-do.call(rbind,tab); amin<-min(tab$AICc,na.rm=TRUE); if(!is.finite(amin)){tab$delta_AICc<-NA_real_;tab$AICc_weight<-NA_real_}else{tab$delta_AICc<-tab$AICc-amin;w<-exp(-.5*tab$delta_AICc);tab$AICc_weight<-w/sum(w,na.rm=TRUE)};tab<-tab[order(!tab$valid,tab$AICc,tab$CV_RMSE),,drop=FALSE]
   D<-matrix(0,ncol(P),ncol(P),dimnames=list(colnames(P),colnames(P)));for(i in seq_len(ncol(P)))for(j in seq_len(ncol(P)))D[i,j]<-sqrt(mean((P[,i]-P[,j])^2,na.rm=TRUE))
   structure(list(ranking=tab,predictions=P,grid=grid,disagreement=D,predictor=predictor,constraints=constraints),class="nlr_discrimination")
@@ -214,7 +239,7 @@ nl_sequential_discovery <- function(fits,data_template,predictor,candidates,mode
   m<-length(fits);cand<-sort(unique(as.numeric(candidates)));if(n_points<1||n_points>length(cand))stop("Invalid n_points.",call.=FALSE)
   if(is.null(model_weights)){a<-vapply(fits,.nl_aicc,numeric(1));if(all(!is.finite(a)))w<-rep(1/m,m) else {a[!is.finite(a)]<-max(a[is.finite(a)])+20;ww<-exp(-.5*(a-min(a)));w<-ww/sum(ww)}}else{w<-as.numeric(model_weights);if(length(w)!=m||any(w<0)||sum(w)<=0)stop("model_weights must be non-negative and match fits.",call.=FALSE);w<-w/sum(w)};names(w)<-names(fits)
   noise<-vapply(fits,function(z){r<-tryCatch(as.numeric(stats::residuals(z$fit)),error=function(e)numeric());v<-stats::var(r,na.rm=TRUE);if(!is.finite(v)||v<=0)1 else v},numeric(1));noise_scale<-if(noise_adjust)sum(w*noise) else 1
-  score_one<-function(x){d<-data_template[1,,drop=FALSE];d[[predictor]]<-x;mu<-vapply(fits,function(z)tryCatch(as.numeric(stats::predict(z$fit,newdata=d))[1],error=function(e)NA_real_),numeric(1));if(any(!is.finite(mu)))return(NA_real_);wm<-sum(w*mu);sum(w*(mu-wm)^2)/noise_scale}
+  score_one<-function(x){d<-data_template[1,,drop=FALSE];d[[predictor]]<-x;mu<-vapply(fits,function(z)tryCatch(as.numeric(stats::predict(z,newdata=d))[1],error=function(e)NA_real_),numeric(1));if(any(!is.finite(mu)))return(NA_real_);wm<-sum(w*mu);sum(w*(mu-wm)^2)/noise_scale}
   selected<-numeric(0);score_tables<-list();avail<-cand
   for(k in seq_len(n_points)){eligible<-rep(TRUE,length(avail));refs<-c(existing,selected);if(length(refs)&&min_distance>0)eligible<-vapply(avail,function(x)all(abs(x-refs)>=min_distance),logical(1));sc<-rep(NA_real_,length(avail));sc[eligible]<-vapply(avail[eligible],score_one,numeric(1));tab<-data.frame(candidate=avail,score=sc,eligible=eligible);score_tables[[k]]<-tab;if(!any(is.finite(sc)))break;j<-which.max(sc);selected<-c(selected,avail[j]);avail<-avail[-j]}
   structure(list(selected=selected,scores=score_tables,weights=w,noise_variance=noise,predictor=predictor,candidates=cand,existing=existing,min_distance=min_distance,criterion="weighted predictive model-disagreement / residual-noise"),class="nlr_sequential_discovery")

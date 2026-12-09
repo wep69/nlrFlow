@@ -1,0 +1,6 @@
+case,reference_max_abs,physics_rmse,perturbed_physics_rmse,balance_max_abs_cm
+logistic,3.225830713660116e-10,1.3027517723675108e-09,0.09144571739796953,
+nutrient,1.964206575166827e-12,8.655759824361947e-09,0.16370697122770472,
+richards_thin,,,,1.8821619610087659e-13
+richards_irregular,,,,2.300975165611674e-15
+richards_regular,,,,1.6730865824710062e-15

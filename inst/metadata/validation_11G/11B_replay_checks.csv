@@ -1,0 +1,108 @@
+case,check,actual,expected,status
+regular,max first derivative error,1.7763568394002505e-15,0,PASS
+regular,max second derivative error,2.042810365310288e-14,0,PASS
+regular,endpoints not estimated,2,2,PASS
+irregular,max first derivative error,3.552713678800501e-15,0,PASS
+irregular,max second derivative error,3.552713678800501e-15,0,PASS
+irregular,endpoints not estimated,2,2,PASS
+logistic,all curve predictions finite,1,1,PASS
+logistic,alignment of refined and original x,0.0,0,PASS
+logistic,identical original responses after refinement,0.0,0,PASS
+gompertz,all curve predictions finite,1,1,PASS
+gompertz,alignment of refined and original x,0.0,0,PASS
+gompertz,identical original responses after refinement,0.0,0,PASS
+richards,all curve predictions finite,1,1,PASS
+richards,alignment of refined and original x,0.0,0,PASS
+richards,identical original responses after refinement,0.0,0,PASS
+chapman_richards,all curve predictions finite,1,1,PASS
+chapman_richards,alignment of refined and original x,0.0,0,PASS
+chapman_richards,identical original responses after refinement,0.0,0,PASS
+mitscherlich,all curve predictions finite,1,1,PASS
+mitscherlich,alignment of refined and original x,0.0,0,PASS
+mitscherlich,identical original responses after refinement,0.0,0,PASS
+michaelis_menten,all curve predictions finite,1,1,PASS
+michaelis_menten,alignment of refined and original x,0.0,0,PASS
+michaelis_menten,identical original responses after refinement,0.0,0,PASS
+hill,all curve predictions finite,1,1,PASS
+hill,alignment of refined and original x,0.0,0,PASS
+hill,identical original responses after refinement,0.0,0,PASS
+monomolecular,all curve predictions finite,1,1,PASS
+monomolecular,alignment of refined and original x,0.0,0,PASS
+monomolecular,identical original responses after refinement,0.0,0,PASS
+power,all curve predictions finite,1,1,PASS
+power,alignment of refined and original x,0.0,0,PASS
+power,identical original responses after refinement,0.0,0,PASS
+linear_plateau,all curve predictions finite,1,1,PASS
+linear_plateau,alignment of refined and original x,0.0,0,PASS
+linear_plateau,identical original responses after refinement,0.0,0,PASS
+quadratic_plateau,all curve predictions finite,1,1,PASS
+quadratic_plateau,alignment of refined and original x,0.0,0,PASS
+quadratic_plateau,identical original responses after refinement,0.0,0,PASS
+rectangular_hyperbola,all curve predictions finite,1,1,PASS
+rectangular_hyperbola,alignment of refined and original x,0.0,0,PASS
+rectangular_hyperbola,identical original responses after refinement,0.0,0,PASS
+nonrectangular_hyperbola,all curve predictions finite,1,1,PASS
+nonrectangular_hyperbola,alignment of refined and original x,0.0,0,PASS
+nonrectangular_hyperbola,identical original responses after refinement,0.0,0,PASS
+gaussian_peak,all curve predictions finite,1,1,PASS
+gaussian_peak,alignment of refined and original x,0.0,0,PASS
+gaussian_peak,identical original responses after refinement,0.0,0,PASS
+weibull_growth,all curve predictions finite,1,1,PASS
+weibull_growth,alignment of refined and original x,0.0,0,PASS
+weibull_growth,identical original responses after refinement,0.0,0,PASS
+von_bertalanffy,all curve predictions finite,1,1,PASS
+von_bertalanffy,alignment of refined and original x,0.0,0,PASS
+von_bertalanffy,identical original responses after refinement,0.0,0,PASS
+emax,all curve predictions finite,1,1,PASS
+emax,alignment of refined and original x,0.0,0,PASS
+emax,identical original responses after refinement,0.0,0,PASS
+exponential_decay,all curve predictions finite,1,1,PASS
+exponential_decay,alignment of refined and original x,0.0,0,PASS
+exponential_decay,identical original responses after refinement,0.0,0,PASS
+langmuir,all curve predictions finite,1,1,PASS
+langmuir,alignment of refined and original x,0.0,0,PASS
+langmuir,identical original responses after refinement,0.0,0,PASS
+freundlich,all curve predictions finite,1,1,PASS
+freundlich,alignment of refined and original x,0.0,0,PASS
+freundlich,identical original responses after refinement,0.0,0,PASS
+van_genuchten,all curve predictions finite,1,1,PASS
+van_genuchten,alignment of refined and original x,0.0,0,PASS
+van_genuchten,identical original responses after refinement,0.0,0,PASS
+log_logistic4,all curve predictions finite,1,1,PASS
+log_logistic4,alignment of refined and original x,0.0,0,PASS
+log_logistic4,identical original responses after refinement,0.0,0,PASS
+substrate_inhibition,all curve predictions finite,1,1,PASS
+substrate_inhibition,alignment of refined and original x,0.0,0,PASS
+substrate_inhibition,identical original responses after refinement,0.0,0,PASS
+brain_cousens,all curve predictions finite,1,1,PASS
+brain_cousens,alignment of refined and original x,0.0,0,PASS
+brain_cousens,identical original responses after refinement,0.0,0,PASS
+logistic,first derivative error decreases,1,1,PASS
+logistic,second derivative error decreases,1,1,PASS
+logistic,adaptive AUC versus closed form,359.05954543319535,359.05954543319524,PASS
+logistic,refined trapezoid improves,1,1,PASS
+logistic,refined duration versus exact,18.000003358049206,18.0,PASS
+michaelis_menten,first derivative error decreases,1,1,PASS
+michaelis_menten,second derivative error decreases,1,1,PASS
+michaelis_menten,adaptive AUC versus closed form,152.04209454403195,152.04209454403258,PASS
+michaelis_menten,refined trapezoid improves,1,1,PASS
+michaelis_menten,refined duration versus exact,17.99996399236643,18.0,PASS
+rectangular_hyperbola,first derivative error decreases,1,1,PASS
+rectangular_hyperbola,second derivative error decreases,1,1,PASS
+rectangular_hyperbola,adaptive AUC versus closed form,5611.101690655122,5611.101690655121,PASS
+rectangular_hyperbola,refined trapezoid improves,1,1,PASS
+rectangular_hyperbola,refined duration versus exact,755.5519519464362,755.5555555555555,PASS
+exponential_decay,first derivative error decreases,1,1,PASS
+exponential_decay,second derivative error decreases,1,1,PASS
+exponential_decay,adaptive AUC versus closed form,79.26737444445062,79.26737444445064,PASS
+exponential_decay,refined trapezoid improves,1,1,PASS
+exponential_decay,refined duration versus exact,3.4657808919057556,3.465735902799726,PASS
+equal_plateau,piecewise linear inclusive duration,3.0,3,PASS
+one_cross,piecewise linear inclusive duration,2.5,2.5,PASS
+two_cross,piecewise linear inclusive duration,3.0,3,PASS
+all_below,piecewise linear inclusive duration,0.0,0,PASS
+all_equal,piecewise linear inclusive duration,4.0,4,PASS
+logistic,phase lengths exhaust support,30,30,PASS
+richards,phase lengths exhaust support,30.0,30,PASS
+outside_left,phase lengths exhaust support,30,30,PASS
+outside_right,phase lengths exhaust support,30,30,PASS

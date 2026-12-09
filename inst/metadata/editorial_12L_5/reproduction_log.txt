@@ -1,0 +1,10 @@
+inst/infographics/F31_agronomic_economic_decision.svg: OK
+inst/infographics/F32_ode_states_and_flows.svg: OK
+inst/infographics/F33_dynamic_parameter_estimation.svg: OK
+inst/infographics/F34_neural_ode_and_ude.svg: OK
+inst/infographics/F35_pinn_and_water_balance.svg: OK
+inst/infographics/F36_symbolic_discovery.svg: OK
+inst/infographics/F37_dynamic_control.svg: OK
+inst/infographics/F38_treatment_contrasts.svg: OK
+inst/infographics/F39_practical_relevance.svg: OK
+inst/infographics/F40_interpretable_hybrid_reports.svg: OK

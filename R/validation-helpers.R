@@ -24,7 +24,8 @@
 #' @return TRUE invisibly
 #' @keywords internal
 .nl_validate_nlrfit <- function(object) {
-  if (!inherits(object, "nlrfit")) stop("object must be an nlrfit.", call. = FALSE)
+  .nl_fit_shape(object) # Malformed nlrfit object checked centrally.
+  .nl_check_object_schema(object) # Includes .nl_check_provenance(object).
   invisible(TRUE)
 }
 
@@ -121,10 +122,12 @@
 #' @return The constraints list, with synonyms renamed to canonical keys.
 #' @keywords internal
 .nl_check_constraint_names <- function(constraints) {
+  if (!is.list(constraints) || !is.null(dim(constraints)))
+    stop("constraints must be a named list.", call. = FALSE)
   if (!length(constraints)) return(constraints)
   nm <- names(constraints)
-  if (is.null(nm) || any(!nzchar(nm)))
-    stop("Every element of constraints must be named. Accepted: ",
+  if (is.null(nm) || anyNA(nm) || any(!nzchar(trimws(nm))) || anyDuplicated(nm))
+    stop("Every element of constraints must have a unique nonblank name. Accepted: ",
          paste(.NL_CONSTRAINT_KEYS, collapse = ", "), ".", call. = FALSE)
   synonyms <- intersect(nm, names(.NL_CONSTRAINT_SYNONYMS))
   if (length(synonyms)) {
@@ -193,23 +196,24 @@
 #' @return List with named lower and upper vectors
 #' @keywords internal
 .nl_prepare_bounds <- function(lower, upper, pnames) {
-  if (length(lower) == 1L) lower <- rep(lower, length(pnames))
-  if (length(upper) == 1L) upper <- rep(upper, length(pnames))
-  names(lower) <- names(upper) <- pnames
-  list(lower = lower, upper = upper)
+  if (is.null(pnames) || !length(pnames) || anyNA(pnames) || any(!nzchar(pnames)) || anyDuplicated(pnames))
+    stop("Starting values must have unique, nonempty parameter names.",call.=FALSE)
+  normalize <- function(x, label) {
+    if (!is.numeric(x) || anyNA(x)) stop(label," must be numeric and nonmissing.",call.=FALSE)
+    if (length(x)==1L && is.null(names(x))) x <- rep(x,length(pnames))
+    if (length(x)!=length(pnames)) stop(label," must have one value per parameter or be an unnamed scalar.",call.=FALSE)
+    if (!is.null(names(x))) {
+      if (anyDuplicated(names(x)) || !setequal(names(x),pnames)) stop(label," names must match the parameters.",call.=FALSE)
+      x <- x[pnames]
+    }
+    stats::setNames(as.numeric(x),pnames)
+  }
+  lower <- normalize(lower,"lower"); upper <- normalize(upper,"upper")
+  if (any(lower>=upper)) stop("Each lower bound must be strictly smaller than its upper bound.",call.=FALSE)
+  list(lower=lower,upper=upper)
 }
 
-# Session-level cache for the SciML capability probe. Checking Julia packages
-# costs a few seconds, so it is done once per session instead of on every call.
-.nl_sciml_cap_cache <- new.env(parent = emptyenv())
-
-#' Cached SciML availability probe including Julia packages
-#' @return Logical: TRUE only when Julia and the required Julia packages load.
-#' @keywords internal
+# Probe afresh: executable, environment and dependencies may change within a session.
 .nl_sciml_capability_cached <- function() {
-  if (!is.null(.nl_sciml_cap_cache$value)) return(.nl_sciml_cap_cache$value)
-  ok <- tryCatch(isTRUE(as.logical(nl_sciml_available(check_packages = TRUE))),
-                 error = function(e) FALSE)
-  .nl_sciml_cap_cache$value <- ok
-  ok
+  tryCatch(isTRUE(as.logical(nl_sciml_available(check_packages=TRUE))),error=function(e) FALSE)
 }

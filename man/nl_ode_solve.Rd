@@ -4,12 +4,12 @@
 \alias{nl_ode_solve}
 \title{Solve a deterministic ODE model}
 \usage{
-nl_ode_solve(state, times, func, parms, method = "lsoda", ...)
+nl_ode_solve(state, times, func, parms, method = "lsoda", ..., audit = NULL)
 }
 \arguments{
 \item{state}{Named initial state vector.}
 
-\item{times}{Numeric output times.}
+\item{times}{At least two finite, strictly monotone numeric output times.}
 
 \item{func}{ODE derivative function accepted by \code{deSolve::ode}.}
 
@@ -18,28 +18,30 @@ nl_ode_solve(state, times, func, parms, method = "lsoda", ...)
 \item{method}{ODE solver method.}
 
 \item{...}{Additional arguments to \code{deSolve::ode}.}
+
+\item{audit}{Optional named list: \code{refine} (logical), \code{factor} (tolerance reduction greater than one), \code{nonnegative} (state names), \code{invariants} (numeric matrix with one named column per state and named rows), and scalar comparison tolerances \code{atol} and \code{rtol}. Defaults are FALSE, 100, character(), NULL, 1e-5 and 1e-4. Refinement is restricted to LSODA, deterministic side-effect-free R callbacks, and named backend arguments without events or roots. Sampled-grid checks are not error bounds or proof of physical validity.}
 }
 \value{
 An \code{nlr_ode} object. Its \verb{$solution} element is the numeric matrix
 returned by \code{deSolve::ode} (first column \code{time}, one column per state),
 together with \verb{$times}, \verb{$states}, \verb{$parms}, \verb{$method}, \verb{$engine}, and
-\verb{$diagnostics}. \code{print()} shows the solution, \code{summary()} lists the model
+\verb{$diagnostics}, and optional \verb{$audit}. The primary solution is not replaced or clipped when the audit fails. \code{print()} shows the solution, \code{summary()} lists the model
 specification, and \code{[} and \code{as.data.frame()} are forwarded to the solution
 matrix, so \code{sol[, "B"]} and \code{as.data.frame(sol)} keep working.
 }
 \description{
 Routes initial-value ODE systems to \code{deSolve::ode}, enabling agronomic,
 soil-process, physiological, and environmental dynamic models that do not
-have a convenient closed-form nonlinear regression equation.
+have a convenient closed-form nonlinear regression equation. Incomplete, nonfinite or misaligned output trajectories are rejected. A backend record reports execution evidence, not numerical accuracy.
 }
 \examples{
 \dontrun{
-# Example 1: crop biomass with first-order approach to carrying capacity.
-f <- function(t,state,parms) list(c(parms["r"]*(parms["K"]-state[1])))
+# Example 1: crop biomass with density-dependent logistic growth.
+f <- function(t,state,parms) list(c(parms["r"]*state[1]*(1-state[1]/parms["K"])))
 nl_ode_solve(c(B=1),0:30,f,c(r=.08,K=20))
 # Example 2: soil nutrient mineralization pool.
 g <- function(t,state,parms) list(c(-parms["k"]*state[1]))
-nl_ode_solve(c(N=100),0:60,g,c(k=.03))
+nl_ode_solve(c(N=100),0:60,g,c(k=.03),audit=list(refine=TRUE,nonnegative="N"))
 # Example 3: physiological recovery after stress.
 h <- function(t,state,parms) list(c(parms["k"]*(parms["Amax"]-state[1])))
 nl_ode_solve(c(A=5),0:24,h,c(k=.2,Amax=30))

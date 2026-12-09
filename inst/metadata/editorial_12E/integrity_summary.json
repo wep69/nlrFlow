@@ -1,0 +1,14 @@
+{
+  "base_files": 968,
+  "modified": 18,
+  "added": 8,
+  "removed": 0,
+  "total_files": 976,
+  "revised_vignettes": 9,
+  "before_prose": 3120,
+  "after_prose": 10956,
+  "before_chunks": 42,
+  "after_chunks": 57,
+  "native_R": "NOT RUN",
+  "unchanged_R_man_tests_data_namespace": true
+}

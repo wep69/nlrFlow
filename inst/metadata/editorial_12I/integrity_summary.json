@@ -1,0 +1,14 @@
+{
+  "previous_files": 1106,
+  "current_files": 1121,
+  "changes": {
+    "ADDED": 15,
+    "MODIFIED": 11,
+    "UNCHANGED": 1095,
+    "REMOVED": 0
+  },
+  "manifest_exclusions": "change_manifest.csv and integrity_summary.json added; source manifest modified; hashes excluded to avoid self-reference",
+  "reference_checks": 64,
+  "static_checks": 37,
+  "native_execution": "NOT RUN"
+}

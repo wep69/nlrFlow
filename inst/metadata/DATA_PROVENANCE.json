@@ -5,7 +5,7 @@
     "status": "transcribed without changing numeric values"
   },
   "other_datasets": {
-    "source": "Frozen simulations created for nlrFlow teaching",
+    "source": "Frozen simulations, excluding okra_growth_raw and okra_growth_means",
     "seed": 20260817,
     "status": "simulated; not empirical claims"
   },
@@ -51,5 +51,10 @@
         "purpose": "dynamic design and bounded control examples"
       }
     }
+  },
+  "okra_growth_means": {
+    "source": "Arithmetic means by day_after_flowering of okra_growth_raw; original observations preserved",
+    "rows": 10,
+    "status": "Derived from user-provided data; not simulated; experimental unit IDs and measurement units require confirmation"
   }
 }

@@ -1,0 +1,101 @@
+function,section,category,manual,manual_title,native
+nl_audit,1,scientific,nl_audit.Rd,Audit data for nonlinear regression,NOT RUN
+nl_data,1,scientific,nl_data.Rd,Load a packaged teaching dataset,NOT RUN
+nl_interpret_parameters,2,scientific,nl_interpret_parameters.Rd,Interpret registered nonlinear model parameters,NOT RUN
+nl_model_info,2,scientific,nl_model_info.Rd,Inspect one nonlinear model,NOT RUN
+nl_models,2,scientific,nl_models.Rd,List registered nonlinear models,NOT RUN
+nl_teach,2,scientific,nl_teach.Rd,Teach a registered nonlinear model,NOT RUN
+nl_diagnose,3,scientific,nl_diagnose.Rd,Diagnose a nonlinear fit,NOT RUN
+nl_fit,3,scientific,nl_fit.Rd,Fit a nonlinear regression model,NOT RUN
+nl_fit_many,3,scientific,nl_fit_many.Rd,Fit multiple candidate nonlinear models,NOT RUN
+nl_global_start,3,scientific,nl_global_start.Rd,Global genetic-algorithm search for nonlinear starting values,NOT RUN
+nl_influence,3,scientific,nl_influence.Rd,Leave-one-out influence analysis,NOT RUN
+nl_multistart,3,scientific,nl_multistart.Rd,Multistart nonlinear least-squares search,NOT RUN
+nl_start,3,scientific,nl_start.Rd,Generate starting values,NOT RUN
+nl_curve_features,4,scientific,nl_curve_features.Rd,Describe rates and finite-support curve characteristics,NOT RUN
+nl_derive,4,scientific,nl_derive.Rd,Derive biological quantities from a fitted curve,NOT RUN
+nl_boot,5,scientific,nl_boot.Rd,Bootstrap nonlinear regression,NOT RUN
+nl_confint,5,scientific,nl_confint.Rd,Confidence intervals for nonlinear model parameters,NOT RUN
+nl_confregion,5,scientific,nl_confregion.Rd,Joint nonlinear parameter confidence region,NOT RUN
+nl_curvature,5,scientific,nl_curvature.Rd,Bates-Watts-style nonlinear curvature diagnostics,NOT RUN
+nl_predict,5,scientific,nl_predict.Rd,Predict from nonlinear models with uncertainty,NOT RUN
+nl_censored,6,scientific,nl_censored.Rd,Censored nonlinear Gaussian regression,NOT RUN
+nl_lrt,6,scientific,nl_lrt.Rd,Likelihood-ratio test for explicitly nested models,NOT RUN
+nl_mean_variance,6,scientific,nl_mean_variance.Rd,Joint nonlinear mean-variance regression,NOT RUN
+nl_measurement_error,6,scientific,nl_measurement_error.Rd,Nonlinear errors-in-variables regression,NOT RUN
+nl_mixed,6,scientific,nl_mixed.Rd,Fit nonlinear mixed-effects models,NOT RUN
+nl_quantile,6,scientific,nl_quantile.Rd,Fit nonlinear quantile regression,NOT RUN
+nl_quantile_mixed,6,scientific,nl_quantile_mixed.Rd,Nonlinear quantile mixed-effects regression through qrNLMM,NOT RUN
+nl_quantile_mixed_robust,6,scientific,nl_quantile_mixed_robust.Rd,Robust penalized nonlinear quantile mixed-effects sensitivity fit,NOT RUN
+nl_robust,6,scientific,nl_robust.Rd,Fit robust nonlinear regression,NOT RUN
+nl_saemix,6,scientific,nl_saemix.Rd,Fit an SAEM nonlinear mixed-effects model,NOT RUN
+nl_truncated,6,scientific,nl_truncated.Rd,Truncated nonlinear Gaussian regression,NOT RUN
+nl_abc,7,scientific,nl_abc.Rd,Approximate Bayesian computation for nonlinear simulators,NOT RUN
+nl_ad,7,scientific,nl_ad.Rd,Evaluate an RTMB objective and its automatic gradient,NOT RUN
+nl_bayes,7,scientific,nl_bayes.Rd,Fit Bayesian nonlinear models,NOT RUN
+nl_bayes_approx,7,scientific,nl_bayes_approx.Rd,Fast approximate Bayesian inference,NOT RUN
+nl_bayes_compare,7,scientific,nl_bayes_compare.Rd,Compare Bayesian nonlinear models with PSIS-LOO,NOT RUN
+nl_bayes_diagnose,7,scientific,nl_bayes_diagnose.Rd,Diagnose Bayesian nonlinear sampling,NOT RUN
+nl_bayes_rtmb,7,scientific,nl_bayes_rtmb.Rd,Run inference for a BayesRTMB model,NOT RUN
+nl_ppcheck,7,scientific,nl_ppcheck.Rd,Posterior predictive checks,NOT RUN
+nl_rtmb,7,scientific,nl_rtmb.Rd,Fit an RTMB automatic-differentiation objective,NOT RUN
+nl_sbc,7,scientific,nl_sbc.Rd,Simulation-based calibration for posterior algorithms,NOT RUN
+nl_compare,8,scientific,nl_compare.Rd,Compare fitted nonlinear models,NOT RUN
+nl_conformal,8,scientific,nl_conformal.Rd,Split conformal prediction for nonlinear regression,NOT RUN
+nl_conformal_group,8,scientific,nl_conformal_group.Rd,Cluster-aware and Mondrian conformal prediction,NOT RUN
+nl_cv,8,scientific,nl_cv.Rd,Target-aware predictive cross-validation,NOT RUN
+nl_model_average,8,scientific,nl_model_average.Rd,Average nonlinear conditional-mean predictions,NOT RUN
+nl_select,8,scientific,nl_select.Rd,Select the preferred candidate model,NOT RUN
+nl_simulate,8,scientific,nl_simulate.Rd,Simulate nonlinear scientific datasets,NOT RUN
+nl_design,9,scientific,nl_design.Rd,Locally optimal nonlinear experimental design,NOT RUN
+nl_error_decompose,9,scientific,nl_error_decompose.Rd,Decompose process and observation uncertainty in a state-space fit,NOT RUN
+nl_gp_discrepancy,9,scientific,nl_gp_discrepancy.Rd,Diagnose mechanistic-model discrepancy with a Gaussian process,NOT RUN
+nl_identify,9,scientific,nl_identify.Rd,Assess local parameter identifiability,NOT RUN
+nl_propagate,9,scientific,nl_propagate.Rd,Deterministic uncertainty propagation by cubature-like sigma points,NOT RUN
+nl_sensitivity,9,scientific,nl_sensitivity.Rd,Global sensitivity analysis for nonlinear model outputs,NOT RUN
+nl_structural_identify,9,scientific,nl_structural_identify.Rd,Screen local structural identifiability of a nonlinear mean function,NOT RUN
+nl_surrogate,9,scientific,nl_surrogate.Rd,Fit a surrogate for an expensive nonlinear simulator,NOT RUN
+nl_surrogate_validate,9,scientific,nl_surrogate_validate.Rd,Validate a nonlinear surrogate on independent simulator runs,NOT RUN
+nl_dynamic,10,scientific,nl_dynamic.Rd,Fit or solve advanced dynamic nonlinear mixed models,NOT RUN
+nl_neural_ode,10,scientific,nl_neural_ode.Rd,Fit a Neural ODE to an agronomic dynamic trajectory,NOT RUN
+nl_ode_fit,10,scientific,nl_ode_fit.Rd,Fit a deterministic dynamic model with known observation errors,NOT RUN
+nl_ode_sensitivity,10,scientific,nl_ode_sensitivity.Rd,Local parameter sensitivity of a deterministic ODE,NOT RUN
+nl_ode_solve,10,scientific,nl_ode_solve.Rd,Solve a deterministic ODE model,NOT RUN
+nl_pinn,10,scientific,nl_pinn.Rd,Fit a physics-informed neural network (PINN),NOT RUN
+nl_sciml_available,10,scientific,nl_sciml_available.Rd,Check whether the optional Julia/SciML backend is available,NOT RUN
+nl_sciml_info,10,scientific,nl_sciml_info.Rd,Inspect the SciML backend map,NOT RUN
+nl_sciml_setup,10,scientific,nl_sciml_setup.Rd,Prepare or install the optional Julia SciML environment,NOT RUN
+nl_state_space,10,scientific,nl_state_space.Rd,Fit a continuous-time stochastic state-space model through ctsmTMB,NOT RUN
+nl_ude,10,scientific,nl_ude.Rd,Fit a Universal Differential Equation (UDE),NOT RUN
+nl_control,11,scientific,nl_control.Rd,Optimize a bounded dynamic control schedule,NOT RUN
+nl_discover,11,scientific,nl_discover.Rd,Knowledge-guided nonlinear equation discovery,NOT RUN
+nl_discriminate,11,scientific,nl_discriminate.Rd,Discriminate among competing nonlinear models,NOT RUN
+nl_dynamic_design,11,scientific,nl_dynamic_design.Rd,Optimize measurement times for a dynamic SciML model,NOT RUN
+nl_missing_physics,11,scientific,nl_missing_physics.Rd,Extract and summarize the missing mechanism learned by a UDE,NOT RUN
+nl_next_measurement,11,scientific,nl_next_measurement.Rd,Select the next informative nonlinear measurement,NOT RUN
+nl_sequential_discovery,11,scientific,nl_sequential_discovery.Rd,Sequential experimental design for model discovery and discrimination,NOT RUN
+nl_symbolic,11,scientific,nl_symbolic.Rd,Symbolic regression through PySR,NOT RUN
+nl_ude_discover,11,scientific,nl_ude_discover.Rd,Discover symbolic equations from a learned UDE correction,NOT RUN
+nl_validate_candidate,11,scientific,nl_validate_candidate.Rd,Validate a candidate nonlinear equation against scientific constraints,NOT RUN
+nl_contrast,12,scientific,nl_contrast.Rd,Linear contrasts of nonlinear parameters,NOT RUN
+nl_curve_contrast,12,scientific,nl_curve_contrast.Rd,Compare scientific curve quantities in a common nonlinear fit,NOT RUN
+nl_curve_test,12,scientific,nl_curve_test.Rd,Compare nested curve specifications,NOT RUN
+nl_practical_effect,12,scientific,nl_practical_effect.Rd,Assess practical relevance of prespecified scientific effects,NOT RUN
+nl_decision,13,scientific,nl_decision.Rd,Scenario-based agronomic and economic decisions on a finite dose grid,NOT RUN
+nl_sciml_diagnose,13,scientific,nl_sciml_diagnose.Rd,"Diagnose Neural ODE, UDE, and PINN fits",NOT RUN
+nl_sciml_interpret,13,scientific,nl_sciml_interpret.Rd,Interpret sampled SciML trajectories and derivative contributions,NOT RUN
+%>%,14,infrastructure,pipe.Rd,Pipe operator,NOT RUN
+nl_cache_clear,14,infrastructure,nl_cache_clear.Rd,Clear all cached results,NOT RUN
+nl_cache_info,14,infrastructure,nl_cache_info.Rd,Show cache size,NOT RUN
+nl_capabilities,14,scientific,nl_capabilities.Rd,Inspect backend capabilities,NOT RUN
+nl_doctor,14,scientific,nl_doctor.Rd,Check the local nlrFlow scientific environment,NOT RUN
+nl_list_engines,14,infrastructure,nl_list_engines.Rd,List registered engines,NOT RUN
+nl_migrate_fit,14,infrastructure,nl_migrate_fit.Rd,Migrate a supported legacy nonlinear fit,NOT RUN
+nl_plot,14,scientific,nl_plot.Rd,Create publication-ready fitted-curve graphics,NOT RUN
+nl_plot_diagnostics,14,scientific,nl_plot_diagnostics.Rd,Create a publication-ready diagnostic panel,NOT RUN
+nl_register_engine,14,infrastructure,nl_register_engine.Rd,Register a custom fitting engine,NOT RUN
+nl_report,14,scientific,nl_report.Rd,Generate a reproducible Markdown analysis report,NOT RUN
+nl_save_plot,14,scientific,nl_save_plot.Rd,Save publication graphics,NOT RUN
+nl_table,14,scientific,nl_table.Rd,Create scientific result tables,NOT RUN
+nl_tutor,14,scientific,nl_tutor.Rd,Launch or return the nonlinear-regression tutor,NOT RUN
+nl_wizard,14,infrastructure,nl_wizard.Rd,Interactive analysis wizard,NOT RUN

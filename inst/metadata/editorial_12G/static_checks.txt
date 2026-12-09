@@ -1,0 +1,64 @@
+PASS: v20-dynamic-ode.Rmd balanced R fences
+PASS: v20-dynamic-ode.Rmd unique labels
+PASS: v20-dynamic-ode.Rmd package load and new laboratory
+PASS: v20-dynamic-ode.Rmd expanded
+PASS: v31-neural-ode-agronomy.Rmd balanced R fences
+PASS: v31-neural-ode-agronomy.Rmd unique labels
+PASS: v31-neural-ode-agronomy.Rmd package load and new laboratory
+PASS: v31-neural-ode-agronomy.Rmd expanded
+PASS: v32-ude-mechanistic-crop-growth.Rmd balanced R fences
+PASS: v32-ude-mechanistic-crop-growth.Rmd unique labels
+PASS: v32-ude-mechanistic-crop-growth.Rmd package load and new laboratory
+PASS: v32-ude-mechanistic-crop-growth.Rmd expanded
+PASS: v33-pinn-soil-water-richards.Rmd balanced R fences
+PASS: v33-pinn-soil-water-richards.Rmd unique labels
+PASS: v33-pinn-soil-water-richards.Rmd package load and new laboratory
+PASS: v33-pinn-soil-water-richards.Rmd expanded
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd balanced R fences
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd unique labels
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd package load and new laboratory
+PASS: v34-pinn-and-neural-dynamics-plant-physiology.Rmd expanded
+PASS: v35-missing-physics-fertility-and-soils.Rmd balanced R fences
+PASS: v35-missing-physics-fertility-and-soils.Rmd unique labels
+PASS: v35-missing-physics-fertility-and-soils.Rmd package load and new laboratory
+PASS: v35-missing-physics-fertility-and-soils.Rmd expanded
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd balanced R fences
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd unique labels
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd package load and new laboratory
+PASS: v36-ude-symbolic-mechanism-discovery.Rmd expanded
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd balanced R fences
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd unique labels
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd package load and new laboratory
+PASS: v37-sciml-diagnostics-and-reproducibility.Rmd expanded
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd balanced R fences
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd unique labels
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd package load and new laboratory
+PASS: v38-dynamic-design-and-optimal-measurement.Rmd expanded
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd balanced R fences
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd unique labels
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd package load and new laboratory
+PASS: v39-dynamic-irrigation-and-fertigation-control.Rmd expanded
+PASS: v40-full-sciml-discovery-cycle.Rmd balanced R fences
+PASS: v40-full-sciml-discovery-cycle.Rmd unique labels
+PASS: v40-full-sciml-discovery-cycle.Rmd package load and new laboratory
+PASS: v40-full-sciml-discovery-cycle.Rmd expanded
+PASS: eleven assigned vignettes
+PASS: 43 vignettes
+PASS: 124 Rd files
+PASS: R/ all previous files unchanged
+PASS: man/ all previous files unchanged
+PASS: inst/julia/ all previous files unchanged
+PASS: inst/extdata/ all previous files unchanged
+PASS: tests/ all previous files unchanged
+PASS: other vignette files unchanged
+PASS: all previous source paths preserved
+PASS: NAMESPACE unchanged
+PASS: block registry unchanged
+PASS: generic UDE spec only
+PASS: inverse PINN spec only
+PASS: population example repair
+PASS: v40 common cutoff and training refit
+PASS: version consistency
+PASS: 102 independent checks
+PASS: 263 earlier reference replay
+63/63 static checks. Native R/Julia NOT RUN.

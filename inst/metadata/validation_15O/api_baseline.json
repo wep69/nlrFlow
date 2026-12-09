@@ -1,0 +1,8 @@
+{
+  "version": "0.12.0.9028",
+  "namespace_sha256": "fa012ba53e56919b679622c5f2e9640aa97fa0924ed934b850b1491f2c920a20",
+  "exports": 100,
+  "freeze": "PROVISIONAL_STATIC_ONLY",
+  "release_authorized": false,
+  "native_api": "NOT_RUN"
+}

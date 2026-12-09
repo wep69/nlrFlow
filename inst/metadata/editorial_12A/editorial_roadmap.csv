@@ -1,0 +1,16 @@
+phase,scope,acceptance_deliverable,status
+12A,Inventory and editorial plan,"Complete inventories, crosswalk and acceptance rules",STATIC COMPLETE
+12B,Reference manuals,"Audit 100 exports and all 122 Rd; match signatures, defaults, return classes, references",PLANNED
+12C,Contrastive examples,279 scientific example scenarios minimum; audit 7 infrastructure exports separately; audit API reference vignettes,PLANNED
+12D,Foundations and classical regression,"v01–v07: principles, data, units, model families and applications",PLANNED
+12E,Advanced inference and Bayes,"v08–v12, v21, v24–v26: supported targets and diagnostics",PLANNED
+12F,"Prediction, design and discovery","v13, v16, v22–v23, v28–v29: selection, validation, uncertainty, sensitivity",PLANNED
+12G,Mechanistic and SciML,"v20, v31–v40: optional backends, temporal holdout, physical checks",PLANNED
+12H,Scientific interpretation,v14–v15 and proposed v43–v47; integrate Phase 11 without overstating scope,PLANNED
+12I,English integrative tutorial,Expand v42 EN to cover end-to-end workflow; audited links and examples,PLANNED
+12J,Portuguese integrative tutorial,"Expand v42 PT to equivalent scope, local terminology and language QA",PLANNED
+12K,Cheatsheets,10 proposed A4 two-page topic sheets; tested links and legibility,PLANNED
+12L,Infographics,"40 individual briefs, approved production method, scientific/visual review",PLANNED
+12M,HTML and PDF,"Render all 48 proposed vignettes; standalone HTML; indexed accessible PDFs, figures and cheatsheets",PLANNED
+12N,pkgdown site,"Navigation from 100 exports, topical articles, citation and validation status",PLANNED
+12O,Editorial release gate,"Native checks, example ledger, references, visual QA, accessibility, package and documentation ZIP",PLANNED

@@ -1,0 +1,65 @@
+vignette,check,actual,expected,status
+V43,logistic half,10.0,10.0,PASS
+V43,logistic maximum slope finite difference,1.6666666665088314,1.6666666666666667,PASS
+V43,Gompertz inflection mass,7.357588823428847,7.357588823428847,PASS
+V43,Gompertz half root,13.099538761744995,13.099538761744993,PASS
+V43,Richards half root,8.70416313399567,8.70416313399567,PASS
+V43,Richards inflection curvature,1.7763568394002505e-09,0.0,PASS
+V43,unit conversion day 0,0.00035972419924183116,0.00035972419924183116,PASS
+V43,unit conversion day 6,0.002384058440442351,0.002384058440442351,PASS
+V43,unit conversion day 12,0.01,0.01,PASS
+V43,unit conversion day 18,0.017615941559557646,0.017615941559557646,PASS
+V43,unit conversion day 24,0.019640275800758167,0.01964027580075817,PASS
+V43,Mitscherlich zero,3.0,3.0,PASS
+V43,Mitscherlich half increment,5.5,5.5,PASS
+V43,Mitscherlich initial derivative,0.14999997750564376,0.15,PASS
+V43,compensation root,44.444444444444436,44.44444444444444,PASS
+V43,rectangular half gross,10.0,10.0,PASS
+V43,effective saturation at characteristic suction,0.7071067811865476,0.7071067811865475,PASS
+V43,delta covariance,0.04938271604938273,0.04938271604938273,PASS
+V44,nonuniform first derivative,6.0,6.0,PASS
+V44,nonuniform second derivative,2.0,2.0,PASS
+V44,logistic area vs quadrature,359.05954543319535,359.05954543319524,PASS
+V44,fine trapezoid,359.0595378351079,359.05954543319524,PASS
+V44,logistic threshold duration,18.0,18.0,PASS
+V44,quadratic plateau onset,4.5,4.5,PASS
+V44,quadratic threshold width,72.3606797749979,72.36067977499789,PASS
+V44,net light at 100,2.0,2.0,PASS
+V44,two-hour carbon flux,14400.0,14400.0,PASS
+V44,signed area,0.0,0.0,PASS
+V44,absolute area,2.0,2.0,PASS
+V45,shared covariance,0.09,0.09,PASS
+V45,reciprocal CI bound 0,0.6839019838604574,0.6839019838604574,PASS
+V45,reciprocal CI bound 1,0.9358066142568536,0.9358066142568536,PASS
+V45,dose 2 ratio,1.25,1.25,PASS
+V45,dose 5 ratio,1.25,1.25,PASS
+V45,dose 8 ratio,1.25,1.25,PASS
+V45,dose area difference,8.185714285714283,8.185714285714287,PASS
+V45,area linearity,8.185714285714287,8.185714285714283,PASS
+V45,relative reversal,0.8,0.8,PASS
+V46,small precise TOST/CI agreement,1.0,1.0,PASS
+V46,large TOST/CI agreement,0.0,0.0,PASS
+V46,imprecise TOST/CI agreement,0.0,0.0,PASS
+V46,zero TOST/CI agreement,0.0,0.0,PASS
+V46,nonzero precise TOST/CI agreement,1.0,1.0,PASS
+V46,log lower reciprocal,0.9090909090909091,0.9090909090909091,PASS
+V46,log upper reciprocal,1.1111111111111112,1.1111111111111112,PASS
+V46,posterior region 0,0.0,0.0,PASS
+V46,posterior region 1,0.5,0.5,PASS
+V46,posterior region 2,0.16666666666666666,0.16666666666666666,PASS
+V46,posterior region 3,0.3333333333333333,0.3333333333333333,PASS
+V46,posterior partition sum,1.0,1.0,PASS
+V46,posterior noninferiority,0.8333333333333334,0.8333333333333334,PASS
+V47,known signed integral,8.0,8.0,PASS
+V47,neural signed integral,-4.0,-4.0,PASS
+V47,total signed integral,4.0,4.0,PASS
+V47,neural fraction,0.3333333333333333,0.3333333333333333,PASS
+V47,cancellation,0.6666666666666667,0.6666666666666666,PASS
+V47,known integral exact vs quadrature,-1.1353352832366126,-1.1353352832366128,PASS
+V47,hybrid terminal balance,0.8646647167633872,0.8646647167633873,PASS
+V47,training RMSE,0.0,0.0,PASS
+V47,holdout RMSE,0.5,0.5,PASS
+V47,partition integration duration,3.0,3.0,PASS
+V47,shallow bias,0.0,0.0,PASS
+V47,deep bias,-0.03,-0.03,PASS
+V47,seed neural RMS difference,0.10000000000000009,0.1,PASS

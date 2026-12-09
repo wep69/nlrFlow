@@ -1,0 +1,13 @@
+scenario,fold,n_train,n_test,n_gap,last_training_time,first_test_time
+regular,1,12,6,0,12.0,13.0
+regular,2,18,6,0,18.0,19.0
+regular,3,24,6,0,24.0,25.0
+ties_irregular,1,6,6,2,5.0,12.0
+ties_irregular,2,12,4,2,15.0,34.0
+unequal_blocks,1,4,4,2,4.0,7.0
+unequal_blocks,2,8,4,2,8.0,11.0
+unequal_blocks,3,12,4,2,12.0,15.0
+unequal_blocks,4,16,3,2,16.0,19.0
+unequal_replicates,1,8,6,3,4.0,6.0
+unequal_replicates,2,14,6,3,7.0,9.0
+unequal_replicates,3,20,6,3,10.0,12.0

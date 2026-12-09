@@ -23,3 +23,7 @@ nl_sciml_available(check_packages = FALSE)
 attr(nl_sciml_available(check_packages = FALSE), "julia")
 is.logical(nl_sciml_available(check_packages = FALSE))
 }
+
+\details{
+Windows execution aliases that cannot be read or have zero bytes are not accepted; set JULIA or julia= to the real binary. A package probe requires Project.toml and Manifest.toml, takes the cooperative environment lock, and does not establish scientific validity. Timeouts are configurable via \code{options(nlrFlow.julia_probe_timeout = 120)}.
+}

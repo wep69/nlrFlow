@@ -1,0 +1,6 @@
+file,title_en,functions,teaching_context,phase,status
+v43-parameter-interpretation.Rmd,"Parameter meaning, units and alternative parameterizations",nl_interpret_parameters;nl_model_info,"Growth curves, soil water retention, light response",12H,PLANNED
+v44-curve-features.Rmd,"Rates, areas and critical thresholds",nl_curve_features;nl_derive,"Crop growth, nutrient uptake, photosynthesis",12H,PLANNED
+v45-scientific-contrasts.Rmd,Treatment curves and scientific contrasts,nl_curve_contrast;nl_curve_test;nl_contrast,"Cultivar, nutrient and water-regime comparisons",12H,PLANNED
+v46-practical-relevance.Rmd,Uncertainty and practical relevance,nl_practical_effect;nl_curve_contrast,"Equivalence, noninferiority, posterior relevance",12H,PLANNED
+v47-sciml-interpretation.Rmd,Mechanistic interpretation and scientific reporting,nl_sciml_interpret;nl_report;nl_table,"UDE contribution, PINN diagnostics, reporting",12H,PLANNED

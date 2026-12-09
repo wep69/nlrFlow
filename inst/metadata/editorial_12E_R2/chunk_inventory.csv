@@ -1,0 +1,76 @@
+file,chunk,header,code_lines,eval_false,native_status
+v08-bootstrap-inference.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v08-bootstrap-inference.Rmd,2,eval=FALSE,5,True,NOT RUN
+v08-bootstrap-inference.Rmd,3,,3,False,NOT RUN
+v08-bootstrap-inference.Rmd,4,"bootstrap-independent, eval=FALSE",8,True,NOT RUN
+v08-bootstrap-inference.Rmd,5,bootstrap-design-reference,5,False,NOT RUN
+v08-bootstrap-inference.Rmd,6,r2-paired-bootstrap-reference,7,False,NOT RUN
+v09-robust-quantile.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v09-robust-quantile.Rmd,2,eval=FALSE,5,True,NOT RUN
+v09-robust-quantile.Rmd,3,eval=FALSE,4,True,NOT RUN
+v09-robust-quantile.Rmd,4,quantile-loss-reference,5,False,NOT RUN
+v09-robust-quantile.Rmd,5,"robust-quantile-lab, eval=FALSE",9,True,NOT RUN
+v09-robust-quantile.Rmd,6,r2-resistance-reference,5,False,NOT RUN
+v09-robust-quantile.Rmd,7,r2-quantile-strata-reference,5,False,NOT RUN
+v10-gnls-factors.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v10-gnls-factors.Rmd,2,eval=FALSE,5,True,NOT RUN
+v10-gnls-factors.Rmd,3,eval=FALSE,6,True,NOT RUN
+v10-gnls-factors.Rmd,4,gnls-covariance-reference,7,False,NOT RUN
+v10-gnls-factors.Rmd,5,"gnls-parameter-lab, eval=FALSE",5,True,NOT RUN
+v10-gnls-factors.Rmd,6,r2-gnls-irregular-reference,8,False,NOT RUN
+v10-gnls-factors.Rmd,7,r2-gnls-covariance-reference,7,False,NOT RUN
+v11-mixed-effects.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v11-mixed-effects.Rmd,2,eval=FALSE,5,True,NOT RUN
+v11-mixed-effects.Rmd,3,mixed-population-reference,5,False,NOT RUN
+v11-mixed-effects.Rmd,4,"mixed-plant-lab, eval=FALSE",9,True,NOT RUN
+v11-mixed-effects.Rmd,5,r2-hierarchical-pooling-reference,9,False,NOT RUN
+v11-mixed-effects.Rmd,6,r2-mixed-block-reference,5,False,NOT RUN
+v12-bayesian.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v12-bayesian.Rmd,2,"bayes-independent, eval=FALSE",16,True,NOT RUN
+v12-bayesian.Rmd,3,eval=FALSE,7,True,NOT RUN
+v12-bayesian.Rmd,4,eval=FALSE,5,True,NOT RUN
+v12-bayesian.Rmd,5,eval=FALSE,5,True,NOT RUN
+v12-bayesian.Rmd,6,eval=FALSE,18,True,NOT RUN
+v12-bayesian.Rmd,7,eval=FALSE,10,True,NOT RUN
+v12-bayesian.Rmd,8,eval=FALSE,13,True,NOT RUN
+v12-bayesian.Rmd,9,,3,False,NOT RUN
+v12-bayesian.Rmd,10,bayes-conjugate-reference,5,False,NOT RUN
+v12-bayesian.Rmd,11,r2-bayesian-treatment-reference,7,False,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,2,"rtmb-okra, eval=FALSE",7,True,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,3,"bayesrtmb, eval=FALSE",13,True,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,4,"local-laplace, eval=FALSE",4,True,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,5,"advi-family, eval=FALSE",4,True,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,6,ad-reference,8,False,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,7,variational-reference,3,False,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,8,r2-hessian-reference,14,False,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,9,r2-likelihood-normalization-reference,7,False,NOT RUN
+v24-distributional-censoring-quantile.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v24-distributional-censoring-quantile.Rmd,2,"qnlmm, eval=FALSE",10,True,NOT RUN
+v24-distributional-censoring-quantile.Rmd,3,"rqmix, eval=FALSE",3,True,NOT RUN
+v24-distributional-censoring-quantile.Rmd,4,"mv, eval=FALSE",3,True,NOT RUN
+v24-distributional-censoring-quantile.Rmd,5,"cens, eval=FALSE",8,True,NOT RUN
+v24-distributional-censoring-quantile.Rmd,6,"obs07d, eval=FALSE",8,True,NOT RUN
+v24-distributional-censoring-quantile.Rmd,7,observation-reference,4,False,NOT RUN
+v24-distributional-censoring-quantile.Rmd,8,"observation-lab, eval=FALSE",9,True,NOT RUN
+v24-distributional-censoring-quantile.Rmd,9,r2-observation-reference,7,False,NOT RUN
+v24-distributional-censoring-quantile.Rmd,10,r2-censor-substitution-reference,6,False,NOT RUN
+v25-identifiability-state-space.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v25-identifiability-state-space.Rmd,2,"id, eval=FALSE",3,True,NOT RUN
+v25-identifiability-state-space.Rmd,3,"ss, eval=FALSE",26,True,NOT RUN
+v25-identifiability-state-space.Rmd,4,state-identifiability-reference,4,False,NOT RUN
+v25-identifiability-state-space.Rmd,5,state-filter-reference,6,False,NOT RUN
+v25-identifiability-state-space.Rmd,6,r2-design-rank-reference,9,False,NOT RUN
+v25-identifiability-state-space.Rmd,7,r2-filter-missing-reference,15,False,NOT RUN
+v25-identifiability-state-space.Rmd,8,r2-profile-reference,9,False,NOT RUN
+v25-identifiability-state-space.Rmd,9,r2-state-covariance-reference,6,False,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,2,"gp, eval=FALSE",3,True,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,3,"surrogate, eval=FALSE",14,True,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,4,"propagate, eval=FALSE",3,True,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,5,"abc, eval=FALSE",3,True,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,6,"abc-fixed, eval=FALSE",7,True,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,7,surrogate-reference,6,False,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,8,propagation-reference,4,False,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,9,r2-gp-conditioning-reference,9,False,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,10,r2-cubature-reference,9,False,NOT RUN

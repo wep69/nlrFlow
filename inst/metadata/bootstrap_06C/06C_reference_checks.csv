@@ -1,0 +1,19 @@
+check,error,tolerance,status
+rademacher mean,0.0,1e-12,PASS
+rademacher variance,0.0,1e-12,PASS
+rademacher third moment,0.0,1e-12,PASS
+mammen mean,2.5357525350857064e-17,1e-12,PASS
+mammen variance,2.220446049250313e-16,1e-12,PASS
+mammen third moment,2.220446049250313e-16,1e-12,PASS
+webb mean,2.079307757378014e-18,1e-12,PASS
+webb variance,0.0,1e-12,PASS
+webb third moment,2.001068471029041e-17,1e-12,PASS
+weighted projection leverage sum,2.220446049250313e-16,1e-12,PASS
+moving centered pool L=3,3.6369374944617196e-17,1e-12,PASS
+circular marginal L=3,1.3877787807814457e-17,1e-12,PASS
+moving centered pool L=6,2.826022244500398e-17,1e-12,PASS
+circular marginal L=6,1.3877787807814457e-17,1e-12,PASS
+moving centered pool L=12,3.8517941670668696e-17,1e-12,PASS
+circular marginal L=12,2.0816681711721685e-17,1e-12,PASS
+all intervals finite,0.0,1e-12,PASS
+ordered endpoints,0.0,1e-12,PASS

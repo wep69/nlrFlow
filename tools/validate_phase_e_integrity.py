@@ -28,7 +28,7 @@ if nums and nums != list(range(1,75)): fail('Block numbers are not exactly 1:74'
 exports=scientific_exports(ROOT)
 if len(exports)!=83: fail(f'Expected 83 scientific exports, found {len(exports)}')
 infra=len(all_exports(ROOT))-len(exports)
-if infra!=6: fail(f'Expected 6 infrastructure exports, found {infra}')
+if infra!=7: fail(f'Expected 7 infrastructure exports, found {infra}')
 phase_e={'nl_sciml_available','nl_sciml_info','nl_sciml_setup','nl_neural_ode','nl_ude','nl_pinn','nl_missing_physics','nl_ude_discover','nl_sciml_diagnose','nl_dynamic_design','nl_control'}
 missing=phase_e-set(exports)
 if missing: fail('Missing Phase-E exports: '+', '.join(sorted(missing)))
@@ -73,7 +73,8 @@ for pkg in ['OrdinaryDiffEq','SciMLSensitivity','Lux','NeuralPDE','SymbolicRegre
 
 # Version.
 desc=(ROOT/'DESCRIPTION').read_text(encoding='utf-8')
-if 'Version: 0.3.0.9000' not in desc: fail('DESCRIPTION version is not 0.3.0.9000')
+expected_version = sys.argv[1] if len(sys.argv)>1 else '0.7.0.9002'
+if not re.search(r'^Version: '+re.escape(expected_version)+r'\s*$',desc,re.M): fail('DESCRIPTION version is not '+expected_version)
 
 if errors:
     print('PHASE-E INTEGRITY: FAIL')

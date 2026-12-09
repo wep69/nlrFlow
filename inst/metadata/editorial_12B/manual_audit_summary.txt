@@ -1,0 +1,21 @@
+Rd topics: 124
+Callable entries: 140
+Public: 100 (one imported pipe alias)
+S3: 21
+Internal callable topics: 19
+Local signatures compared: 139
+Explicit links: 12
+Local links: 11
+External links: 1
+Checks: 10/10
+PASS: all exports have unique aliases
+PASS: all registered S3 methods have unique aliases
+PASS: all local callable signatures match
+PASS: all local formals documented
+PASS: all callable topics have return value
+PASS: all titles and descriptions present
+PASS: no unresolved local explicit links
+PASS: no duplicate aliases
+PASS: all 100 exports covered
+PASS: all 21 S3 methods covered
+Native R parse, roxygen regeneration, example execution and scientific acceptance: NOT RUN

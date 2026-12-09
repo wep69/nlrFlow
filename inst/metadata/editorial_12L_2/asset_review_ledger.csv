@@ -1,0 +1,41 @@
+id,asset_stem,status,actual_filename,actual_format,width_px,height_px,sha256,generator,revision,reviewer,review_date,scientific_review,visual_review,decision,notes
+F01,F01_nonlinear_workflow,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F01_nonlinear_workflow.svg,SVG,,,bd9ed576298dd8b377549476813d19eb8fd30b85f6f25f6286a1e4f148478b76,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F02,F02_linear_versus_nonlinear_parameters,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F02_linear_versus_nonlinear_parameters.svg,SVG,,,76d5b52cf9fe3223240272de92c42d3212df9aec1eb60ce10475b9abf051ef45,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F03,F03_starting_values_and_convergence,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F03_starting_values_and_convergence.svg,SVG,,,8edf896d1faf7e6d2ee06a698a5fcd4524b29c7bd5eae13b64fcbc5f1edf98b6,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F04,F04_growth_model_families,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F04_growth_model_families.svg,SVG,,,4fa0acefb4ae7742f06716aec941c3a72c3ae63a677a53fee2cad0fd063ea2c2,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F05,F05_growth_rates_and_phases,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F05_growth_rates_and_phases.svg,SVG,,,15de8120a02007c754652918ff02eb59ee102d9745d5e26a971279ca6e21ed4d,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F06,F06_okra_data_hierarchy,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F06_okra_data_hierarchy.svg,SVG,,,a07c248557a9c64c2879d5aacc996423a050f700f87bd676a3b4d59be036eef2,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F07,F07_dose_response_and_plateaus,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F07_dose_response_and_plateaus.svg,SVG,,,094536673a1e41de1dd73a9b4e72a0fd7362f68484848b9203fac73851524a24,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F08,F08_soil_infiltration,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F08_soil_infiltration.svg,SVG,,,636ecd53113f4b7a3a059c57c64fed009e7a214dc025b2a06e7968375e2c8335,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F09,F09_soil_water_retention,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F09_soil_water_retention.svg,SVG,,,37406f6f12af20a785ccc02a75d9a8f8b04d2ca634f8bbe09f2764f2b47e1c6f,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F10,F10_phosphorus_sorption,PRODUCED_PRELIMINARY_REVIEW,inst/infographics/F10_phosphorus_sorption.svg,SVG,,,0a745d4ba88c23fbff7dddf8b43760e0a3e52230ffb6a23d33683395a28cfe12,Python/Matplotlib deterministic vector,12L.2,Assistant preliminary check,2026-12-07,PRELIMINARY_REFERENCE_CHECKS_PASS,PRELIMINARY_RENDER_INSPECTED,PENDING_FINAL_12L_6,Native SVG 1080 × 720 pt viewBox; PNG preview 1500 × 1000 px; no empirical fit; final review pending.
+F11,F11_photosynthetic_light_response,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F12,F12_residual_diagnostics,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F13,F13_heteroscedastic_errors,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F14,F14_experimental_dependence,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F15,F15_nonlinear_mixed_effects,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F16,F16_resistant_and_quantile_regression,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F17,F17_censoring_and_truncation,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F18,F18_measurement_error,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F19,F19_bootstrap_units,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F20,F20_confidence_versus_prediction,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F21,F21_bayesian_workflow,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F22,F22_mcmc_diagnostic_signals,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F23,F23_sbc_ranks,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F24,F24_psis_loo,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F25,F25_predictive_validation,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F26,F26_hierarchical_conformal,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F27,F27_model_combination,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F28,F28_parameter_identifiability,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F29,F29_global_sensitivity,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F30,F30_optimal_sampling,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F31,F31_agronomic_economic_decision,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F32,F32_ode_states_and_flows,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F33,F33_dynamic_parameter_estimation,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F34,F34_neural_ode_and_ude,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F35,F35_pinn_and_water_balance,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F36,F36_symbolic_discovery,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F37,F37_dynamic_control,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F38,F38_treatment_contrasts,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F39,F39_practical_relevance,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,
+F40,F40_interpretable_hybrid_reports,NOT_GENERATED,,,,,,,,,,PENDING,PENDING,PENDING,

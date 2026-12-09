@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F16_resistant_and_quantile_regression.png
 title: "Robust and quantile nonlinear regression"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,6 +14,13 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
+## Learning objectives and prerequisites
+
+Readers should be able to distinguish conditional means, resistant location estimators and conditional quantiles, diagnose influential observations, and choose an appropriate predictive score. Review residual diagnostics and the model registry first.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
+
 Robust and quantile engines are optional. They should be used to answer distinct scientific questions, not as automatic replacements for a poorly specified mean function.
 
 ```{r eval=FALSE}
@@ -21,3 +30,233 @@ nl_robust(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),raw,start)
 nl_quantile(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),raw,start,tau=.5)
 nl_quantile(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),raw,start,tau=.9)
 ```
+
+## Point targets and diagnostic scores (07C)
+
+Fit one quantile at a time. The pinball loss is asymmetric except at the median; comparing conditional quantiles by mean squared error alone changes the scientific target. The two empirical fractions below and at/below the fitted quantile bracket the target when ties occur. These summaries are descriptive, not a coverage certificate. Use independent test units and prespecified fitting choices for scientific calibration.
+
+```{r eval=FALSE}
+f <- nl_quantile(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),raw,start,tau=.9)
+p <- nl_predict(f)
+attr(p,"estimand")
+attr(p,"quantile_scores")
+```
+
+The current adapter does not return Gaussian likelihood criteria, covariance, confidence intervals or new-observation intervals for these estimators. Existing legacy specialized fits require refitting for point prediction.
+
+
+## Three objectives, three scientific questions
+
+The mean curve minimizes expected squared loss when the second moment exists. A median minimizes expected absolute loss. An upper conditional quantile identifies a response exceeded by a stated fraction of observations at the same predictor value. These are not interchangeable biological summaries. For crop stress tolerance, the lower quantile may describe vulnerable plants; for soil infiltration, the upper quantile may describe unusually permeable cores. Neither is automatically the potential yield or a physiological limit. The conditional distribution includes both biological variation and measurement noise unless the measurement process is explicitly modeled.
+
+An M-estimator minimizes a sum of losses $\rho(r_i/s)$, with scale $s$ and score $\psi=\rho'$. Huber's score equals the standardized residual near zero and is clipped at a threshold in the tails. This limits the effect of large vertical residuals but does not ensure resistance to leverage in nonlinear predictor space. A high-dose point may determine an asymptote while having a modest residual. Downweighting is an algorithmic operation, not a decision that the observation is erroneous. Retain the original values and examine their provenance and scientific interpretation. A contaminant in a chemical assay and a genuinely drought-damaged plant have different implications for the data model.
+
+For quantile regression, the pinball loss is $\rho_\tau(u)=u[\tau-I(u<0)]$. Underprediction of a high quantile is more costly than overprediction. For a positive residual of 2 and a negative residual of -2 at $\tau=0.9$, the losses are 1.8 and 0.2. At $\tau=0.5$ both equal 1. An average pinball score is meaningful only when comparing predictions of the same quantile on the same evaluation units. A Gaussian residual variance, Gaussian AIC and confidence interval formula cannot simply be attached to these fits.
+
+```{r quantile-loss-reference}
+pinball <- function(u,tau) u*(tau-(u<0))
+stopifnot(all.equal(pinball(c(2,-2),.9),c(1.8,.2)))
+u <- c(-2,-1,0,1,2)
+c(mean_loss=mean(u^2),median_loss=mean(pinball(u,.5)),
+  upper_loss=mean(pinball(u,.9)))
+```
+
+## Laboratory: synthetic saturation with contamination and varying spread
+
+Use an independent observation at each simulated row. The following model deliberately produces larger residual spread at high concentrations and adds a single large perturbation to illustrate sensitivity. The resulting contaminated sample is not evidence of a defective field measurement. The optional `robustbase` and `quantreg` routes must be installed and validated before comparison.
+
+```{r robust-quantile-lab, eval=FALSE}
+set.seed(1209)
+d <- data.frame(x=rep(seq(1,20,length.out=20),each=5))
+d$y <- 10*d$x/(4+d$x)+rnorm(nrow(d),0,.1+.025*d$x)
+d$y[20] <- d$y[20]+5
+start <- list(A=9,K=3)
+f0 <- nl_fit(y~A*x/(K+x),d,start=start,engine="nls")
+fM <- nl_robust(y~A*x/(K+x),d,start)
+f50 <- nl_quantile(y~A*x/(K+x),d,start,tau=.5)
+f90 <- nl_quantile(y~A*x/(K+x),d,start,tau=.9)
+```
+
+The upper quantile of a Gaussian response with mean $f(x)$ and SD $s(x)$ is $f(x)+z_{0.9}s(x)$. A quantile model restricted to the same saturation family may be misspecified even though the mean family is correct. It can also cross another independently estimated quantile. Check crossings over the common predictor support; do not silently sort predicted values after fitting. The current adapter fits separate quantiles and does not enforce joint noncrossing constraints. In a held-out test set, ties imply a bracketing interpretation: the fraction strictly below a candidate is no greater than the fraction at or below it. These empirical proportions can be noisy for small samples. Evaluate pinball loss and calibration across the relevant predictor range and independent units, not only across all rows.
+
+## Solved exercises
+
+**Exercise 1.** In a hypothetical soil with conditional mean 6 and SD 2 at one dose, find the 0.9 quantile under normal errors. It is $6+2\Phi^{-1}(0.9)$, about 8.563. It is not the 90% confidence upper endpoint of the mean.
+
+**Exercise 2.** A resistant fit reduces the asymptote after one point is downweighted. Does this establish that the point is wrong? No. The point may represent a real treatment response, high leverage, an unmodeled group or measurement error. Examine all four explanations and report a sensitivity analysis with the data retained.
+
+**Exercise 3.** Two independent models estimate the 0.9 quantile; one has smaller RMSE and the other smaller pinball loss on identical held-out units. For the quantile objective the pinball score is the appropriate direct comparison. RMSE describes a different loss. Neither score alone establishes local calibration or validity outside the design.
+
+## Reading and planned figure
+
+The CRAN [robust statistics task view](https://CRAN.R-project.org/view=Robust) distinguishes the available resistant estimators; the [robustbase reference manual](https://CRAN.R-project.org/package=robustbase) documents the optional backend. Planned F16 must label the mean, median and upper conditional quantile as different targets; it must not display an empirical prediction band as a confidence interval. Follow v24 for grouped and distributional models. No generated figure or native fit result is asserted here.
+
+## How the estimating equation changes the scientific target
+
+### Derive the score of a resistant nonlinear fit
+
+Let $r_i=y_i-f(x_i,\theta)$ and let $J_i$ denote the row vector of derivatives of $f$ with respect to its parameters. For a fixed positive scale $s$, minimization of $\sum_i\rho(r_i/s)$ gives an estimating equation proportional to $\sum_i J_i^\mathsf{T}\psi(r_i/s)=0$. For squared loss the score is unbounded in the vertical residual. For Huber loss with cutoff $c>0$, the score is $u$ when $|u|\le c$ and $c\operatorname{sign}(u)$ otherwise. The equivalent weight is $\psi(u)/u$, defined as one at zero. This is the basis for iterative reweighting in many implementations. When scale is estimated the actual equations also depend on its update rule. The precise loss, scale estimator and convergence contract of `nl_robust()` are determined by its native backend; the Huber formula here is an independent teaching example, not a claim about every supported method.
+
+The product of the score and the sensitivity vector is crucial. Clipping the score does not bound the contribution from an arbitrarily large sensitivity. In a saturation curve, high-dose data chiefly inform the capacity, and observations around the half-saturation region inform the scale parameter. In a growth curve, a small cluster of early observations may identify the rate poorly but still exert substantial leverage on the inflection estimate. A sensitivity analysis that removes an observation is different from assigning a resistant weight: one changes the dataset and the other changes the estimating equations. Neither proves that a record is wrong. Inspect measurement records, units, calibration events, treatment assignment and the biological mechanism. Keep the full-data fit as a reference and report how scientifically meaningful quantities change under the alternative analysis.
+
+### Quantiles and non-symmetric losses
+
+For a continuous conditional response distribution with cumulative distribution $F_x$, the expected pinball loss at a prediction $q$ has derivative $F_x(q)-\tau$. Its minimum occurs at the conditional $\tau$ quantile. If there is point mass, the derivative is replaced by one-sided derivatives and the minimizing set satisfies $F_x(q^-)\le\tau\le F_x(q)$. This explains the bracketed calibration summaries for tied observations. The score has units of the response, unlike squared loss. The number of observations below a fitted quantile depends on the data and any active constraints; do not assume it must be exactly $n\tau$ for a finite nonlinear fit.
+
+The usual conditional quantile interpretation does not automatically extend to a group-level population target. A median response within a typical plant, conditional on its random effect, need not equal the median across new plants. The quantile of a mixture is generally not the mixture of quantiles. For a simple illustration, suppose a new plant is equally likely to belong to one of two latent classes with normal response distributions. At a candidate value, compute the mixture CDF by averaging class CDFs, then solve the equation for the desired probability. Averaging class-specific quantiles answers another mathematical question. In grouped experiments, a quantile estimate can also be dominated by plants with more observations if each row receives equal weight. Decide whether the target represents a randomly chosen reading or a randomly chosen plant and use a method that actually addresses that target.
+
+### A calibration plot is not a confidence interval
+
+For validation at a fixed dose and an independently observed group, record the pinball loss and whether its response falls below the predicted quantile. Summarize these values by predeclared dose range or treatment. Across the entire dataset, deviations of opposite signs can cancel: the fitted upper quantile may be too low at early growth and too high at late growth, yet the global coverage fraction can be nominal. A local plot of empirical calibration is informative, but with few independent units the fractions are noisy. The model should not be tuned and evaluated on the same held-out data. If several quantiles are required to describe dispersion, audit crossings over the common design and quantify their extent. A crossing is a mathematical inconsistency between estimated quantile curves, even if each separate optimization succeeded. A constrained simultaneous quantile model may be preferable; it is not supplied by sorting outputs after fitting. If sorting is used as a separate predictive post-processing step, it must be declared and evaluated again.
+
+## Worked laboratory: sensitivity vectors and vertical resistance
+
+Consider a local residual linearization with three standardized residuals and derivative rows of very different magnitude. The first coefficient of the gradient from each observation is proportional to the product of its sensitivity and score. Choose residuals 0.5, 8 and 0.5; choose sensitivities 1, 1 and 30. The second is a vertical extreme, the third is a high-sensitivity observation with a moderate residual. Huber clipping at 1.5 reduces the second observation's score from 8 to 1.5 but leaves the third observation's score at 0.5. Its contribution is still 15. These numbers are not influence-function estimates for the complete nonlinear fit: they omit the inverse curvature, scale estimation and joint parameter directions. They do show why a large residual alone is insufficient to diagnose influence.
+
+```{r r2-resistance-reference}
+u <- c(.5,8,.5); J <- c(1,1,30); c0 <- 1.5
+psi <- pmax(-c0,pmin(c0,u))
+weight <- ifelse(u==0,1,psi/u)
+stopifnot(all.equal(J*psi,c(.5,1.5,15)))
+data.frame(u,J,weight,squared_score=J*u,resistant_score=J*psi)
+```
+
+In a real example, examine the numerical Jacobian at the fit, the fitted weight and the residual simultaneously. A very small weight can reflect a physically different population that should be modeled rather than suppressed. Conversely, a high-sensitivity point can be the only valid information near saturation and therefore should not be removed merely because it is influential. Document the purpose of the resistant estimator: protection against a contamination mechanism, a descriptive location curve, or a sensitivity comparison with the usual mean. If the target is upper-tail risk, resistance to extremes may remove the very phenomena of interest. Quantile fitting is often a better description of that risk, but its upper-tail sample information may be sparse. In an agronomic trial, rare extreme drought responses must be evaluated in context rather than automatically treated as noise.
+
+## Choosing a loss for model assessment
+
+For two models fitted to estimate a median, the average absolute prediction error on the same independent evaluation units ranks their median performance. For upper quantiles, use pinball loss at the declared probability. For a resistant location estimate, specify the score used for the scientific target, as a location functional need not coincide with the conditional mean under skewness. Gaussian AIC is a likelihood-based quantity, not a general model-selection device for all loss functions. Do not compare it to a quantile objective that lacks the same normalized density. If a likelihood-based asymmetric distribution is used, distinguish its working likelihood from the scientific distribution. A quantile parameter can be estimable under a working loss even when the associated asymmetric Laplace distribution is not a good generative model. Uncertainty procedures need separate justification.
+
+Design-aware validation requires the same units, weights and predictor support for all candidates. If a model fails for a particular held-out plant or produces a nonfinite response, report the failure and compare the common successful subset only as a secondary descriptive analysis. A small average score calculated after excluding the most difficult conditions can be misleading. For a practical endpoint such as the tenth percentile of biomass under drought, assess whether the estimate is positive, whether the training set includes comparable drought intensity, and whether the effective number of independent plants is sufficient for lower-tail inference. This is not automatic certification supplied by `nl_quantile()` or `nl_quantile_mixed_robust()`.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: A lower-tail target under drought
+
+**Question.** At one water potential suppose the response has a normal conditional distribution with mean 8 and SD 2. A drought tolerance assessment targets the 10th percentile rather than mean yield.
+
+**Solution.** The tenth percentile is $8+2\Phi^{-1}(0.1)=5.4369$. The 90th percentile is 10.563. These quantities describe conditional response variation, not sampling uncertainty of the mean.
+
+**Scientific interpretation.** A lower-tail target may be useful for vulnerable plants, but its scientific interpretation depends on the mixture of biological and measurement variation. A normal model may be inappropriate near a zero biomass boundary.
+
+**Extension for the reader.** Compare a Gaussian location-scale model with direct nonlinear quantile regression using independent drought-exposure units and the same lower-tail score.
+
+### Problem 2: Choosing among upper-quantile predictions
+
+**Question.** Two candidate 0.9-quantile models give predictions (6,8,10) and (8,9,10) for observed responses (7,10,9). Compare mean pinball losses.
+
+**Solution.** The first residual vector is (1,2,-1), giving mean loss 0.93333. The second is (-1,1,-1), giving mean loss 0.36667. The second model has lower empirical pinball loss.
+
+**Scientific interpretation.** Three observations cannot establish general calibration or future superiority. The asymmetric score evaluates the declared quantile target and penalizes underprediction more strongly.
+
+**Extension for the reader.** Repeat the comparison by independent plant or plot, using a held-out set not employed to choose tuning parameters. Show the distribution of paired loss differences.
+
+### Problem 3: Ties and a discrete assay
+
+**Question.** At a candidate quantile of 5, an assay produces 20 observations: 14 below 5, four exactly 5 and two above. Check the empirical quantile bracket for tau equal to 0.8.
+
+**Solution.** The strict fraction is 0.70 and the inclusive fraction is 0.90. The target 0.80 lies between them. No unique exact equality of the below fraction to 0.80 is required by the empirical pinball minimizer.
+
+**Scientific interpretation.** This is a descriptive check at one condition. Rounding and detection limits can induce ties. A continuous conditional distribution model may require explicit treatment of the recording process.
+
+**Extension for the reader.** If the recorded value 5 actually means a censoring limit, do not treat all four ties as exact observations. Compare the observation likelihood in v24.
+
+### Problem 4: Quantile crossing on a common support
+
+**Question.** At three doses a fitted median is (4,7,10) and an upper quantile is (5,6.8,12). Identify crossings and their magnitude.
+
+**Solution.** At the second dose, the upper quantile is below the median by 0.2 response units. The other two evaluated points are ordered. Crossing between grid points remains possible even when sampled points are ordered.
+
+**Scientific interpretation.** A tiny crossing may be caused by estimation noise, but the joint predictive distribution is not valid there. A numerical correction that sorts the two values changes the estimators.
+
+**Extension for the reader.** Evaluate the curves on a dense grid within common support and report the maximum crossing and affected region. Consider a constrained joint model or prespecified post-processing validated independently.
+
+### Problem 5: Mixture of conditional medians
+
+**Question.** Half of new plants belong to a latent class with normal mean 4 and SD 0.5; the other half have mean 8 and SD 2. Find the median of the mixture and compare it to the average class medians.
+
+**Solution.** Solve $0.5\Phi((q-4)/0.5)+0.5\Phi((q-8)/2)=0.5$. The root is 4.8, whereas the average of the two medians is 6.
+
+**Scientific interpretation.** The quantile of a mixture is not generally the average quantile. The population target requires the full conditional distributions and mixing weights.
+
+**Extension for the reader.** For a new farm with multiple soil classes, define whether weights are fractions of farms, area or sampled soil cores. Each weighting defines a different mixture.
+
+### Problem 6: Resistant influence is not a measurement verdict
+
+**Question.** Two observations have standardized residuals 6 and 0.8 and local sensitivities 1 and 12. Use a Huber score cutoff of 1.5 and compare their local score contributions.
+
+**Solution.** The clipped contributions are $1(1.5)=1.5$ and $12(0.8)=9.6$. Under squared loss they would be 6 and 9.6. The high-sensitivity observation remains important.
+
+**Scientific interpretation.** These are local estimating-equation contributions, not full influence measures. They demonstrate why resistance to vertical extremes does not automatically protect against nonlinear leverage.
+
+**Extension for the reader.** Inspect the response model near the high-sensitivity region, repeat with plausible perturbations and retain measurement provenance. Do not equate weight magnitude with record quality.
+
+### Problem 7: Equal plant weight versus equal reading weight
+
+**Question.** One plant supplies two held-out errors with pinball losses 0.2 and 0.4; another supplies six readings each with loss 0.9. Compare a row-weighted score and an equal-plant score.
+
+**Solution.** The row-weighted average is 0.75. The equal-plant average is $[(0.2+0.4)/2+0.9]/2=0.6$. The difference reflects the weights, not a numerical disagreement.
+
+**Scientific interpretation.** The appropriate target depends on deployment: a random reading or a random plant. The same distinction applies to mean error and quantile calibration.
+
+**Extension for the reader.** Predeclare the weighting and report both if scientifically meaningful. Do not choose the favorable weighting after model fitting.
+
+### Problem 8: Tail calibration has limited precision
+
+**Question.** An independently validated upper quantile is exceeded by 4 of 20 plants. Compare the observed exceedance with the target 0.1 and calculate its binomial standard error at the target.
+
+**Solution.** The observed fraction is 0.20. Under independent Bernoulli exceedances with probability 0.1, the standard error of the fraction is 0.067082. The observed deviation is about 1.4907 such standard errors.
+
+**Scientific interpretation.** This is a reference calculation, not a calibrated test after model selection. Small samples and grouped dependence limit conclusions about tail calibration.
+
+**Extension for the reader.** Design an independent validation with more plants and predeclared dose strata; use exact binomial intervals or a justified grouped method rather than a large-sample approximation when counts are sparse.
+
+## A deeper comparison of resistant and quantile estimating targets
+
+### Skewness changes the interpretation even without contamination
+
+Consider a positive physiological response with a multiplicative error mechanism $Y=f(x)\exp(E)$, where $E\sim N(0,s^2)$. The latent reference $f(x)$ is the conditional median of the observations. The mean is $f(x)\exp(s^2/2)$ and the conditional quantile is $f(x)\exp[s\Phi^{-1}(\tau)]$. With $s=0.5$, the mean is about 13.3 percent higher than the median. This difference occurs even though every generated observation follows the model exactly. It is therefore inappropriate to interpret disagreement between a squared-loss curve and a median curve as evidence of contaminated measurements. A resistant location estimator with a symmetric score is not generally centered at either the mean or median of this asymmetric conditional distribution. Its target is defined by the expected estimating equation and the adopted scale. In a nonlinear model the target also depends on the restrictions imposed on the curve family.
+
+If the log transformation is scientifically appropriate, the conditional mean of log response describes a different quantity from the conditional arithmetic mean. Exponentiating a fitted log mean gives a geometric mean, not an arithmetic mean unless appropriate conditions and retransformation corrections are addressed. A quantile transforms more directly: for a strictly increasing transformation, the transformed quantile equals the quantile of the transformed variable. This property can be useful for positive responses, but the loss and weighting after transformation may still produce different finite-sample fits within a restricted model family. A logarithmic scale can also hide absolute deviations that matter agronomically, such as kilograms of biomass lost. Choose the modeling and reporting scale based on the scientific decision, not solely on a symmetric residual plot.
+
+### Distinguish biological heterogeneity from an influential observation
+
+Suppose a plant physiology experiment contains two water regimes and several plants within each regime. The response of one plant is consistently lower over the whole light-response curve. A resistant fit that pools all regimes may downweight that plant's trajectory, but a model containing plant-level random effects might instead describe genuine biological variation. If the plant is recorded as receiving a different water treatment, the issue could be a data-linkage problem. If a measurement series was taken immediately after instrument recalibration, a time-specific observation bias is another explanation. These hypotheses imply different data-generating processes and different predictions. Review the design and laboratory notes before interpreting weights. Retain a primary analysis based on the planned design, and use resistant and alternative distributional models as documented sensitivity analyses. If exclusion is justified by an independently established protocol violation, record the criterion and show its effect on the estimand.
+
+The same distinction matters for a mixed quantile model. A conditional quantile effect after accounting for plant-specific deviations concerns the within-plant conditional distribution, not the marginal distribution of a randomly selected plant. The penalized sensitivity procedure in the package is not a substitute for the likelihood-based mixed quantile model. Its penalty defines the objective and may change how much unit-specific variation is attributed to the group component. Inspect the target quantile, the estimated group deviations, the loss and penalty contributions, and the convergence evidence separately. A comparison with a Gaussian mixed model is useful as a sensitivity exercise, but a difference in estimated parameters is expected when the estimands differ. Do not attach standard Gaussian covariance or likelihood-based AIC to a penalized loss unless the relevant inferential model is actually implemented and validated.
+
+### Laboratory: calibration by dose stratum and group
+
+Define two dose strata, each with ten independent reference plants. Suppose a candidate upper quantile is exceeded by zero plants in the first stratum and two in the second. The aggregate exceedance is 10 percent, matching the nominal 0.9 quantile, but the strata differ. This example illustrates a diagnostic question rather than evidence of statistically established miscalibration. The independent counts are small. A meaningful validation reports each stratum, its denominator and the underlying units. If each plant contributes multiple readings, compute the intended unit-level outcome and use uncertainty procedures compatible with within-plant dependence. Do not treat twenty dates from one plant as twenty independent calibration trials.
+
+```{r r2-quantile-strata-reference}
+stratum <- c(rep("early",10),rep("late",10))
+exceeds <- c(rep(FALSE,10),rep(TRUE,2),rep(FALSE,8))
+tab <- aggregate(exceeds~stratum,FUN=mean)
+stopifnot(mean(exceeds)==.1)
+list(aggregate=mean(exceeds),by_stratum=tab)
+```
+
+A full exercise can compare the ordinary mean, median and 0.9 quantile on independent held-out plants under a known asymmetric generator. For the median and upper quantile, calculate pinball losses at their respective targets, and do not directly compare absolute loss magnitudes across different quantile levels as though they shared an identical decision cost. For the mean, calculate squared error or another predeclared score suitable for that estimand. Plot the observed responses and each prediction with labeled target. When quantile crossings occur, report where they occur rather than suppressing them. Evaluate the behavior of the method under a clean skewed distribution as well as under contamination, because those two cases answer different scientific questions. A simulation that includes only outliers cannot tell whether a resistant estimator is appropriate for ordinary skewed biological variability.
+
+
+## Complementary reading for the extended laboratories
+
+- [Koenker (2005), Quantile Regression](https://doi.org/10.1017/CBO9780511754098). Quantile objectives and inference.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F16 | Resistant and quantile regression {#fig-f16}
+
+```{r infographic-f16-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F16. Resistance to extreme observations and estimation of conditional quantiles answer different scientific questions.", fig.alt="Three-panel conceptual diagram: asymmetric scatter around conditional mean and median curves. 0.1, 0.5 and 0.9 conditional quantile curves with no crossing in this illustrative example. different loss functions and distinct estimands.", error=FALSE}
+knitr::include_graphics("figures/F16_resistant_and_quantile_regression.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

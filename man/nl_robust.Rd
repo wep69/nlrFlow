@@ -35,6 +35,7 @@ require \emph{finite} bounds. Method \code{"M"} passes bounds to \code{stats::nl
 only honours them under \code{algorithm = "port"}, so that algorithm is selected
 automatically when finite bounds are given; unbounded \code{"M"} fits are run
 without bounds at all, which avoids the repeated "bounds ignored" warnings.
+Complete explicitly selected model rows and finite named starts are required. Intrinsic positive weights are supported only for method M; they are not IRLS resistance weights. Point predictions use the native fit and formula agreement. Native status is not scientific validation. Generic Gaussian likelihood and uncertainty are unavailable.
 }
 \examples{
 \dontrun{

@@ -1,0 +1,4 @@
+id,finding,status
+E5,ODE trial rejection and maxsteps,PATCHED_NATIVE_PENDING
+E7,Michaelis-Menten positive profile,PATCHED_NATIVE_PENDING
+16C-03,Training-only refit and invalid inputs,NEW_TESTS_NATIVE_PENDING

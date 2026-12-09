@@ -1,0 +1,7 @@
+scenario,unit_weighting,w1,w2,w3,rmse,scaled_gap
+row_balanced,row,0.75,0.25,nan,0.4330127018922193,0.0
+unit_balanced,unit,0.5,0.5,nan,0.5,0.0
+boundary,row,5.551115123125783e-17,1.0,nan,0.0,6.162975822039155e-33
+three_interior,row,0.2,0.3,0.5,0.0,4.006172263299091e-18
+identical,row,0.5,0.5,nan,0.0,0.0
+nonlinear_future,row,0.0,1.0,nan,0.07374158268064397,0.0

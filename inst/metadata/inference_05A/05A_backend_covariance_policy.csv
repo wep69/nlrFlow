@@ -1,0 +1,19 @@
+engine,target,policy,methods,scientific_validation
+nls,fixed-effect mean-function coefficients,local_NLS_contract_conditional,model;HC0;HC1;HC2;HC3;CR0;CR1,not_established
+nlsLM,fixed-effect mean-function coefficients,local_NLS_contract_conditional,model;HC0;HC1;HC2;HC3;CR0;CR1,not_established
+multistart,fixed-effect mean-function coefficients,local_NLS_contract_conditional,model;HC0;HC1;HC2;HC3;CR0;CR1,not_established
+gnls,GLS mean coefficients conditional on variance/correlation estimation,no_generic_frequentist_adapter,none,not_established
+robust,resistant-estimator functional; score and tuning specific,no_generic_frequentist_adapter,none,not_established
+quantile,conditional quantile coefficients; not mean coefficients,no_generic_frequentist_adapter,none,not_established
+nlme,population fixed effects; not individual random effects,no_generic_frequentist_adapter,none,not_established
+saemix,population parameters and random-effect distribution,no_generic_frequentist_adapter,none,not_established
+brms,posterior draws on explicitly declared scale,no_generic_frequentist_adapter,none,not_established
+nlmixr2,population dynamics and random-effect parameters,no_generic_frequentist_adapter,none,not_established
+deSolve,deterministic trajectory; no sampling covariance,no_generic_frequentist_adapter,none,not_established
+RTMB,model-specific likelihood parameters and transformed coordinates,no_generic_frequentist_adapter,none,not_established
+BayesRTMB,posterior or approximation on declared scale,no_generic_frequentist_adapter,none,not_established
+ctsmTMB,state-space likelihood parameters; filtering uncertainty separate,no_generic_frequentist_adapter,none,not_established
+qrNLMM,conditional quantile and random-effect structure,no_generic_frequentist_adapter,none,not_established
+Julia,method-specific mechanistic/learned parameters,no_generic_frequentist_adapter,none,not_established
+PySR,selected symbolic structure; post-selection uncertainty,no_generic_frequentist_adapter,none,not_established
+custom,adapter-defined target; no generic covariance,no_generic_frequentist_adapter,none,not_established

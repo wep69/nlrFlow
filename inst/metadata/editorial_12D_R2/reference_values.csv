@@ -1,0 +1,58 @@
+vignette,quantity,value,unit,origin
+V01,narrow scaled Jacobian condition,83.0914156724077,dimensionless,hypothetical point reference
+V01,broad scaled Jacobian condition,6.055244119476771,dimensionless,hypothetical point reference
+V01,mean SE,0.2741464024932664,response units,hypothetical point reference
+V01,diagonal-only mean SE,0.4331930862790864,response units,hypothetical point reference
+V01,future observation SE,0.48492911853177056,response units,hypothetical point reference
+V02,profile grid K,3.0181866535462674,dose units,hypothetical point reference
+V02,profile grid V,12.006566804646045,response units,hypothetical point reference
+V02,continuous K reference,2.966359791863038,dose units,hypothetical point reference
+V02,grid SSE,0.03868254513397466,squared response units,hypothetical point reference
+V03,max observed interval slope,2.6369496855094345,recorded length/day,frozen okra means
+V03,max slope interval start,5.0,day,frozen okra means
+V03,max slope interval end,7.0,day,frozen okra means
+V03,logistic fraction 0.1,1.6055508453275618,day,hypothetical point reference
+V03,logistic fraction 0.5,6.0,day,hypothetical point reference
+V03,logistic fraction 0.9,10.39444915467244,day,hypothetical point reference
+V03,gompertz fraction 0.1,2.663870219008177,day,hypothetical point reference
+V03,gompertz fraction 0.5,7.466051682326658,day,hypothetical point reference
+V03,gompertz fraction 0.9,15.001469309249782,day,hypothetical point reference
+V03,logistic maximum rate,2.25,response/day,hypothetical point reference
+V03,Gompertz maximum rate,1.6554574852714905,response/day,hypothetical point reference
+V04,common support lower,20.0,day,frozen simulated data
+V04,common support upper,105.0,day,frozen simulated data
+V04,crossing,66.31151802369152,day,hypothetical point reference
+V04,AUC difference,-23.81825184716388,Mg day/ha,hypothetical point reference
+V04,row RMSE,1.61245154965971,response units,hypothetical point reference
+V04,unit RMSE,2.23606797749979,response units,hypothetical point reference
+V05,amount at 4 minutes,17.6,mm,hypothetical point reference
+V05,rate at 4 minutes,2.4,mm/min,hypothetical point reference
+V05,water content at 33 kPa,0.3639013126667623,cm3/cm3,hypothetical point reference
+V05,water content at 1500 kPa,0.10868011913331427,cm3/cm3,hypothetical point reference
+V05,storage difference,76.5663580600344,mm,hypothetical point reference
+V05,Langmuir half saturation,2.5,mg/L,hypothetical point reference
+V06,analytic dose cost=0,160.0,kg/ha,hypothetical point reference
+V06,grid dose cost=0,160.0,kg/ha,hypothetical point reference
+V06,analytic dose cost=5,80.59612082169058,kg/ha,hypothetical point reference
+V06,grid dose cost=5,80.6,kg/ha,hypothetical point reference
+V06,analytic dose cost=15,36.651629274966204,kg/ha,hypothetical point reference
+V06,grid dose cost=15,36.7,kg/ha,hypothetical point reference
+V06,analytic dose cost=37.5,0.0,kg/ha,hypothetical point reference
+V06,grid dose cost=37.5,0.0,kg/ha,hypothetical point reference
+V06,analytic dose cost=50,0.0,kg/ha,hypothetical point reference
+V06,grid dose cost=50,0.0,kg/ha,hypothetical point reference
+V06,increment sufficiency dose,92.10340371976181,kg/ha,hypothetical point reference
+V06,full asymptote fraction dose,73.30325854993241,kg/ha,hypothetical point reference
+V06,expected margin dose=0,900.0,currency/ha,hypothetical point reference
+V06,worst margin dose=0,900.0,currency/ha,hypothetical point reference
+V06,expected margin dose=40,1250.0,currency/ha,hypothetical point reference
+V06,worst margin dose=40,800.0,currency/ha,hypothetical point reference
+V06,expected margin dose=80,1015.0,currency/ha,hypothetical point reference
+V06,worst margin dose=80,160.0,currency/ha,hypothetical point reference
+V07,compensation,44.44444444444444,umol photons/m2/s,hypothetical point reference
+V07,half gross,400.0,umol photons/m2/s,hypothetical point reference
+V07,half net,488.88888888888886,umol photons/m2/s,hypothetical point reference
+V07,net six-hour exchange,168457.14285714287,umol CO2/m2,hypothetical point reference
+V05,storage difference SE with covariance,5.408326913195984,mm,hypothetical point reference
+V06,near-optimum margin dose=30,1241.4501708884777,currency/ha,hypothetical point reference
+V06,near-optimum margin dose=40,1248.1808382428364,currency/ha,hypothetical point reference

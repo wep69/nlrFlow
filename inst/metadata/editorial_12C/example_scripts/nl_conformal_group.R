@@ -1,0 +1,3 @@
+a <- nl_data("agronomy_growth"); a$unit<-interaction(a$cultivar,a$block,drop=TRUE); fa <- nl_fit(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,start=list(Asym=18,k=.08,xmid=50),engine="nls"); nl_conformal_group(fa,"unit",strata="cultivar")
+p <- nl_data("plant_physiology_light"); fp <- nl_fit(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,start=list(Amax=30,alpha=.06,Rd=1),engine="nls"); nl_conformal_group(fp,"plant_id",strata="water_regime",target="random_row")
+s <- nl_data("soil_infiltration"); s$unit<-interaction(s$management,s$block,drop=TRUE); fs <- nl_fit(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),s,start=list(Vmax=140,Km=30),engine="nls"); nl_conformal_group(fs,"unit",strata="management",alpha=.2)

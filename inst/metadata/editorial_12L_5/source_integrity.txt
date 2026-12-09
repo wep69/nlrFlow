@@ -1,0 +1,37 @@
+Previous files: 1275
+Changed: 9
+Added: 20
+Removed: 0
+Final files: 1295
+Protected paths unchanged: 368
+Changed paths:
+CITATION.cff
+DESCRIPTION
+FINAL_MANIFEST.md
+IMPLEMENTATION_SUMMARY.md
+NEWS.md
+README.md
+infographics/README.md
+inst/CITATION
+inst/metadata/SOURCE_FILE_MANIFEST.csv
+Added paths:
+VALIDATION_12L_5.md
+inst/infographics/F31_agronomic_economic_decision.svg
+inst/infographics/F32_ode_states_and_flows.svg
+inst/infographics/F33_dynamic_parameter_estimation.svg
+inst/infographics/F34_neural_ode_and_ude.svg
+inst/infographics/F35_pinn_and_water_balance.svg
+inst/infographics/F36_symbolic_discovery.svg
+inst/infographics/F37_dynamic_control.svg
+inst/infographics/F38_treatment_contrasts.svg
+inst/infographics/F39_practical_relevance.svg
+inst/infographics/F40_interpretable_hybrid_reports.svg
+inst/metadata/editorial_12L_5/asset_review_ledger.csv
+inst/metadata/editorial_12L_5/editorial_status.md
+inst/metadata/editorial_12L_5/figure_manifest.csv
+inst/metadata/editorial_12L_5/reference_and_static_checks.csv
+inst/metadata/editorial_12L_5/reproduction_log.txt
+inst/metadata/editorial_12L_5/runtime_versions.txt
+inst/metadata/editorial_12L_5/source_integrity.txt
+tools/audit_infographics_12l5.py
+tools/build_infographics_12l5.py

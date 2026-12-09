@@ -20,7 +20,8 @@ nl_pinn(
   seed = 20260817,
   julia = NULL,
   output_dir = NULL,
-  dry_run = FALSE
+  dry_run = FALSE,
+  audit_points = NULL
 )
 }
 \arguments{
@@ -34,11 +35,11 @@ nl_pinn(
 
 \item{depth}{Depth column for \code{richards_1d}.}
 
-\item{covariates}{Optional numeric covariates.}
+\item{covariates}{Richards-only rain/irrigation and ET forcing columns in mm/day, constant across depths per time.}
 
 \item{parameters}{Named physical parameters. Richards expects \code{theta_r}, \code{theta_s}, \code{alpha}, \code{n}, and \code{Ks}.}
 
-\item{estimate_parameters}{Logical; allow NeuralPDE inverse estimation where supported.}
+\item{estimate_parameters}{Logical; inverse estimation is dry-run only pending a validated constrained adapter.}
 
 \item{hidden}{Hidden-layer widths.}
 
@@ -52,9 +53,11 @@ nl_pinn(
 
 \item{julia}{Julia executable.}
 
-\item{output_dir}{Output directory.}
+\item{output_dir}{Parent directory for a unique execution subdirectory.}
 
 \item{dry_run}{Return execution specification only.}
+
+\item{audit_points}{NULL (sampled diagnostics only) or integer from 11 to 100001; dense time-grid audit against a conventional ODE solver.}
 }
 \value{
 An \code{nlr_pinn} object or dry-run specification.
@@ -65,7 +68,9 @@ equation and for simple ODE growth templates. The Richards mode uses soil-depth
 states and can combine physical residuals with observed water contents through
 NeuralPDE's ODE-specialized PINN algorithm.
 }
+\details{Richards uses a depth-semidiscretized ODE with prescribed influx, ET sink and free drainage. Diagnostics are not training losses or certified constraints. Inverse estimation is dry-run only.}
 \examples{
+# Contract demonstration: dry_run does not train or validate a model.
 s<-nl_data("sciml_soil_water");nl_pinn(s,"richards_1d","day","theta_cm3_cm3",depth="depth_cm",covariates=c("rain_mm_d","ET0_mm_d"),parameters=c(theta_r=.06,theta_s=.46,alpha=.035,n=1.55,Ks=12),dry_run=TRUE)
 f<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_pinn(f,"logistic_growth","day_after_set","fruit_mass_g",parameters=c(r=.2,K=200),dry_run=TRUE)
 n<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);nl_pinn(n,"first_order_nutrient","day","plant_N_g_m2",parameters=c(k=.08,K=18),dry_run=TRUE)

@@ -1,0 +1,17 @@
+{
+  "base_files": 976,
+  "modified": 18,
+  "added": 12,
+  "removed": 0,
+  "total_files": 988,
+  "before_words": 10956,
+  "after_words": 37123,
+  "before_chunks": 57,
+  "after_chunks": 75,
+  "worked_problems": 62,
+  "static_checks": 55,
+  "independent_checks": 85,
+  "replay_checks": 37,
+  "native_R": "NOT RUN",
+  "native_Julia": "NOT RUN"
+}

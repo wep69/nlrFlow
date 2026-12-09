@@ -18,7 +18,8 @@ nl_fit(
   correlation = NULL,
   params = NULL,
   tau = 0.5,
-  ...
+  ...,
+  design = NULL
 )
 }
 \arguments{
@@ -49,6 +50,8 @@ nl_fit(
 \item{tau}{Quantile for \code{quantile} engine.}
 
 \item{...}{Additional backend arguments.}
+
+\item{design}{Optional named list declaring design type and unit-key columns. See \code{nl_audit()} and the design contract guide. This named-only argument records design metadata; it does not fit a covariance structure. Automatic inference and refitting are blocked unless the specific procedure provides a supported design-aware adapter with its required confirmations.}
 }
 \value{
 An \code{nlrfit} object containing the fitted backend and reproducibility metadata.
@@ -56,9 +59,14 @@ An \code{nlrfit} object containing the fitted backend and reproducibility metada
 \description{
 Unified front end for base NLS, Levenberg-Marquardt, multistart NLS, generalized nonlinear least squares, robust regression, and nonlinear quantile regression.
 }
+\details{
+All 24 registered models have predictor-domain and point-estimate admissibility checks when the formula is generated from the registry. Checks do not automatically constrain the optimizer. Explicit custom formulas remain the user's responsibility. The development fit contract records evaluated backend arguments and convergence evidence. Only fits with confirmed convergence and aligned estimation rows are eligible for automatic refitting. Arguments in ... must be uniquely named. Unsupported bounds and weights are refused rather than silently ignored.
+}
 \examples{
 okra <- nl_data("okra_growth_means")
 f1 <- nl_fit(data=okra, model="gompertz", response="fruit_length", predictor="day_after_flowering", engine="nls")
-fert <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy"); f2 <- nl_fit(data=fert, model="mitscherlich", response="grain_yield_Mg_ha", predictor="P2O5_kg_ha", engine="nls")
-soil <- subset(nl_data("soil_infiltration"), management=="NoTill"); f3 <- nl_fit(data=soil, model="michaelis_menten", response="cumulative_infiltration_mm", predictor="time_min", engine="nls")
+fert <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy"); f2 <- nl_fit(data=fert, model="mitscherlich",
+     response="grain_yield_Mg_ha", predictor="P2O5_kg_ha", engine="nls")
+soil <- subset(nl_data("soil_infiltration"), management=="NoTill"); f3 <- nl_fit(data=soil, model="michaelis_menten",
+     response="cumulative_infiltration_mm", predictor="time_min", engine="nls")
 }

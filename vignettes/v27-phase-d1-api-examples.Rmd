@@ -42,8 +42,9 @@ nl_design(form_okra,t_okra,s_okra,"day_after_flowering",1:25,6); nl_design(form_
 nl_next_measurement(form_okra,t_okra,s_okra,"day_after_flowering",1:25,existing_okra); nl_next_measurement(form_fert,t_fert,s_fert,"P2O5_kg_ha",cand_fert,existing_fert); nl_next_measurement(form_light,t_light,s_light,"PAR_umol_m2_s",cand_light,existing_light)
 
 # Stochastic state models
-nl_state_space(builder,soil_ts); nl_state_space(builder,phys_ts); nl_state_space(builder,agro_ts)
-nl_error_decompose(ss_soil,"sigma_x","sigma_y"); nl_error_decompose(ss_phys,"sigma_x","sigma_y"); nl_error_decompose(ss_ag,"sigma_x","sigma_y")
+# See v25 for complete regular, irregular and missing-observation examples.
+# For a fitted model with sigma_y fixed at 0.1: use
+# nl_error_decompose(fit1,"sigma_x","sigma_y",fixed_parameters=c(sigma_y=.1))
 
 # GP discrepancy and emulation
 nl_gp_discrepancy(fit_okra,"day_after_flowering"); nl_gp_discrepancy(fit_fert,"P2O5_kg_ha"); nl_gp_discrepancy(fit_ret,"pressure_head_kPa")

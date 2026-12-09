@@ -44,6 +44,7 @@ An \code{nlrfit} with engine \code{nlme}.
 \description{
 Fits nonlinear mixed-effects models through \code{nlme::nlme}, supporting qualitative fixed effects on nonlinear parameters, random effects, nested groups, variance functions, and residual correlation structures.
 }
+\details{Native fitting remains general. coef delegates to native individual coefficients; vcov with details=TRUE reports population fixed effects and random-effect covariance separately. nl_predict requires an explicit mixed target. The new mean prediction adapter is restricted to constant fixed parameters and one grouping level.}
 \examples{
 \dontrun{
 # Agronomy: cultivar effects may be placed on Asym and k with block/plant random effects.

@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F13_heteroscedastic_errors.png
 title: "Heteroscedasticity, correlation, and qualitative factors"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,6 +14,13 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
+## Learning objectives and prerequisites
+
+Readers should distinguish conditional mean, variance and correlation specifications; translate treatment effects into parameter submodels; and assess whether a covariance structure follows the experimental design. Familiarity with matrix algebra and fixed-effect NLS is assumed.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
+
 `nlme::gnls` can model nonlinear parameters as functions of qualitative factors while simultaneously representing variance functions and within-group correlation.
 
 ```{r eval=FALSE}
@@ -21,3 +30,260 @@ nl_fit(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,start=start,engine="gnls",par
 nl_capabilities()
 nl_doctor()
 ```
+
+## Conditional curve ratios versus a common reference (11C)
+
+The new `nl_curve_contrast()` adapter is restricted to verified fixed-effect
+NLS fits; it does not extend the GNLS or NLME inference contract. A ratio of
+positive fitted mean responses or signed areas that are positive for both
+curves is evaluated on the log-ratio scale. The reported intervals are
+back-transformed; `wald` and `contrast_covariance` retain analysis-scale units.
+
+```{r eval=FALSE}
+d <- expand.grid(x=1:12,tr=0:1,rep=1:5)
+d$y <- (10+3*d$tr)*(1-exp(-.2*d$x))+.03*cos(seq_len(nrow(d)))
+f <- nl_fit(y~(a+c1*tr)*(1-exp(-b*x)),d,start=list(a=9,c1=2,b=.15),engine="nls")
+r <- data.frame(x=c(2L,5L,8L),tr=0L)
+nl_curve_contrast(f,"x",list(cultivar=transform(r,tr=1L)),r,
+                  c("response","AUC"),scale="ratio")
+```
+
+For smooth prespecified biological parameter or landmark contrasts in supported
+common fits, use the existing `nl_contrast(functional=...)` contract with a
+validated differentiable functional. Automatic landmark extraction with
+covariance, mixed-effects inference and cross-model estimand harmonization are
+not implemented by the 11C adapter. Do not compare separately fitted curves by
+assuming their errors independent unless the study design justifies it.
+
+
+## Likelihood geometry of generalized nonlinear least squares
+
+With a mean vector $\mu(\theta)$ and covariance $\Sigma(\eta)$, a Gaussian negative log likelihood (up to a constant) is
+
+$$\tfrac12\log|\Sigma|+\tfrac12(y-\mu)^\mathsf{T}\Sigma^{-1}(y-\mu).$$
+
+When covariance parameters are unknown, minimizing only the quadratic form is insufficient: a large covariance can make that form arbitrarily small. The log determinant accounts for the scale and correlation volume. For known diagonal variances the quadratic term is weighted least squares. A convenient decomposition is $\Sigma=\sigma^2 D R D$, with positive diagonal relative SDs in $D$ and a positive-definite correlation matrix $R$. `nlme` variance functions encode the relative SD law and correlation structures encode within-group association. Check their actual parameter conventions rather than inserting an arbitrary inverse variance vector as a variance-function object.
+
+A power variance law allows SD to vary as $\sigma|\mu|^\delta$. A fitted mean near zero can make this specification problematic, and units affect the interpretation of the scale coefficient. A separate variance by treatment may be preferable when physical measurement processes differ. A discrete AR(1) law uses $\rho^{|i-j|}$ on an integer time grid; a continuous-time law is appropriate for irregular elapsed times when its assumptions hold. Group IDs and ordered, unique times matter. Correlation across measurement times does not account for random treatment assignment to plots by itself. The mean, covariance and randomization are separate components of the analysis.
+
+## Worked reference: standardizing correlated errors
+
+For three equally spaced measurements with SD 2 and AR(1) correlation 0.5, the covariance between adjacent measurements is 2 and between endpoints is 1. The variance of their average is $(12+2(2+2+1))/9=22/9$. Under independence it would be $4/3$. A correct whitening transformation uses a Cholesky factor rather than merely dividing by marginal SDs.
+
+```{r gnls-covariance-reference}
+t <- 1:3
+S <- 4*.5^abs(outer(t,t,"-"))
+L <- t(chol(S))
+e <- c(1,-1,2)
+z <- forwardsolve(L,e)
+stopifnot(all.equal(sum(z^2),drop(crossprod(e,solve(S,e)))))
+stopifnot(all.equal(sum(S)/9,22/9))
+```
+
+## Parameter submodels and scientific contrasts
+
+A cultivar can alter the asymptote, rate or midpoint. A fixed-factor submodel on the asymptote alone assumes common timing and shape. If all parameters vary freely, the data must support each extra coefficient. Start values must follow the design matrix coding and factor reference levels. Record these levels and avoid interpreting a coefficient as the entire treatment-specific asymptote. In the simplest reference coding, a cultivar coefficient is an additive change from the baseline; the fitted nonlinear response difference is generally not equal to that coefficient and varies over time.
+
+```{r gnls-parameter-lab, eval=FALSE}
+set.seed(1210)
+d <- expand.grid(x=seq(1,20,length.out=15),tr=factor(c("A","B")),rep=1:5)
+d$y <- (10+2*(d$tr=="B"))*d$x/(4+d$x)+rnorm(nrow(d),0,.2+.02*d$x)
+nl_fit(y~A*x/(K+x),d,start=c(10,2,4),engine="gnls",
+       params=list(A~tr,K~1),weights=nlme::varPower(form=~fitted(.)))
+```
+
+This call is a candidate native example, not an executed result. The row errors here are independent by construction, so an AR(1) term is not appropriate. In a genuine repeated-plot trial, inspect within-plot residual patterns and candidate correlation structures. Use the same observed rows, response scale, likelihood convention and comparable fixed effects for likelihood-based comparison. The package does not establish support for a complex experimental error stratum merely because the native optimizer returns a model.
+
+## Solved exercises
+
+**Exercise 1.** A residual plot has a funnel shape but a clear systematic trend. Should the variance function be changed first? Inspect the mean trend before treating all structure as variance. Incorrect mean shape can create apparent heteroscedasticity. Consider physically defensible competing mean curves and reassess the residual law.
+
+**Exercise 2.** Is a fitted correlation of 0.8 evidence that a cultivar has a strong treatment effect? No. It describes residual association conditional on the mean and covariance model. The cultivar effect requires a specified contrast and appropriate uncertainty.
+
+**Exercise 3.** Two GNLS fits use different rows because one variable is missing. Their AICs differ by ten. Can the lower value be selected? Not as a direct comparison on unequal observations. Construct a common analysis sample or justify a missing-data likelihood addressing the same target. Report any exclusions and how they affect the estimand.
+
+## Backend and figure brief
+
+The [nlme reference manual](https://CRAN.R-project.org/package=nlme) documents `gnls`, variance functions and correlation objects. Planned F13 should display identical conditional means with different residual SD patterns and label residual covariance separately. Planned F14 illustrates repeated units and must not equate correlation modeling with design-valid inference. Continue with v11 for random effects and v13 for diagnostics.
+
+## Building the mean and covariance specifications together
+
+### The likelihood contains two distinct contributions
+
+For a Gaussian vector $y$ with mean $\mu(\theta)$ and positive-definite covariance $\Sigma(\eta)$, the negative log likelihood equals one half of $n\log(2\pi)+\log|\Sigma|+r^\mathsf{T}\Sigma^{-1}r$. If $\Sigma$ is fixed, minimizing the quadratic term is generalized least squares. If variance or correlation parameters are estimated, the log determinant cannot be dropped. Without it, increasing the assumed scale would always reduce the quadratic penalty. For a diagonal covariance with variance $\sigma^2 w_i^{-1}$, the quadratic is proportional to the sum of weighted squared residuals. The weight convention matters: weights proportional to inverse standard deviations are not the same as inverse variances. The package's GNLS route forwards native variance and correlation structures; read their documented definitions rather than guessing from a variable name.
+
+For a parameter-dependent variance law, the mean function can influence the covariance matrix as well. For example, constant relative variation suggests $\operatorname{SD}(Y_i\mid x_i)=c|\mu_i|$. A zero fitted mean then implies zero variance and a singular density, so a positive residual variance floor or a different variance law may be necessary. On a response scale that includes negative values, a log transformation changes the estimand and is not always admissible. Variance functions should reflect the measurement process and biological heterogeneity, not simply flatten a residual plot. Candidate models can be compared through their likelihoods only if the response definition, units, included observations and likelihood normalization agree. Maximum likelihood and restricted likelihood comparisons also have different validity conditions. Never rank a GNLS fit with arbitrary weights against a different likelihood family solely because their AIC values are both finite.
+
+### Covariance follows the sampling schedule
+
+For repeated measurements in one plot, a discrete AR(1) correlation is $\rho^{|i-j|}$ when the indices reflect equal time increments. A continuous-time exponential law is $\exp(-\phi|t_i-t_j|)$ with $\phi>0$. With irregular observation intervals, using successive row numbers can imply that a ten-day separation has the same correlation as a one-day separation. A discrete AR(1) can represent alternating signs when $\rho<0$; a simple continuous exponential correlation is positive. The interpretation of the parameters is therefore different. A correlation group must identify the independent series; observations from different plants should not be linked simply because they occupy neighboring rows in the file. Duplicate time values within one series can make a correlation matrix singular if there is no independent measurement component. Distinguish replicate measurements at the same time from separate latent time states. A compound-symmetry structure represents a common correlation, not a decay with elapsed time. Its admissible negative correlation range depends on group size.
+
+For residual diagnostics, write $\Sigma=LL^\mathsf{T}$ using a Cholesky factor. Standardized residuals divided only by marginal standard deviations still have the modeled correlation. Whitened residuals $L^{-1}r$ should have approximately identity covariance under the known correct model. In an estimated model, parameter fitting introduces additional structure, so the whitened residuals are not exactly independent standard normal draws. Inspect their distribution and temporal order by independent unit. The absence of a visible pattern does not prove the variance model is correct, particularly with few groups. Conversely, a pattern in unwhitened residuals may be expected under the fitted covariance. Identify which residual type is plotted and use the native backend's definition consistently.
+
+### Parameter submodels and contrasts
+
+Consider a saturation model $\mu=A(1-e^{-kx})$. For two cultivars, use $\log A=a_0+a_1 I_B$ and $\log k=b_0+b_1 I_B$ if positive parameters are scientifically required. Then $e^{a_1}$ is a ratio of asymptotes and $e^{b_1}$ a ratio of rates; neither equals the response ratio at every dose unless additional assumptions hold. At a given dose, the response contrast is a function of all four coefficients. Because the estimates come from one fit, their covariance contributes to its precision. A treatment effect on one parameter can compensate a treatment effect on another, leaving similar curves over the observed range. A statistically distinguishable parameter does not necessarily imply an agronomically important difference in the curve. A common support interval and the predeclared contrast determine what can be claimed.
+
+Native `gnls` parameter formulas can use factor contrasts and multiple submodels. Inspect the levels and model matrices before setting starts. The length and order of a start vector depend on the parameter formulas and factor coding. A start vector containing all cultivar-specific capacities is not equivalent to a vector of a reference capacity plus treatment increments. Changing the reference level changes the coefficient values while leaving equivalent predicted means if the model and estimation are otherwise identical. Use model matrices to confirm the scientific meaning of a contrast. The fixed-effect NLS contrast routines do not automatically extend to every GNLS fit. Where a native backend supplies an appropriate covariance, a carefully constructed external delta or simulation procedure may be used, with explicit documentation and validation.
+
+## Worked laboratory: irregular time and prediction of a residual
+
+Take a stationary unit-variance process measured at days 0, 1 and 5 with an exponential correlation having a one-day correlation of 0.8. The first and last correlations are $0.8^5$ and $0.8^4$ for the pairs separated by five and four days. A row-index AR(1) instead gives $0.8^2$ and $0.8$. This changes the implied joint distribution substantially. The following base-R calculation shows both matrices and computes the conditional distribution of the last residual given that the first two were 1 and -1. No parameters are fitted; the covariance is known for the example.
+
+```{r r2-gnls-irregular-reference}
+t <- c(0,1,5); r <- c(1,-1)
+Ctime <- .8^abs(outer(t,t,"-")); Crow <- .8^abs(outer(1:3,1:3,"-"))
+conditional <- function(C) {
+  a <- C[3,1:2]; B <- C[1:2,1:2]
+  c(mean=drop(a%*%solve(B,r)),variance=1-drop(a%*%solve(B,a)))
+}
+stopifnot(all.equal(Ctime[1,3],.8^5))
+rbind(time=conditional(Ctime),row=conditional(Crow))
+```
+
+The known conditional residual prediction is not the same as an estimated new-plot mean. For a new independent plot, residual observations from the old plot cannot be used to personalize the new trajectory. For a continuation of the same plot, conditional residual prediction may be relevant if the covariance model is scientifically credible and the necessary earlier observations are available at deployment. The package prediction interface may not implement that exact conditional residual calculation. Treat the laboratory as a reference for the scientific distinction, not a claim about automatic GNLS prediction. Validate a fitted prediction method with the intended information set and independent groups.
+
+## From residual evidence to candidate models
+
+A practical analysis begins by plotting the raw response by treatment and independent unit. Check whether a mean specification misses curvature, an omitted treatment interaction or an environmental covariate. Then inspect the residual magnitude across fitted values, time and treatment. A variance increasing with the mean suggests a variance function, but a missing mean interaction can produce the same visual pattern. A residual sequence with alternating signs may indicate a timing issue or a misspecified dynamic process rather than a stationary correlation. Compare a small set of scientifically motivated structures under the same data contract. Avoid trying dozens of covariance forms and reporting only the one with the lowest AIC without acknowledging selection. If inference depends on the chosen structure, show sensitivity to plausible alternatives and examine estimated correlations near parameter boundaries. A covariance structure that looks sophisticated but cannot be estimated reliably is not an improvement in scientific evidence.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Precision weights and standard deviation weights
+
+**Question.** Two independent measurements have known SDs 0.5 and 2. Their residuals are both 1. Compare their weighted squared contributions.
+
+**Solution.** The precisions are 4 and 0.25. Their contributions are 4 and 0.25, a ratio of 16. Inverse standard deviations would produce a ratio of only 4, which is not the Gaussian quadratic criterion.
+
+**Scientific interpretation.** The weights reflect measurement precision, not biological importance. Estimating a variance function requires its normalization in the likelihood.
+
+**Extension for the reader.** If the second measurement comes from an important rare environment, changing its decision weight is a separate predictive objective, not a modification of the Gaussian measurement variance without justification.
+
+### Problem 2: A scale parameter cannot be chosen from residual sum alone
+
+**Question.** For four Gaussian errors with residual sum of squares 8 and known mean, compare negative log likelihood terms at sigma 1 and 2, ignoring the common additive constant.
+
+**Solution.** The criterion is $4\log\sigma+8/(2\sigma^2)$. It is 4 at sigma 1 and 3.7726 at sigma 2. The optimum scale is $\sqrt{8/4}=1.4142$.
+
+**Scientific interpretation.** Using only the quadratic term would prefer indefinitely large variance. This is why variance models must be compared through properly normalized likelihoods.
+
+**Extension for the reader.** Extend to two treatment-specific variances and examine whether each treatment has enough independent observations to estimate its scale reliably.
+
+### Problem 3: A short-lag and long-lag correlation
+
+**Question.** A sensor series has one-day correlation 0.75 under a continuous exponential model. Compare correlation at one, four and ten days.
+
+**Solution.** The values are 0.75, 0.31641 and 0.056314. Using row adjacency as the lag would give the same 0.75 to all successive pairs regardless of their elapsed times.
+
+**Scientific interpretation.** The scientific interpretation concerns relaxation over elapsed time. Row order is not itself a physical time scale.
+
+**Extension for the reader.** If timestamps are in hours, transform the decay coefficient consistently. A 24-hour lag must reproduce the same correlation as one day.
+
+### Problem 4: Positive definiteness of common correlation
+
+**Question.** A plot has five measurements with a common pairwise correlation rho. Derive the allowed range for a nonsingular covariance.
+
+**Solution.** The correlation eigenvalues are $1-
+ho$ with multiplicity four and $1+4
+ho$ with multiplicity one. Positive definiteness requires $-0.25<
+ho<1$. A value of -0.3 would be invalid despite lying between -1 and 1.
+
+**Scientific interpretation.** Correlation bounds for a matrix can be stricter than pairwise bounds. A fitted value close to the boundary can produce numerical instability.
+
+**Extension for the reader.** Repeat for ten measurements. If group sizes vary, ensure the structure is admissible for the largest group and all smaller groups.
+
+### Problem 5: Within-plot averaging under correlation
+
+**Question.** Four residual measurements have variance 1 and AR(1) correlation 0.5 at unit spacing. Compute the variance of their mean.
+
+**Solution.** The variance is $[4+2(3(0.5)+2(0.25)+1(0.125))]/16=0.51562$. Under independence it would be 0.25.
+
+**Scientific interpretation.** Repeated readings supply less information about a constant mean when positively correlated. They may still be essential to identify the shape of a dynamic curve.
+
+**Extension for the reader.** Use the actual observation times and variance model for a nonlinear information matrix instead of substituting this mean-based correction for every parameter.
+
+### Problem 6: A treatment coefficient on log capacity
+
+**Question.** The reference log capacity is log 12 and a cultivar coefficient is 0.2. Both cultivars share rate 0.3. Calculate the capacity and its ratio to the reference.
+
+**Solution.** The new capacity is $12e^{0.2}=14.657$ and the capacity ratio is 1.2214. With a common shape and zero offset, the response ratio equals this value at positive times.
+
+**Scientific interpretation.** If rates differ or there is a nonzero additive baseline, the response ratio varies with time. The parameter ratio then cannot be reported as a general yield ratio.
+
+**Extension for the reader.** Choose a harvest time and compute the response contrast with the full coefficient covariance. Do not use the rate or capacity coefficient alone to claim a treatment effect on harvest.
+
+### Problem 7: Shared coefficients alter contrast precision
+
+**Question.** Two fitted mean responses have variances 0.16 and 0.25 and covariance 0.12. Calculate the variance of the difference and compare it with a calculation assuming independence.
+
+**Solution.** The correct variance is $0.16+0.25-2(0.12)=0.17$, with SD 0.41231; independence would give variance 0.41 and SD 0.64031.
+
+**Scientific interpretation.** Positive shared covariance can improve contrast precision. Negative covariance can have the opposite effect. A difference of marginal confidence interval endpoints is not a contrast interval.
+
+**Extension for the reader.** For GNLS use the native covariance contract with a verified derivative or simulation procedure. The fixed-effect contrast adapter is not a substitute for that validation.
+
+### Problem 8: Whitening changes a residual diagnostic
+
+**Question.** Consider two residuals (1,1) with unit variances and correlation 0.8. Compare their generalized squared distance to the sum of independent squared residuals.
+
+**Solution.** The inverse covariance is $[1,-0.8;-0.8,1]/0.36$. The generalized distance is $2/(1+0.8)=1.1111$ instead of 2. Two residuals in the same direction are less surprising under positive correlation.
+
+**Scientific interpretation.** For residuals (1,-1), the same covariance gives distance 10. Whitened diagnostics account for direction as well as magnitude. This known-covariance reference does not include estimation of the mean.
+
+**Extension for the reader.** Inspect diagnostics by unit and temporal order. A single scalar distance cannot reveal whether the correlation mechanism or the mean curve is wrong.
+
+## A worked covariance-model study for repeated soil measurements
+
+### Plan the alternative structures before fitting
+
+Consider an infiltration study in which independent soil cores receive three management treatments and each core is measured at eight elapsed times. The response is cumulative water infiltration, and the same core is measured repeatedly. A nonlinear curve for its mean may increase approximately as a power of time. Variance may increase as the accumulated response grows, while adjacent readings can share measurement and process deviations. A constant-variance independent model is a reasonable numerical baseline but is not automatically a credible observation model. Specify a small set of candidate structures: independent constant variance; independent variance increasing with the mean; constant variance with a time-decay correlation within core; and a combined variance and correlation model. Each model retains the same scientific mean specification and the same observations. If the mean itself changes between candidates, interpret the comparison as a joint mean-covariance comparison rather than isolating the covariance component.
+
+The chosen response scale matters. Differencing cumulative infiltration yields increments, which may be negative due to measurement error even when the true cumulative process cannot decrease. Differencing also changes covariance and the target of the model. A variance function for cumulative observations does not translate directly to one for increments. Likewise a model fitted on log cumulative response cannot be compared with an untransformed Gaussian likelihood without accounting for the response transformation and its density measure. If there are observations at time zero with exactly zero expected infiltration, a purely proportional variance function can be singular. A physically justified positive variance floor can represent instrument noise. The package's GNLS adapter exposes native variance functions, but it does not automatically invent a valid floor, choose an observation transform or identify the independent experimental unit.
+
+### Construct and verify a covariance matrix
+
+Let three measurements at times 1, 3 and 8 have marginal SDs 0.4, 0.8 and 1.2. Let their correlation decay as $0.7^{|t_i-t_j|}$. The covariance is $DCD$, with $D$ the diagonal SD matrix and $C$ the correlation matrix. Positive definiteness follows from the positive definite correlation and nonzero scales. The generalized quadratic distance and log determinant can be calculated from a lower triangular Cholesky factor. For a known covariance, the whitened residual vector satisfies $z=L^{-1}r$. The identity $r^\mathsf{T}\Sigma^{-1}r=z^\mathsf{T}z$ and the determinant formula $\log|\Sigma|=2\sum_j\log L_{jj}$ provide independent implementation checks.
+
+```{r r2-gnls-covariance-reference}
+t <- c(1,3,8); s <- c(.4,.8,1.2); r <- c(.2,-.5,1)
+C <- .7^abs(outer(t,t,"-")); V <- diag(s)%*%C%*%diag(s)
+L <- t(chol(V)); z <- forwardsolve(L,r)
+q <- sum(z^2); ld <- 2*sum(log(diag(L)))
+stopifnot(all.equal(q,drop(crossprod(r,solve(V,r)))),
+          all.equal(ld,as.numeric(determinant(V,logarithm=TRUE)$modulus)))
+c(quadratic=q,logdet=ld,negloglik=.5*(3*log(2*pi)+ld+q))
+```
+
+The demonstration treats covariance parameters as known. A fitted GNLS analysis must account for the estimated mean and variance parameters, the optimizer's convergence and the effective number of independent series. Inspect whether the estimated correlation tends toward a boundary and whether the scale parameter can be estimated from the available dose or time range. Several different covariance structures may fit a short sequence similarly. In such cases, prediction and treatment inference can remain sensitive to the choice. Rather than choosing a complex model because it has the most parameters, document what the additional parameter represents and whether its fitted value is informative. If a variance parameter is near an admissible boundary, standard large-sample intervals and likelihood-ratio reference distributions may be inaccurate. Model selection uncertainty is distinct from the covariance of the chosen fit.
+
+### Interpret fixed effects using the original experimental contrasts
+
+For the infiltration example, a management effect on the coefficient of a power curve has a different meaning from an effect on its exponent. At time 1 the exponent has no influence on $a t^b$ because $1^b=1$. At other times, changing the exponent alters the rate of accumulation. The physical units of $a$ depend on the exponent and time unit; changing time from minutes to hours changes the numerical coefficient. An exponent difference is not directly interpretable as a difference in total infiltration over a common interval. Choose scientifically meaningful predictions at specific times or integrated quantities over the observed support, and estimate contrasts with the common covariance of the fitted parameters. A time of reaching a critical infiltration amount may lie outside the measured range; report that extrapolation rather than interpreting the numerical solution as observed evidence.
+
+For a native GNLS fit, check the parameter formula and factor coding against the actual design matrix. An intercept and two treatment indicators for three levels define three coefficients, whereas a no-intercept formula defines three treatment-specific coefficients. Both can represent the same family of mean curves under appropriate transformations. The covariance of coefficients must be transformed together with their estimates when changing parameterization. A native coefficient table may provide tests against zero for individual coefficients; these are not automatically the tests for all pairwise treatment differences or for a critical time. Define a family of planned contrasts and control multiplicity as required by the research objective. If a package routine does not support the covariance structure of a fitted model, use a verified external method rather than relabeling a fixed-effect NLS contrast as GNLS inference.
+
+### Study questions for a practical report
+
+Prepare one table identifying the independent cores, measurement times, treatment levels, candidate mean and variance laws, and parameter units. Prepare a second table of convergence status, covariance diagnostics and information criteria only for comparable candidates. Plot whitened residuals against time separately for each core, retaining failed or undefined diagnostics in the report. Finally, present the management contrast at a prespecified elapsed time with its uncertainty and the relevant support interval. A model with a better information criterion may predict the average infiltration curve well yet provide little confidence in an extrapolated long-time behavior. The report should distinguish those claims and include a design recommendation if the current time range is inadequate.
+
+
+## Complementary reading for the extended laboratories
+
+- [Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS](https://doi.org/10.1007/b98882). Variance functions and correlation structures.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F13 | Heteroscedastic errors {#fig-f13}
+
+```{r infographic-f13-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F13. Heteroscedasticity concerns conditional residual spread and requires a justified variance model, not an automatic change in the mean function.", fig.alt="Three-panel conceptual diagram: equal spread around a shared mean curve. increasing conditional spread around the same mean curve. diagram of a variance model, standardized residuals and reassessment.", error=FALSE}
+knitr::include_graphics("figures/F13_heteroscedastic_errors.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

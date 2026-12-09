@@ -1,0 +1,24 @@
+PASS input manifest verified
+PASS all prior files retained
+PASS version synchronized
+PASS 100 unique exports preserved
+PASS 93 scientific exports
+PASS 74 blocks unchanged
+PASS all other R and Julia sources unchanged
+PASS legacy estimation body unchanged
+PASS typed class dispatch and scale guard
+PASS stored Wald uses analysis scale
+PASS alignment and identities checked
+PASS mixed quantities require aligned margins
+PASS labels and limitations retained
+PASS five integration test blocks prepared
+PASS all 100 manual files present
+PASS 93 source and Rd example ledgers
+PASS original reference checks unchanged
+PASS 357 replays passed
+PASS replay digests verified
+PASS native status explicitly pending
+PASS 38 open gates unchanged
+PASS seven scientific acceptance rows pending
+PASS two vignette integration examples
+23/23 static checks

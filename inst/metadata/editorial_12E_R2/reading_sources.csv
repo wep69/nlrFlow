@@ -1,0 +1,10 @@
+file,source,url,scope,verification
+v08-bootstrap-inference.Rmd,"Efron and Tibshirani (1993), An Introduction to the Bootstrap",https://doi.org/10.1007/978-1-4899-4541-9,Sampling-law and bootstrap foundations,Public source located; not a full bibliography audit
+v09-robust-quantile.Rmd,"Koenker (2005), Quantile Regression",https://doi.org/10.1017/CBO9780511754098,Quantile objectives and inference,Public source located; not a full bibliography audit
+v10-gnls-factors.Rmd,"Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS",https://doi.org/10.1007/b98882,Variance functions and correlation structures,Public source located; not a full bibliography audit
+v11-mixed-effects.Rmd,"Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS",https://doi.org/10.1007/b98882,Hierarchical nonlinear models,Public source located; not a full bibliography audit
+v12-bayesian.Rmd,"Stan User’s Guide, Posterior and Prior Predictive Checks",https://mc-stan.org/docs/stan-users-guide/posterior-predictive-checks.html,Prior and posterior checks,Public source located; not a full bibliography audit
+v21-automatic-differentiation-rtmb.Rmd,"Stan User’s Guide, Reparameterization and Change of Variables",https://mc-stan.org/docs/stan-users-guide/reparameterization.html,Density coordinates and Jacobians,Public source located; not a full bibliography audit
+v24-distributional-censoring-quantile.Rmd,"Stan User’s Guide, Truncated or Censored Data",https://mc-stan.org/docs/2_38/stan-users-guide/truncation-censoring.html,Observation mechanisms and log-probability contributions,Public source located; not a full bibliography audit
+v25-identifiability-state-space.Rmd,"Durbin and Koopman (2012), Time Series Analysis by State Space Methods, 2nd ed.",https://doi.org/10.1093/acprof:oso/9780199641178.001.0001,State-space filtering and smoothing,Public source located; not a full bibliography audit
+v26-gp-surrogate-abc-uncertainty.Rmd,"Rasmussen and Williams (2006), Gaussian Processes for Machine Learning",https://gaussianprocess.org/gpml/chapters/,GP regression and covariance,Public source located; not a full bibliography audit

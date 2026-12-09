@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F40_interpretable_hybrid_reports.png
 title: "Complete Scientific Discovery Cycle: UDE to the Next Experiment"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Objective
@@ -40,19 +43,21 @@ Use crop biomass as the example. The working hypothesis is that a radiation-use-
 ```{r data, eval=FALSE}
 crop <- nl_data("sciml_crop_growth")
 d <- subset(crop,plot_id==unique(plot_id)[1])
+# A predeclared conditional hindcast on the synthetic trajectory.
+cutoff <- sort(unique(d$day))[floor(0.7*length(unique(d$day)))]
 ```
 
 # Step 2. Fit a fully neural dynamic benchmark
 
 ```{r node, eval=FALSE}
-node <- nl_neural_ode(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),seed=601,maxiters=1200)
+node <- nl_neural_ode(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),seed=601,maxiters=1200,validation_after=cutoff,future_covariates_known=TRUE)
 nl_sciml_diagnose(node)
 ```
 
 # Step 3. Fit the UDE
 
 ```{r ude, eval=FALSE}
-ude <- nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),seed=602,maxiters=1500)
+ude <- nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),seed=602,maxiters=1500,validation_after=cutoff,future_covariates_known=TRUE)
 miss <- nl_missing_physics(ude,state="biomass_g_m2",threshold=.20)
 nl_plot(ude)
 nl_plot(miss)
@@ -69,19 +74,21 @@ If the neural term dominates everywhere or changes qualitatively across seeds, s
 
 # Step 5. Convert missing dynamics to interpretable hypotheses
 
+The conditional hindcast uses the recorded synthetic forcing trajectory, declared available at the forecast origin for this exercise only. Do not use the same held-out observations to tune architecture or select the final candidate; an independent trial is needed for final assessment.
+
 ```{r symbolic, eval=FALSE}
 sym <- nl_ude_discover(ude,c("soil_water_rel","nitrogen_rel","temperature_C","biomass_g_m2"),state="biomass_g_m2",niterations=500)
 nl_plot(sym)
 nl_table(sym)
 ```
 
-The Pareto frontier should be screened for dimensional coherence, signs, asymptotic behavior, biological plausibility, and complexity. Candidate equations must then be refitted as ordinary scientific models so their parameters and uncertainty can be evaluated directly. A practical refit pattern is shown next; the formula is a representative reparameterization of a water × nitrogen correction, not an assertion that a particular symbolic run must return it.
+The Pareto frontier should be screened for dimensional coherence, signs, asymptotic behavior, biological plausibility, and complexity. Candidate equations must then be refitted as ordinary scientific models so their parameters and uncertainty can be evaluated directly. A practical refit pattern is shown next; the formula is a representative reparameterization of a water and nitrogen modifiers (no explicit interaction term), not an assertion that a particular symbolic run must return it.
 
 ```{r candidate-refit, eval=FALSE}
 candidate_formula <- biomass_g_m2 ~
  A*(1-exp(-k*day))*(1+bW*(soil_water_rel-.8)+bN*(nitrogen_rel-.8))
 refit <- nl_discover(
- d,"biomass_g_m2","day",models=c("gompertz"),
+ subset(d,day<=cutoff),"biomass_g_m2","day",models=c("gompertz"),
  candidate_formulas=list(ude_candidate=candidate_formula),
  candidate_starts=list(ude_candidate=c(A=1000,k=.04,bW=.5,bN=.5)),
  constraints=list(positive=TRUE),engine="nlsLM",k=5
@@ -111,7 +118,7 @@ nl_table(ctl)
 ctl$summary
 ```
 
-A dynamic control result should be treated as a hypothesis for a controlled field experiment. It is not a direct management recommendation.
+This stage uses the saved model horizon and recorded forcing as a conditional teaching scenario, not an independent test of an intervention. A dynamic control result should be treated as a hypothesis for a controlled field experiment. It is not a direct management recommendation.
 
 # Step 8. Publication outputs
 
@@ -120,3 +127,180 @@ The final publication package should include: observed and fitted trajectories; 
 # Failure modes that invalidate the discovery claim
 
 A discovery claim is not justified if the learned term is seed-unstable, the candidate equation is not refitted, the candidate fails extrapolation or an independent experiment, the known model is obviously misspecified, physical units are inconsistent, or the new experiment does not distinguish the proposed mechanism from plausible alternatives.
+
+# Acceptance checkpoints (0.11.0)
+
+Separate successful execution, numerical agreement, scientific calibration and external validation. Before interpreting a learned correction, reproduce the mechanistic baseline and the held-out trajectories, test sensitivity to initial conditions and seeds, and assess the units of the candidate mechanism. Before acting on a control solution, check feasibility and uncertainty independently. The 10G source consolidation preserves the open scientific gates for blocks 68–74; native R and Julia validation has not yet been performed for this snapshot.
+
+# Extended laboratory: a discovery protocol with explicit decision gates
+
+## Learning objectives
+
+Plan a staged scientific study that separates development, tuning, forecasting, mechanism discovery and external validation. Interpret each nlrFlow output at the level of evidence it provides and preserve negative results. The worked example is a synthetic research design, not an executed full-cycle experiment.
+
+## Experimental design precedes software selection
+
+Consider a growth experiment with independently randomized plots in a factorial water-by-nitrogen design. Record radiation, temperature and soil-water status, plant biomass, sampling times and whether biomass measurement is destructive. A single trajectory from one plot can illustrate the workflow but cannot estimate between-plot variability or validate generalization to the field. If sampling is destructive, the apparent longitudinal trajectory may be a sequence of different plants and must be modeled accordingly. Reserve whole plots or environments for independent validation before developing the hybrid. Within each training trajectory a forecast-origin split may be used for conditional prediction if its future forcing is available at that origin.
+
+The model-development sequence should start with a known mechanism whose parameters have units and independent justification. Compare a classical mechanistic ODE and a fully neural benchmark before adopting the UDE. If the known component fails a dimensional check, fix it first. If the hybrid predicts better, inspect errors by state and partition, numerical diagnostics and seed stability. A better prediction does not establish the proposed omitted process. If the correction is unstable or the mechanism-only baseline is misspecified, postpone symbolic discovery rather than forcing a biological interpretation.
+
+## A worked decision table
+
+Suppose held-out RMSE for three hypothetical methods is: mechanism-only 8, Neural ODE 6, UDE 5 g m$^{-2}$. Suppose one UDE seed has a correction-magnitude fraction 0.2 and another 0.7. The UDE improves RMSE relative to the mechanism by $1-5/8=37.5\%$, but the contribution fractions differ by 0.5. The predictive result and mechanistic evidence lead to distinct decisions: the hybrid may be a candidate predictor, yet the correction is not ready to interpret biologically. Do not average these two criteria into a score that hides this disagreement.
+
+```{r lab-discovery-gates-12g}
+rmse <- c(mechanistic=8,node=6,ude=5)
+fraction <- c(.2,.7)
+c(relative_RMSE_gain=1-rmse[["ude"]]/rmse[["mechanistic"]],
+  correction_range=diff(range(fraction)))
+```
+
+For a later trial, compare a hypothesized water-mediated correction with a nitrogen-mediated correction. Suppose the two mechanisms predict biomass (g m$^{-2}$) of $(50,60,70)$ and $(51,70,72)$ on three prospective measurement days. With independent Gaussian observation SDs $(2,8,2)$, the squared separation in SD units is $(0.25,1.5625,1)$. Day two provides the largest standardized separation despite its greater noise; the raw squared differences would overstate its relative advantage. This simple score is an independent design calculation, not the package's trajectory variance criterion. Account for costs, missing visits and multiple outcomes before selecting the next experiment.
+
+```{r lab-next-experiment-12g}
+p1 <- c(50,60,70); p2 <- c(51,70,72); sd <- c(2,8,2)
+score <- ((p1-p2)/sd)^2
+data.frame(candidate_day=c(10,20,30),squared_separation=score)
+```
+
+## Release and research acceptance
+
+For each step preserve the exact source version, numerical contract, evidence and known exclusions. The runner manifest can detect missing or changed output files; it cannot certify physiological plausibility. Symbolic correction validation is distinct from refitting to observed biology. The representative static refit earlier in this vignette is not a reintegrated learned equation, and its internal row-wise scores are not a new-plot validation. A dynamic design is a proposed observation calendar, not an executed sequential trial. The control stage is a hypothetical intervention conditioned on an existing model, not a field recommendation. Stop if any essential gate fails, record why, and state which additional evidence would change the conclusion.
+
+A final report can use `nl_table()` and `nl_report()` on supported typed interpretation objects to keep evidence, researcher context and limitations separate. Do not replace numerical tables with automatically asserted causal conclusions. The planned F32–F37 and F40 illustrations will connect the stages; their captions should identify each synthetic or conceptual panel. See the source validation records for the open native and scientific gates.
+
+# Advanced workshop: a complete discovery study with prespecified evidence gates
+
+## Research question and competing explanations
+
+Consider an illustrative greenhouse study on crop growth under fluctuating radiation and water availability. The scientific question is whether a calibrated radiation-use model needs an additional process to predict independent drought trajectories. Competing explanations include a wrong maintenance parameter, a missing water-stress term, measurement bias and omitted environmental forcing. A flexible network can improve prediction under all four explanations. The study therefore distinguishes predictive improvement from identification of a specific process. State the target population, intervention, measurement protocol and forecast horizon before choosing a model.
+
+A baseline may use $\dot B=\eta I(t)w(t)-rB$ with known forcing $I$, relative water $w$ and parameters $\eta,r$. A UDE adds a learned correction; a neural-only ODE offers a flexible comparator. Use the same observed variables and forecast origin in all three. If one receives measured future forcing while another does not, their errors answer different questions. The initial state and preprocessing must be obtained from data available at that origin. With multiple independent greenhouse runs, hold out complete runs for final evaluation. Use inner splits for architecture and parameter selection. Do not choose a final candidate after repeatedly inspecting the supposedly independent test run.
+
+## An explicit evidence table
+
+The following hypothetical table illustrates why a single rank is inadequate. Model A has RMSE 4.0 and a normalized balance defect 0.02; model B has RMSE 2.8 and defect 0.12; model C has RMSE 3.1 and defect 0.03. Suppose the protocol requires defect no greater than 0.05 and at least 15% RMSE improvement relative to A on matched observations. B improves prediction but violates the physical gate. C improves by 22.5% and passes both numerical thresholds. C is provisionally admissible for prediction, not a confirmed biological mechanism. If a new experiment disproves its candidate correction, it may still be useful for interpolation but should not be described as discovered physics.
+
+```{r lab-discovery-gates-12gr2}
+evidence <- data.frame(model=c('baseline','flexible','hybrid'),rmse=c(4,2.8,3.1),defect=c(.02,.12,.03))
+evidence$gain <- 1-evidence$rmse/evidence$rmse[1]
+evidence$physical <- evidence$defect<=.05
+evidence$eligible <- evidence$physical & evidence$gain>=.15
+stopifnot(identical(evidence$eligible,c(FALSE,FALSE,TRUE)))
+evidence
+```
+
+These thresholds are hypothetical and should not be adopted mechanically. A normalized defect is meaningful only with a defined normalization and physical unit audit. A relative improvement can be unstable when baseline error is close to zero. Prefer thresholds linked to measurement precision, agronomic decision loss or physically acceptable imbalance. Report uncertainty in the estimated performance difference when independent evaluation units are available. A single RMSE computed on a few repeated observations can be noisy; it does not establish a population-level performance advantage.
+
+## Scientific discovery requires a second experiment
+
+A plausible correction can be sampled, converted to symbolic candidates and reintegrated. The selection stage should enforce dimensions, sign constraints and appropriate state domains. If multiple expressions fit the sampled correction similarly, retain alternatives. A discriminating next experiment may target times or treatments where their predicted trajectories differ. For example, a linear stress correction and a threshold stress correction might agree at water fractions 0.5 and 1 but disagree at 0.75. A design including intermediate treatments is useful if the difference exceeds measurement uncertainty and the treatments are feasible. Replicate independently, randomize where possible, and measure the environmental forcing actually experienced by the plants.
+
+If the symbolic equation is fitted on UDE outputs generated from the same data, its fit to those outputs is not an independent validation. Reintegrate it using training-calibrated known parameters, then assess on reserved environments. If it fails, examine whether the error arises from rate approximation, parameter confounding or state-space extrapolation. Retain the original mechanistic baseline for comparison. A mechanistically admissible expression that modestly improves independent prediction may be more defensible than a highly flexible expression with a large in-sample gain. Conversely, no improvement is a meaningful result: it may show that the baseline is adequate for the declared purpose.
+
+## Worked experiment-discrimination calculation
+
+Two candidate models predict biomass at three potential new times: A gives (8,12,16), B gives (9,15,17). Measurement standard deviations are (1,2,0.5). The standardized squared differences are (1,2.25,4). The third time has the greatest standardized separation despite its raw difference being only one unit. This simple criterion assumes known predictions, equal model plausibility and independent Gaussian noise; it does not incorporate parameter uncertainty or measurement costs. If the third time requires destructive sampling of an additional cohort, include the cost and available replication. A locally optimal criterion may change when the target is a new environment rather than the same greenhouse trajectory.
+
+```{r lab-discovery-design-12gr2}
+A <- c(8,12,16); B <- c(9,15,17); sd_obs <- c(1,2,.5)
+sep <- ((A-B)/sd_obs)^2
+stopifnot(which.max(sep)==3L)
+data.frame(candidate_time=1:3,A,B,sd_obs,separation=sep)
+```
+
+## From discovery to intervention and release
+
+A fitted mechanism does not automatically support causal control. A subsequent irrigation or fertilization study needs a manipulable action, a validated link to the dynamics, a defined objective, physical constraints and uncertainty in future forcing. Model-based optimization can propose candidate experimental treatments. Treat them as hypotheses until independent intervention evidence exists. A relative soil-water proxy is not a volume of irrigation. If the control model extrapolates outside the training domain, do not use its output operationally. Compare with simple feasible management baselines under the same scenario.
+
+Preserve a traceable research record: raw data and dictionary; unit and experimental-unit definitions; split manifest; model specifications; training and failed-run logs; environment records; matched predictions; physical diagnostics; symbolic candidate tables; selected new-measurement design and its assumptions; and the final independent assessment. Distinguish source-level package development, native software tests and scientific validation. A dry-run specification documents a configuration without fitting the model. A rendered vignette may contain disabled chunks. A Python reference verifies a mathematical calculation without running the R or Julia implementation. These distinctions should remain explicit in manuscripts and teaching materials.
+
+The [UDE framework](https://arxiv.org/abs/2001.04385) motivates combining physical and learned components. The package workflow connects the corresponding interfaces but cannot certify a discovery from the existence of those interfaces. The planned integrative figure should show a feedback loop from model discrepancy to new experiment, with a separate holdout evaluation gate and an intervention gate. In a classroom, ask learners to identify which evidence would invalidate each claim before running the code. A complete research cycle includes the possibility of rejecting the proposed mechanism.
+
+## Laboratory extension: classify claims at the end of the study
+
+A discovery study may produce a useful forecast without establishing a new mechanism. Four distinct conclusions can arise. First, the mechanistic baseline is adequate within the intended domain; this conclusion does not imply it is universally correct. Second, the hybrid predicts better on independent data but the correction is unstable; this supports conditional predictive utility, not process attribution. Third, a candidate correction is stable and passes physical checks but lacks a discriminating experiment; it remains a hypothesis. Fourth, a new experiment supports one candidate over prespecified alternatives; this strengthens the process claim within the tested domain. Even the fourth conclusion does not guarantee transfer to all soils, cultivars or seasons.
+
+A predeclared reporting matrix should distinguish these outcomes before training. If the hybrid fails to outperform the baseline, retain the negative result and examine whether the independent assessment was sufficiently informative. If a model violates a physical gate, do not promote it to a mechanistic conclusion merely because it has low prediction error. If a symbolic candidate fails reintegration, record the failure and avoid presenting the expression as a complete dynamic model. If a control scenario requires extrapolation beyond observed states, separate it from validated prediction. In each case the evidence supports a narrower conclusion than the strongest initial hypothesis.
+
+Consider three independent validation plots with baseline absolute harvest errors 5, 4 and 6 g and hybrid errors 3, 4 and 2 g. The paired gains in absolute error are 2, 0 and 4 g, averaging 2 g. This paired calculation uses the same plots and target. With only three plots, uncertainty about the population mean gain is substantial; repeated time readings within a plot do not create additional independent plots. Report plot-level results, not only a pooled improvement percentage. A separate inference procedure must respect the experimental design and small number of units. The example uses stipulated values and does not measure the package's predictive performance.
+
+```{r lab-discovery-paired-12gr2}
+e0 <- c(5,4,6); e1 <- c(3,4,2); gain <- e0-e1
+stopifnot(mean(gain)==2)
+data.frame(plot=1:3,baseline_abs_error=e0,hybrid_abs_error=e1,gain=gain)
+```
+
+A final student assignment is to write a short research report using the evidence ledger, explicitly labeling simulated, observed and model-derived quantities. Include the analysis target, training and evaluation design, numerical diagnostics, prediction results, admissibility checks and the next experiment. Do not imply native SciML execution from this vignette's analytical references. If the optional backend is not available, the scientifically appropriate outcome is a documented specification and a validation plan, not invented results. The source snapshot, independent mathematical references and planned figures form a reproducible teaching foundation; native acceptance remains a separate milestone.
+# Capstone: a preregistered discovery and confirmation study for crop recovery
+
+The preceding tutorials isolate numerical, predictive and interpretive questions. This capstone connects them in a hypothetical two-stage study of crop recovery after water stress. It does not reproduce an actual experiment, and it does not claim successful execution of optional Julia backends. The objective is to show how an investigator could make a useful scientific claim while preserving the distinction between a predictive improvement and an identified mechanism. Each stage has a separate decision rule, and a failed stage remains part of the record.
+
+## Stage one: define hypotheses and establish a baseline
+
+Suppose measurements include biomass, relative soil water and environmental forcing for independently randomized greenhouse units. The competing explanations are immediate water limitation, a delayed recovery process, and an unmeasured nutrient limitation correlated with water status. A simple mechanistic model contains an immediate water response; the delayed hypothesis introduces a relaxation state; the nutrient hypothesis requires a separate nutrient measurement or perturbation. A Neural ODE is considered as a flexible predictive comparator, and a UDE is considered as a means of learning the departure from the baseline. The research question is not whether neural models are intrinsically superior, but whether the combination of predictive and experimental evidence supports a particular change to the process model.
+
+At the design stage specify the measured state, its unit, the observation process, the initial state rule and the intervention schedule. Establish a data dictionary before fitting. If biomass is obtained from destructive harvests, do not treat the pooled observations as repeated measurements of the same plant. A trajectory of means may be useful for exploration but cannot be used to estimate population uncertainty as though every time point came from the same plant. Independent experimental units, chamber effects and sampling batches must be represented. Candidate models should share the same observation definition and forecast information when compared.
+
+The baseline fit should include numerical checks before a flexible correction is learned. Verify the sign of each rate, plausible parameter ranges, initial-state alignment and conservation where appropriate. Run the solver under refinement and compare with analytic benchmarks whenever possible. An incorrect baseline can generate a large, reproducible correction that merely repairs a programming error. Do not interpret such a correction as missing physiology. If the baseline fails scientific checks, repair it and document that revision as a new exploratory model before continuing.
+
+## Stage two: prespecify the split and acceptance gates
+
+Suppose twelve independent units are reserved for method development and eight different units are reserved for a confirmation experiment. Within development, use grouped validation and, for temporal forecasts, a fixed prefix. Select architecture, penalty, seed strategy and candidate expressions without access to the confirmation outcomes. Use the same prediction horizon and initial-state rule for all models. Record future covariates according to what is genuinely available at the forecast origin. A held-out trajectory with known scheduled irrigation is a different problem from a forecast requiring uncertain rainfall inputs. The study should state which task is being tested.
+
+Define an absolute improvement threshold in biomass MAE of 0.5 g m$^{-2}$ per independent unit as an illustrative scientific target. Define physical gates separately: no unacceptable negative stocks, complete predictions, a prespecified tolerance for the relevant material budget, and no unsupported extrapolation under the planned interventions. These values must be justified for an actual experiment; the example threshold is not a recommendation for all crops or all measurements. The researcher also needs a rule for handling failed fits. A missing prediction cannot be counted as a successful zero residual, and a model whose physically inadmissible trajectories are excluded must still have its failure rate reported.
+
+## Worked decision on hypothetical confirmation outcomes
+
+For eight independent units, suppose the mechanism-minus-hybrid MAE differences are 0.7, 1.1, 0.4, 0.9, 0.8, 0.5, 1.0 and 0.6 g m$^{-2}$. Positive values favor the hybrid. The sample mean is 0.75. Under an illustrative assumption that the paired unit differences are independent and approximately normal, a one-sided 95 percent lower confidence bound is $\bar d-t_{0.95,7}s/\sqrt{8}$. The result can be compared against the prespecified threshold 0.5. This tests the expected paired improvement, not the superiority of the hybrid on every unit. If chamber clustering creates dependence, the simple t bound is inappropriate without a corresponding model or independent cluster-level assessment. The eight values are synthetic and are not evidence of actual performance of `nlrFlow`.
+
+```{r confirmation-gain-12gr3}
+d <- c(.7,1.1,.4,.9,.8,.5,1,.6)
+mean_gain <- mean(d); se <- sd(d)/sqrt(length(d))
+lower <- mean_gain-qt(.95,length(d)-1)*se
+stopifnot(abs(mean_gain-.75)<1e-12,lower>.5,lower<mean_gain)
+data.frame(n=length(d),mean_gain,se,lower95=lower,threshold=.5,
+           exceeds_threshold=lower>.5)
+```
+
+A statistical gain is only one gate. Suppose a separate physical audit shows that the hybrid violates the water budget in two confirmation units. Even with a favorable lower bound, the physically admissible discovery claim has not passed. The result could be reported as a conditional predictor with a documented limitation, or the model could be revised and tested in a new independent confirmation experiment. It would be inappropriate to adjust the budget tolerance after seeing the confirmation results or to omit the failing units and report the t bound calculated from the others. If the physical gate is essential to the intended application, the decision must reflect it.
+
+## Stage three: use discovery to propose a discriminating experiment
+
+Assume the hybrid correction suggests slower recovery after a prolonged dry interval. Fit a candidate symbolic expression representing a delay and another representing a memoryless nutrient effect. Reintegration is mandatory because an expression that approximates a learned derivative may not reproduce the state trajectory. Use the training and tuning partitions for expression selection and document the operators, units, complexity and domain. If two expressions predict nearly identical observations under the original schedules, they remain observationally equivalent in that domain. The next experiment should be selected based on differences in predictions of measurable outcomes under feasible new schedules.
+
+Consider a hypothetical second study in which the two candidates predict terminal biomass of 30 and 34 g m$^{-2}$ under schedule A, and 25 and 31 under schedule B. If measurement SD is 2 g m$^{-2}$ for both, a standardized squared separation is 4 for A and 9 for B. Under equal costs and an assumed Gaussian observation model with common variance, B offers greater expected log-likelihood separation. If B costs three times as much per independent unit, A has the larger separation per unit cost. This illustrates a prospective design tradeoff. The candidate predictions and variances must be established without observing the response to the proposed experiment. The choice does not guarantee discrimination because model parameters and environmental forcing are uncertain.
+
+```{r discrimination-budget-12gr3}
+candidates <- data.frame(schedule=c('A','B'),mu_delay=c(30,25),
+                         mu_nutrient=c(34,31),sd=2,cost=c(1,3))
+candidates$separation <- with(candidates,((mu_delay-mu_nutrient)/sd)^2)
+candidates$per_cost <- with(candidates,separation/cost)
+stopifnot(all(candidates$separation==c(4,9)),
+          which.max(candidates$separation)==2L,which.max(candidates$per_cost)==1L)
+candidates
+```
+
+The confirmatory design may also incorporate a direct physiological or nutrient measurement. A measurement that helps identify one candidate process can be more valuable than another biomass observation even when its immediate predictive separation is smaller. The purpose of scientific discovery is to improve knowledge of the process, not simply to maximize the number of accurate biomass forecasts. If the next experiment fails to distinguish the models, report the remaining ambiguity and consider a new perturbation or a different observation type.
+
+## Stage four: distinguish a discovery result from a release result
+
+The package workflow comprises specification, fitting, diagnostics, interpretation, symbolic discovery, dynamic design and reporting, with optional backend limitations. At each stage save the inputs, outputs and software version. `nl_sciml_interpret()` describes executed sampled trajectories and correction components; `nl_ude_discover()` can support a subsequent symbolic stage for documented executed objects; `nl_report()` communicates available results and limitations. None of these routines can certify the independent randomization, data provenance or external biological assumptions of an experiment. A dry run confirms that a configuration was prepared, not that its scientific predictions are valid.
+
+Maintain a separate record of native package acceptance, including successful installation, executed tests, optional backend environment and reproducible rendering. A scientific experiment carried out with another numerical implementation can still be informative, but cannot be cited as native validation of this R package. Conversely, a successful software test does not prove that a particular agronomic model is correct. Report both kinds of evidence separately. Use the independent analytic exercises in these vignettes as checks with known or auditable answers, then run the actual software on the intended platform and compare it with those references.
+
+**Figure brief F40 (optional extension exercise).** Diagram the evidence chain from data audit to baseline, hybrid prediction, symbolic candidate, independent discrimination and conditional intervention. Mark the stop or revision gate at each stage, including missing native execution. Use hypothetical confirmation results only as an explicitly labelled illustration, not as a package benchmark. Further reading on the hybrid methodology: [Rackauckas et al. (2020)](https://arxiv.org/abs/2001.04385).
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F40 | Interpretable hybrid reports {#fig-f40}
+
+```{r infographic-f40-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F40. Hybrid-model interpretation separates component magnitudes, cancellation, predictive diagnostics and documented limitations without making causal claims.", fig.alt="Three-panel conceptual diagram: known and neural derivative components sum to total, with opposite signs possible. signed integral versus integral of absolute magnitude and cancellation. report partition-specific errors, seed sensitivity and limitations.", error=FALSE}
+knitr::include_graphics("figures/F40_interpretable_hybrid_reports.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

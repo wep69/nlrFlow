@@ -1,0 +1,21 @@
+PASS version
+PASS old manifest integrity
+PASS old paths preserved
+PASS export continuity
+PASS blocks unchanged
+PASS existing R sources unchanged
+PASS within stratum estimation support
+PASS identical grid and fixed covariates
+PASS full covariance and single family
+PASS primitive chain rule
+PASS positive ratio checks and backtransform
+PASS pointwise and simultaneous separate
+PASS independent reference checks
+PASS fixture coverage
+PASS native tests prepared
+PASS new examples
+PASS coverage ledgers
+PASS manual arguments
+PASS backlog continuity
+PASS vignette updates
+20/20 static checks

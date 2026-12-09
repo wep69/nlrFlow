@@ -78,29 +78,37 @@ nl_plot <- function(object,newdata=NULL,interval="confidence",level=.95,x=NULL,y
 #' f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_plot_diagnostics(f)
 #' f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_plot_diagnostics(f)
 #' }
+#' @details Requires verified NLS estimation rows; uses raw response residuals.
 #' @export
-nl_plot_diagnostics <- function(object) {.nl_require("ggplot2");if(inherits(object,"nlrfit")&&identical(object$engine,"brms"))stop("Use nl_ppcheck() and nl_bayes_diagnose() for Bayesian posterior diagnostics.",call.=FALSE);r<-as.numeric(residuals(object));f<-as.numeric(fitted(object));resp<-.nl_response_name(object$formula);obs<-object$data[[resp]];d<-data.frame(fitted=f,residual=r,observed=obs,std=r/sqrt(mean(r^2)));p1<-ggplot2::ggplot(d,ggplot2::aes(fitted,residual))+ggplot2::geom_point()+ggplot2::geom_hline(yintercept=0,lty=2)+ggplot2::theme_classic();p2<-ggplot2::ggplot(d,ggplot2::aes(sample=std))+ggplot2::stat_qq()+ggplot2::stat_qq_line()+ggplot2::theme_classic();p3<-ggplot2::ggplot(d,ggplot2::aes(fitted,sqrt(abs(std))))+ggplot2::geom_point()+ggplot2::theme_classic();p4<-ggplot2::ggplot(d,ggplot2::aes(observed,fitted))+ggplot2::geom_point()+ggplot2::geom_abline(slope=1,intercept=0,lty=2)+ggplot2::theme_classic();if(requireNamespace("patchwork",quietly=TRUE))return((p1+p2)/(p3+p4));list(residual_fitted=p1,qq=p2,scale_location=p3,observed_predicted=p4)}
+nl_plot_diagnostics <- function(object) {.nl_require("ggplot2");if(inherits(object,"nlrfit")&&identical(object$engine,"brms"))stop("Use nl_ppcheck() and nl_bayes_diagnose() for Bayesian posterior diagnostics.",call.=FALSE);s<-.nl_require_sample(object);r<-s$rows$residual;f<-s$rows$fitted;obs<-s$rows$response;d<-data.frame(fitted=f,residual=r,observed=obs,std=r/sqrt(mean(r^2)));p1<-ggplot2::ggplot(d,ggplot2::aes(fitted,residual))+ggplot2::geom_point()+ggplot2::geom_hline(yintercept=0,lty=2)+ggplot2::theme_classic();p2<-ggplot2::ggplot(d,ggplot2::aes(sample=std))+ggplot2::stat_qq()+ggplot2::stat_qq_line()+ggplot2::theme_classic();p3<-ggplot2::ggplot(d,ggplot2::aes(fitted,sqrt(abs(std))))+ggplot2::geom_point()+ggplot2::theme_classic();p4<-ggplot2::ggplot(d,ggplot2::aes(observed,fitted))+ggplot2::geom_point()+ggplot2::geom_abline(slope=1,intercept=0,lty=2)+ggplot2::theme_classic();if(requireNamespace("patchwork",quietly=TRUE))return((p1+p2)/(p3+p4));list(residual_fitted=p1,qq=p2,scale_location=p3,observed_predicted=p4)}
 #' Create scientific result tables
 #'
 #' Returns parameter, fit, diagnostic, or derived-quantity tables in data-frame form, with optional `gt` rendering.
-#' @param object An `nlrfit`, `nlrfit_list`, `nlrdiag`, or `nlrderived`.
-#' @param type Requested table type.
+#' @details Phase 11 primary tables: canonical, audit, contrasts, summary, metrics, respectively. Other data-frame fields are available by exact section name; absent sections error. Use type='native' or omit type.
+#' @param object An `nlrfit`, `nlrfit_list`, `nlrdiag`, `nlrderived`, or typed Phase 11 interpretation result.
+#' @param type Requested table type. Use `native` for the primary table of advanced Phase D/E objects. If omitted, advanced objects retain the historical native-table default.
 #' @param render Output mode: `data.frame`, `gt`, `csv`, `xlsx`, `html`, `pdf`, `png`, `latex`, `rtf`, or `docx`.
 #' @param file Output path for file-rendering modes.
 #' @param ... Additional arguments passed to `gt::gtsave()` for gt-based file exports.
+#' @param section Optional named table of a typed Phase 11 interpretation result; see details.
 #' @return A data frame or `gt` table for in-memory modes, otherwise the normalized output path invisibly.
 #' @examples
 #' f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_table(f,"parameters")
 #' x <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls"); nl_table(x,"fit")
 #' nl_table(nl_derive(f),"derived")
 #' @export
-nl_table <- function(object,type=c("parameters","fit","diagnostics","derived"),render=c("data.frame","gt","csv","xlsx","html","pdf","png","latex","rtf","docx"),file=NULL,...) {
+nl_table <- function(object,type=c("parameters","fit","diagnostics","derived","native"),render=c("data.frame","gt","csv","xlsx","html","pdf","png","latex","rtf","docx"),file=NULL,...,section=NULL) {
+  default_type <- missing(type)
   type<-match.arg(type); render<-match.arg(render)
-  tab_phase <- .nl_phase_d_table(object)
+  spec <- .nl_interpret_report_spec(object)
+  if(!is.null(section) && is.null(spec)) stop("section is available only for typed interpretation results.",call.=FALSE)
+  tab_phase <- if(is.null(spec)) .nl_phase_d_table(object) else .nl_interpret_report_table(object,spec,section)
+  if (!is.null(tab_phase) && !default_type && type!="native") stop("Requested table type is not supported for this object; use type='native'.",call.=FALSE)
+  if (is.null(tab_phase) && type=="native") stop("No native advanced table available for this object.",call.=FALSE)
   tab<-if(!is.null(tab_phase)) tab_phase else switch(type,
     parameters={if(!inherits(object,"nlrfit"))stop("parameters requires nlrfit",call.=FALSE);if(identical(object$engine,"brms")) nl_confint(object,"posterior") else nl_confint(object,"wald")},
     fit={nl_compare(object)},
-    diagnostics={if(inherits(object,"nlr_bayes_diagnostic"))data.frame(metric=c("Maximum R-hat","Minimum relative ESS","Divergences","Maximum observed tree depth"),value=c(object$max_rhat,object$min_neff_ratio,object$divergences,object$max_treedepth_observed)) else if(inherits(object,"nlrfit")&&identical(object$engine,"brms")) nl_table(nl_bayes_diagnose(object),"diagnostics") else if(inherits(object,"nlrdiag"))data.frame(metric=c("RMSE","Mean residual","Normal-score correlation","Residual-fitted correlation","Variance log-slope"),value=c(object$rmse,object$mean_residual,object$normal_score_correlation,object$residual_fitted_correlation,object$variance_log_slope)) else nl_table(nl_diagnose(object),"diagnostics")},
+    diagnostics={if(inherits(object,"nlr_bayes_diagnostic")).nl_bayes_diagnostic_table(object) else if(inherits(object,"nlrfit")&&identical(object$engine,"brms")) nl_table(nl_bayes_diagnose(object),"diagnostics") else if(inherits(object,"nlrdiag"))data.frame(metric=c("RMSE","Mean residual","Normal-score correlation","Residual-fitted correlation","Variance log-slope"),value=c(object$rmse,object$mean_residual,object$normal_score_correlation,object$residual_fitted_correlation,object$variance_log_slope)) else nl_table(nl_diagnose(object),"diagnostics")},
     derived={if(!inherits(object,"nlrderived"))object<-nl_derive(object);object$summary})
   if(render=="data.frame") return(tab)
   if(render=="gt") {.nl_require("gt","gt table rendering"); return(gt::gt(tab))}
@@ -137,19 +145,29 @@ nl_table <- function(object,type=c("parameters","fit","diagnostics","derived"),r
 #' @return The normalized output path invisibly.
 #' @examples
 #' \dontrun{
-#' p <- nl_plot(nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")); nl_save_plot(p,"okra.svg")
-#' nl_save_plot(p,"okra.tiff",width=180,height=120,units="mm",dpi=600)
-#' nl_save_plot(p,"okra.pdf",width=180,height=120,units="mm")
+#' # Growth: scalable vector output to a temporary path.
+#' f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
+#' path <- tempfile(fileext=".pdf"); nl_save_plot(nl_plot(f),path); unlink(path)
+#' # Fertility: high-resolution raster output.
+#' d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy")
+#' f <- nl_fit(data=d,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls")
+#' path <- tempfile(fileext=".tiff"); nl_save_plot(nl_plot(f),path,dpi=300); unlink(path)
+#' # Infiltration: portable PNG teaching graphic.
+#' d <- subset(nl_data("soil_infiltration"),management=="NoTill")
+#' f <- nl_fit(data=d,model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls")
+#' path <- tempfile(fileext=".png"); nl_save_plot(nl_plot(f),path,dpi=150); unlink(path)
 #' }
 #' @export
 nl_save_plot <- function(plot,file,width=180,height=120,units="mm",dpi=600) {.nl_require("ggplot2");ggplot2::ggsave(filename=file,plot=plot,width=width,height=height,units=units,dpi=dpi,limitsize=FALSE);invisible(normalizePath(file,mustWork=FALSE))}
 #' Generate a reproducible Markdown analysis report
 #'
 #' Writes a concise scientific report containing specification, coefficients, fit metrics, diagnostics, warnings, and reproducibility information.
-#' @param object An `nlrfit`.
+#' @param object An `nlrfit`, supported SciML result, or typed Phase 11 interpretation result.
 #' @param file Markdown output file.
 #' @param title Report title.
 #' @param include_session Include session information.
+#' @param context Optional named character vector of researcher-supplied context (Phase 11 results only); not verified evidence.
+#' @details Interpretation reports preserve source scales, metadata and limitations. Detailed sampled grids are available separately via nl_table(); no new inferential or causal claims are generated.
 #' @return The report path invisibly.
 #' @examples
 #' \dontrun{
@@ -158,14 +176,17 @@ nl_save_plot <- function(plot,file,width=180,height=120,units="mm",dpi=600) {.nl
 #' f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_report(f,tempfile(fileext=".md"),"Soil infiltration nonlinear report")
 #' }
 #' @export
-nl_report <- function(object,file="nlrFlow_report.md",title="nlrFlow nonlinear regression report",include_session=TRUE) {
+nl_report <- function(object,file="nlrFlow_report.md",title="nlrFlow nonlinear regression report",include_session=TRUE,context=NULL) {
+  spec <- .nl_interpret_report_spec(object)
+  if(!is.null(spec)) return(.nl_interpret_report(object,spec,file,title,include_session,context))
+  if(!is.null(context)) stop("context is available only for typed interpretation results.",call.=FALSE)
   if(inherits(object,c("nlr_neural_ode","nlr_ude","nlr_pinn","nlr_missing_physics","nlr_ude_discovery","nlr_sciml_diagnostics","nlr_dynamic_design","nlr_dynamic_control"))) return(.nl_sciml_report(object,file,title,include_session))
   tab <- nl_table(object,"parameters")
   if(identical(object$engine,"brms")) {
     bd <- nl_bayes_diagnose(object)
     fit_section <- "Bayesian model comparison is intentionally omitted for a single fit; use nl_bayes_compare() for two or more candidate models."
-    diag_table <- data.frame(metric=c("Maximum R-hat","Minimum relative ESS","Divergences","Maximum observed tree depth"),value=c(bd$max_rhat,bd$min_neff_ratio,bd$divergences,bd$max_treedepth_observed))
-    diag_warnings <- if(length(bd$warnings)) paste("-",bd$warnings,collapse="\n") else "No sampler warning flagged by the compact Bayesian diagnostic screen."
+    diag_table <- nl_table(bd,"diagnostics")
+    diag_warnings <- if(length(bd$warnings)) paste("-",bd$warnings,collapse="\n") else "No warning flagged by the configured sampling screen; PPC and scientific review remain separate."
   } else {
     cmp <- nl_compare(list(model=object)); dg <- nl_diagnose(object)
     fit_section <- paste(capture.output(print(cmp,row.names=FALSE)),collapse="\n")
@@ -237,11 +258,12 @@ nl_tutor <- function(interactive=FALSE) {
 }
 #' Check the local nlrFlow scientific environment
 #'
-#' Checks optional engines, R version, package source version, and capability availability without installing anything.
-#' @return A structured environment report.
+#' Reports the R environment, registered built-in backend identities, dependency probes and restrictions without installing anything. It does not certify any scientific method.
+#' @return A structured environment report, including the backend registry, covariance policy and scientific validation status.
 #' @examples
 #' nl_doctor()
 #' subset(nl_doctor()$capabilities, !available)
 #' nl_doctor()$r_version
 #' @export
-nl_doctor <- function() {list(package_version=tryCatch(as.character(utils::packageVersion("nlrFlow")),error=function(e)"source-tree"),r_version=R.version.string,capabilities=nl_capabilities(),note="Unavailable optional packages disable only their corresponding advanced backends; core NLS remains available through base R.")}
+nl_doctor <- function() {list(package_version=tryCatch(as.character(utils::packageVersion("nlrFlow")),error=function(e)"source-tree"),r_version=R.version.string,capabilities=nl_capabilities(),backend_registry=.nl_backend_registry(),covariance_policy=.nl_covariance_policy(),
+  scientific_validation="not_established",note="Dependency probes are not execution tests. Julia and Python are not initialized; explicit probes and method-specific validation are required.")}

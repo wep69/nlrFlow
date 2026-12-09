@@ -22,7 +22,7 @@ nl_validate_candidate(
 
 \item{constraints}{Named list. Supported entries are \code{positive}, \code{monotonic}
 (\code{increasing}, \code{decreasing}, or \code{none}), \code{response_range}, and
-\code{parameter_bounds} (two-column matrix with parameter row names).}
+\code{parameter_bounds} (two-column numeric matrix with unique fitted parameter row names and finite ordered bounds). Invalid names and unassessable prediction constraints are not treated as passes.}
 
 \item{grid_n}{Number of grid points.}
 
@@ -41,7 +41,10 @@ An \code{nlr_candidate_validation} object with checks and metrics.
 Combines predictive diagnostics with shape/domain checks. It can test finite
 extrapolation, positivity, monotonicity, response bounds, parameter bounds,
 and k-fold predictive error. Constraints are supplied explicitly so they are
-scientific assumptions rather than hidden package defaults.
+scientific assumptions rather than hidden package defaults. The \code{pass} field
+summarizes only the checks on the selected grid and parameter bounds. It does
+not certify convergence, identifiability, inferential validity or predictive
+adequacy. Review those separately, including failed or unavailable CV metrics.
 }
 \examples{
 o<-nl_data("okra_growth_means");fo<-nl_fit(data=o,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");nl_validate_candidate(fo,"day_after_flowering",list(positive=TRUE,monotonic="increasing",response_range=c(0,30)))

@@ -7,9 +7,20 @@
 nl_boot(
   object,
   R = 999,
-  type = c("case", "residual", "parametric", "cluster", "wild"),
+  type = c("case", "residual", "parametric", "cluster", "wild", "stratified", "hierarchical",
+  "wild_cluster", "moving_block", "circular_block", "stationary"),
   cluster = NULL,
-  seed = 20260817
+  seed = 20260817,
+  error_model = c("auto", "inverse_variance"),
+  keep_resamples = FALSE,
+  strata = NULL,
+  hierarchy = NULL,
+  design_confirmed = FALSE,
+  wild_distribution = c("rademacher", "mammen", "webb"),
+  leverage = c("none", "HC2", "HC3"),
+  time = NULL,
+  block_length = NULL,
+  dependence_confirmed = FALSE
 )
 }
 \arguments{
@@ -22,6 +33,16 @@ nl_boot(
 \item{cluster}{Cluster column for cluster bootstrap.}
 
 \item{seed}{Random seed.}
+\item{error_model}{Explicit inverse-variance assumption for weighted error resampling.}
+\item{strata}{Fixed stratum column names.}
+\item{hierarchy}{Ordered list of 2 to 5 nested random-stage unit-column vectors; leaf rows kept intact.}
+\item{design_confirmed}{Explicit confirmation of the restricted declared-design sampling adapter.}
+\item{wild_distribution}{Multiplier distribution for wild methods.}
+\item{leverage}{Local row leverage correction: none, HC2 or HC3.}
+\item{time}{Strictly increasing regularly spaced numeric or date/time column.}
+\item{block_length}{Fixed or expected block length; NULL uses a cube-root heuristic.}
+\item{dependence_confirmed}{Explicit confirmation of independent clusters or stationary standardized errors.}
+\item{keep_resamples}{Retain actual row indices, root identifiers, draws and simulated errors (increases memory use).}
 }
 \value{
 An \code{nlrboot} object with coefficient draws, convergence status, and metadata.
@@ -29,8 +50,14 @@ An \code{nlrboot} object with coefficient draws, convergence status, and metadat
 \description{
 Implements case, residual, parametric, wild, and cluster bootstrap while preserving the original model specification and recording failed refits.
 }
+\details{
+Refitting requires a current fit specification, confirmed convergence, and aligned estimation rows. Failure reasons are recorded for invalid replicates. Only converged fixed-effect NLS-compatible fits are supported. Cluster resampling preserves labels; distinct occurrence keys are stored separately. Stratified and hierarchical sampling are conditional on exchangeability at the sampled stages. Declared designs use the restricted adapter with explicit confirmation; whole blocks/plots/trajectories/sites are preserved. Residual and parametric resampling assume independent errors and constant standardized variance; wild permits three multiplier distributions and optional row leverage correction; temporal methods resample standardized errors at fixed predictors. Failed replicates remain missing rows. Contract version 5 records attempt status, warnings, rank, hashes, RNG context and optional resampling plans. Legacy bootstrap objects must be regenerated. Intervals are conditional on accepted draws.
+}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_boot(f,R=20,type="case",seed=1)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_boot(f,R=20,type="residual",seed=2)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_boot(f,R=20,type="parametric",seed=3)
+f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
+     nl_boot(f,R=20,type="case",seed=1)
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
+     nl_boot(f,R=20,type="residual",seed=2)
+f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
+     nl_boot(f,R=20,type="parametric",seed=3)
 }

@@ -12,7 +12,21 @@ nl_predict(
   nsim = 1000,
   boot = NULL,
   seed = 20260817,
-  ...
+  ...,
+  band = c("pointwise", "simultaneous"),
+  error_model = c("auto", "inverse_variance"),
+  prediction_weights = NULL,
+  method = c("simulation", "delta"),
+  covariance = "model",
+  cluster = NULL,
+  simultaneous_method = c("auto", "bonferroni", "scheffe", "simulation"),
+  transform = c("identity", "log"),
+  new_variance = NULL,
+  allow_extrapolation = TRUE,
+  design_confirmed = FALSE,
+  mixed_target = NULL,
+  quadrature_order = 11L,
+  mixed_confirmed = FALSE
 )
 }
 \arguments{
@@ -31,6 +45,20 @@ nl_predict(
 \item{seed}{Simulation seed.}
 
 \item{...}{Additional prediction arguments passed to \code{brms::posterior_epred()} or \code{brms::posterior_predict()} for Bayesian fits, such as \code{re_formula}.}
+\item{band}{Pointwise intervals or an approximate simultaneous mean band on the supplied finite grid.}
+\item{error_model}{Explicit inverse-variance assumption for weighted prediction.}
+\item{prediction_weights}{Positive new-observation weights in the original weight scale.}
+\item{method}{Classical parameter simulation (default) or local delta intervals.}
+\item{covariance}{Coefficient covariance: model, HC0-HC3 or CR0-CR1.}
+\item{cluster}{Independent cluster column for CR covariance.}
+\item{simultaneous_method}{For simultaneous bands, auto, bonferroni, scheffe or simulation. Delta auto uses Bonferroni.}
+\item{transform}{Identity or log scale for positive delta mean intervals.}
+\item{new_variance}{Explicit positive plug-in future error variance, scalar or row-aligned; independent Gaussian errors assumed.}
+\item{allow_extrapolation}{Allow marginal numeric extrapolation with a warning.}
+\item{design_confirmed}{Explicit confirmation for the restricted 05B mean design adapter.}
+\item{mixed_target}{Explicit mixed prediction target: zero, marginal, conditional, or SAEM-only conditional_mean.}
+\item{quadrature_order}{One-dimensional Gaussian quadrature order for NLME marginal means (3 to 23).}
+\item{mixed_confirmed}{Confirm finite response moments under the Gaussian random-effect model for marginal integration.}
 }
 \value{
 A data frame with fitted values and interval bounds.
@@ -38,8 +66,12 @@ A data frame with fitted values and interval bounds.
 \description{
 Produces point predictions and approximate confidence or prediction intervals using parameter simulation, or bootstrap intervals when a bootstrap object is supplied.
 }
+\details{NLME explicit predictions distinguish zero random effects, integrated Gaussian mean and existing-group plug-in predictions. Restricted mean delta intervals treat variance components as known. SAEM targets use stored native predictions on aligned original data only; zero is an alias for ppred, and conditional_mean is evaluation at conditional parameter means, not integration over a posterior. Classical uncertainty requires converged fixed-effect NLS-compatible fits or restricted GNLS delta mean confidence intervals (pointwise or finite-grid Bonferroni only). Parameter simulation is approximate and conditional on valid draws. Prediction adds independent Gaussian errors with plug-in scale. Simultaneous mean bands are finite-grid only. The uncertainty attribute reports the method and draw counts. Delta intervals use local covariance propagation; Scheffe is a classical mean-only linearization, Bonferroni is finite-grid. HC future prediction needs a supplied variance; cluster and declared-design prediction are blocked. Log intervals apply only to positive mean targets. Numeric marginal extrapolation is flagged, not joint-support validation. Zero local variance is not proof of exact certainty.}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_predict(f,interval="confidence",nsim=100)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_predict(f,interval="prediction",nsim=100)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_predict(f,interval="confidence",nsim=100)
+f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
+     nl_predict(f,interval="confidence",nsim=100)
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
+     nl_predict(f,interval="prediction",nsim=100)
+f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
+     nl_predict(f,interval="confidence",nsim=100)
 }

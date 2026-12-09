@@ -1,0 +1,74 @@
+file,chunk,header,code_lines,eval_false,native_status
+v13-diagnostics-identifiability.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v13-diagnostics-identifiability.Rmd,2,,4,False,NOT RUN
+v13-diagnostics-identifiability.Rmd,3,"rank-09d, eval=FALSE",6,True,NOT RUN
+v13-diagnostics-identifiability.Rmd,4,lab13-information,10,False,NOT RUN
+v13-diagnostics-identifiability.Rmd,5,lab13-delta-rate-r2,6,False,NOT RUN
+v13-diagnostics-identifiability.Rmd,6,lab13-profile-r2,11,False,NOT RUN
+v13-diagnostics-identifiability.Rmd,7,lab13-whitening-r2,6,False,NOT RUN
+v13-diagnostics-identifiability.Rmd,8,lab13-half-time-r2,4,False,NOT RUN
+v16-simulation-validation.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v16-simulation-validation.Rmd,2,,4,False,NOT RUN
+v16-simulation-validation.Rmd,3,target-cv-09a,9,False,NOT RUN
+v16-simulation-validation.Rmd,4,"combination-09c, eval=FALSE",7,True,NOT RUN
+v16-simulation-validation.Rmd,5,,4,False,NOT RUN
+v16-simulation-validation.Rmd,6,lab16-loss,5,False,NOT RUN
+v16-simulation-validation.Rmd,7,lab16-stacking,9,False,NOT RUN
+v16-simulation-validation.Rmd,8,lab16-risk,3,False,NOT RUN
+v16-simulation-validation.Rmd,9,lab16-nested-r2,19,False,NOT RUN
+v16-simulation-validation.Rmd,10,lab16-information-r2,6,False,NOT RUN
+v16-simulation-validation.Rmd,11,lab16-combination-r2,5,False,NOT RUN
+v16-simulation-validation.Rmd,12,lab16-env-loss-r2,4,False,NOT RUN
+v16-simulation-validation.Rmd,13,lab16-selection-optimism-r2,6,False,NOT RUN
+v16-simulation-validation.Rmd,14,lab16-dose-audit-r2,5,False,NOT RUN
+v22-conformal-measurement-error.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v22-conformal-measurement-error.Rmd,2,"conformal, eval=FALSE",11,True,NOT RUN
+v22-conformal-measurement-error.Rmd,3,"cluster-conformal, eval=FALSE",11,True,NOT RUN
+v22-conformal-measurement-error.Rmd,4,"conformal-targets-09b, eval=FALSE",20,True,NOT RUN
+v22-conformal-measurement-error.Rmd,5,"eiv, eval=FALSE",8,True,NOT RUN
+v22-conformal-measurement-error.Rmd,6,lab22-calibration,9,False,NOT RUN
+v22-conformal-measurement-error.Rmd,7,lab22-eiv,5,False,NOT RUN
+v22-conformal-measurement-error.Rmd,8,lab22-rank-r2,5,False,NOT RUN
+v22-conformal-measurement-error.Rmd,9,lab22-scale-r2,6,False,NOT RUN
+v22-conformal-measurement-error.Rmd,10,lab22-evaluate-r2,5,False,NOT RUN
+v22-conformal-measurement-error.Rmd,11,lab22-shift-r2,7,False,NOT RUN
+v22-conformal-measurement-error.Rmd,12,lab22-profile-eiv-r2,4,False,NOT RUN
+v22-conformal-measurement-error.Rmd,13,lab22-budget-r2,4,False,NOT RUN
+v22-conformal-measurement-error.Rmd,14,lab22-local-error-r2,4,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,2,"sensitivity, eval=FALSE",8,True,NOT RUN
+v23-sensitivity-optimal-design.Rmd,3,"design, eval=FALSE",11,True,NOT RUN
+v23-sensitivity-optimal-design.Rmd,4,"mc-09d, eval=FALSE",4,True,NOT RUN
+v23-sensitivity-optimal-design.Rmd,5,lab23-sobol,4,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,6,lab23-design,8,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,7,lab23-elasticity-r2,6,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,8,lab23-morris-r2,5,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,9,lab23-jansen-r2,9,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,10,lab23-determinant-r2,6,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,11,lab23-c-opt-r2,11,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,12,lab23-nominal-r2,8,False,NOT RUN
+v23-sensitivity-optimal-design.Rmd,13,lab23-correlated-r2,4,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,2,"pysr, eval=FALSE",8,True,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,3,"discover, eval=FALSE",5,True,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,4,"validate, eval=FALSE",3,True,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,5,", eval=FALSE",5,True,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,6,lab28-library,12,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,7,lab28-units-r2,4,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,8,lab28-pareto-r2,5,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,9,lab28-equivalence-r2,6,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,10,lab28-conservation-r2,6,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,11,lab28-centering-r2,4,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,12,lab28-fixed-benchmark-r2,10,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,13,lab28-algebra-r2,3,False,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,14,lab28-pole-r2,2,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,1,"setup, include=FALSE",2,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,2,"discriminate, eval=FALSE",3,True,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,3,"sequential, eval=FALSE",3,True,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,4,lab29-disagreement,8,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,5,lab29-refit-r2,3,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,6,lab29-noise-r2,4,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,7,lab29-trace-r2,13,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,8,lab29-evpi-r2,5,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,9,lab29-budget-r2,7,False,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,10,lab29-kl-r2,4,False,NOT RUN

@@ -1,0 +1,28 @@
+check,status
+growth: optimizer,PASS
+growth: parameter recovery,PASS
+growth: trajectory recovery,PASS
+growth: heldout response invariance,PASS
+growth: heldout covariate fit invariance,PASS
+growth: covariate forecast changes,PASS
+growth: initial condition,PASS
+growth: baseline comparison,PASS
+growth: regularization shrinks coefficient,PASS
+irregular: optimizer,PASS
+irregular: parameter recovery,PASS
+irregular: trajectory recovery,PASS
+irregular: heldout response invariance,PASS
+irregular: heldout covariate fit invariance,PASS
+irregular: covariate forecast changes,PASS
+irregular: initial condition,PASS
+irregular: baseline comparison,PASS
+irregular: regularization shrinks coefficient,PASS
+negative_state: optimizer,PASS
+negative_state: parameter recovery,PASS
+negative_state: trajectory recovery,PASS
+negative_state: heldout response invariance,PASS
+negative_state: heldout covariate fit invariance,PASS
+negative_state: covariate forecast changes,PASS
+negative_state: initial condition,PASS
+negative_state: baseline comparison,PASS
+negative_state: regularization shrinks coefficient,PASS

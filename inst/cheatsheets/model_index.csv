@@ -1,0 +1,25 @@
+model,landmark,caution
+logistic,"xmid, half and inflection",scal is time or predictor scale
+gompertz,"xmid, inflection",Half-response time differs
+richards,"nu, shape-dependent landmarks",xmid alone is not a common landmark
+chapman_richards,"Half response, interior inflection if m>1",m is an exponent
+mitscherlich,Zero-dose response and half increment,k is not marginal yield
+michaelis_menten,"Km, half saturation",Empirical affinity is not mechanism proof
+hill,"EC50, half increment",h alone does not prove cooperativity
+monomolecular,"y0, origin response",Origin may precede observations
+power,"a, response at numerical x=1",Depends on units
+linear_plateau,breakpoint,"Technical, not economic optimum"
+quadratic_plateau,-b1/(2*b2),Plateau replaces declining branch
+rectangular_hyperbola,Gross and net saturation,Amax is gross
+nonrectangular_hyperbola,Half-gross location,Curvature can approach a kink
+gaussian_peak,"mu, peak; sigma, width",Width is not residual SD
+weibull_growth,"scal, 1-exp(-1) fraction",Not half response
+von_bertalanffy,"Physical origin, inflection and half response",b is a displacement factor
+emax,"EC50, half increment",Limit is E0+Emax
+exponential_decay,Half excess above plateau,Not half of total response
+langmuir,"1/K, half saturation",K is reciprocal concentration
+freundlich,"Kf, response at unit concentration",Exponent is 1/n; no finite plateau
+van_genuchten,"1/alpha, suction magnitude",Not measured air-entry threshold
+log_logistic4,"EC50, half response",Positive slope decreases response
+substrate_inhibition,"sqrt(Km*Ki), peak",Vmax is not attained maximum
+brain_cousens,Nominal EC50 location,Not generally the effective ED50

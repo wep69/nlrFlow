@@ -12,7 +12,9 @@ nl_abc(
   n_sim = 10000,
   tolerance = 0.01,
   seed = 20260817,
-  scale = NULL
+  scale = NULL,
+  epsilon = NULL,
+  strict = FALSE
 )
 }
 \arguments{
@@ -26,12 +28,16 @@ nl_abc(
 
 \item{n_sim}{Number of prior predictive simulations.}
 
-\item{tolerance}{Fraction of simulations retained, in (0,1).}
+\item{tolerance}{Target fraction of attempted simulations retained, in (0,1), unless epsilon is supplied; all cutoff ties are retained.}
 
 \item{seed}{Random seed.}
 
 \item{scale}{Optional positive scale vector for summary statistics. If \code{NULL},
 robust scales are estimated from simulated summaries.}
+
+\item{epsilon}{Optional fixed finite nonnegative cutoff; overrides fraction selection.}
+
+\item{strict}{Logical; stop if any simulator or distance fails.}
 }
 \value{
 An \code{nlr_abc} object with accepted parameters, summaries and distances.
@@ -40,7 +46,7 @@ An \code{nlr_abc} object with accepted parameters, summaries and distances.
 Implements a transparent rejection-ABC workflow for simulator-based models
 whose likelihood is unavailable or intentionally avoided. Priors are sampled,
 simulations are summarized, distances are calculated on standardized summary
-statistics, and the best fraction is retained.
+statistics, and a target fraction or fixed epsilon is retained. Failed simulations may bias the target; inspect diagnostics or use strict mode.
 }
 \examples{
 \dontrun{

@@ -1,0 +1,49 @@
+file,title,chunks,figures,visible_chunks,inline_r,html_status,pdf_status,html_warnings,pdf_warnings,native
+v01-foundations.Rmd,Foundations of nonlinear regression,11,2,8,8,PASS,PASS,0,0,NOT RUN
+v02-starting-values-convergence.Rmd,Starting values and convergence,13,1,11,11,PASS,PASS,0,0,NOT RUN
+v03-okra-case-study.Rmd,Okra fruit growth: from raw observations to biological rates,19,2,16,16,PASS,PASS,0,0,NOT RUN
+v04-agronomy-general.Rmd,"General agronomy: cultivar growth, qualitative factors, and hierarchical curves",17,1,15,15,PASS,PASS,0,0,NOT RUN
+v05-soils.Rmd,"Soil science: infiltration, water retention, sorption, and dependence structures",20,3,16,16,PASS,PASS,0,0,NOT RUN
+v06-soil-fertility.Rmd,"Soil fertility: nutrient-response curves, plateaus, soil classes, and uncertainty",21,3,17,17,PASS,PASS,0,0,NOT RUN
+v07-plant-physiology.Rmd,"Plant physiology: photosynthetic light response, water regimes, and nonlinear hierarchy",22,1,20,20,PASS,PASS,0,0,NOT RUN
+v08-bootstrap-inference.Rmd,Bootstrap and nonlinear uncertainty,9,2,6,6,PASS,PASS,0,0,NOT RUN
+v09-robust-quantile.Rmd,Robust and quantile nonlinear regression,9,1,7,7,PASS,PASS,0,0,NOT RUN
+v10-gnls-factors.Rmd,"Heteroscedasticity, correlation, and qualitative factors",9,1,7,7,PASS,PASS,0,0,NOT RUN
+v11-mixed-effects.Rmd,Nonlinear mixed-effects models,9,2,6,6,PASS,PASS,0,0,NOT RUN
+v12-bayesian.Rmd,Bayesian nonlinear models,16,4,11,11,PASS,PASS,0,0,NOT RUN
+v13-diagnostics-identifiability.Rmd,Diagnostics and identifiability,12,3,8,8,PASS,PASS,0,0,NOT RUN
+v14-publication-outputs.Rmd,Publication-ready graphics and tables,15,3,11,11,PASS,PASS,0,0,NOT RUN
+v15-state-of-the-art.Rmd,State of the art and ecosystem rationale,8,0,8,8,PASS,PASS,0,0,NOT RUN
+v16-simulation-validation.Rmd,Simulation and validation framework,16,1,14,14,PASS,PASS,0,0,NOT RUN
+v17-api-reference-1.Rmd,API example reference 1: okra,2,0,2,2,PASS,PASS,0,0,NOT RUN
+v18-api-reference-2.Rmd,API example reference 2: soil and fertility,2,0,2,2,PASS,PASS,0,0,NOT RUN
+v19-api-reference-3.Rmd,API example reference 3: agronomy and physiology,2,0,2,2,PASS,PASS,0,0,NOT RUN
+v20-dynamic-ode.Rmd,Dynamic and ODE-based nonlinear models,16,2,13,13,PASS,PASS,0,0,NOT RUN
+v21-automatic-differentiation-rtmb.Rmd,"Automatic Differentiation, RTMB, and Fast Bayesian Approximation",11,1,9,9,PASS,PASS,0,0,NOT RUN
+v22-conformal-measurement-error.Rmd,Conformal Prediction and Measurement Error,19,4,14,14,PASS,PASS,0,0,NOT RUN
+v23-sensitivity-optimal-design.Rmd,Global Sensitivity and Optimal Nonlinear Experimental Design,16,2,13,13,PASS,PASS,0,0,NOT RUN
+v24-distributional-censoring-quantile.Rmd,"Distributional Nonlinear Regression: Quantiles, Variance, Censoring and Truncation",12,1,10,10,PASS,PASS,0,0,NOT RUN
+v25-identifiability-state-space.Rmd,Structural Identifiability Screens and Stochastic State-Space Models,11,1,9,9,PASS,PASS,0,0,NOT RUN
+v26-gp-surrogate-abc-uncertainty.Rmd,"Model Discrepancy, Surrogates, Cubature and ABC",10,0,10,10,PASS,PASS,0,0,NOT RUN
+v27-phase-d1-api-examples.Rmd,Phase D1 API: Cross-Domain Examples,1,0,1,1,PASS,PASS,0,0,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,Knowledge-Guided Symbolic Regression and Equation Discovery,16,1,14,14,PASS,PASS,0,0,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,Model Discrimination and Sequential Experiment Discovery,10,0,10,10,PASS,PASS,0,0,NOT RUN
+v30-phase-d2-api-examples.Rmd,Phase D2 API: Cross-Domain Examples,1,0,1,1,PASS,PASS,0,0,NOT RUN
+v31-neural-ode-agronomy.Rmd,Neural ODEs for Agronomic Dynamics,13,1,11,11,PASS,PASS,0,0,NOT RUN
+v32-ude-mechanistic-crop-growth.Rmd,Universal Differential Equations for Mechanistic Agronomy,13,1,11,11,PASS,PASS,0,0,NOT RUN
+v33-pinn-soil-water-richards.Rmd,Physics-Informed Neural Networks for Soil Water Dynamics,15,1,13,13,PASS,PASS,0,0,NOT RUN
+v34-pinn-and-neural-dynamics-plant-physiology.Rmd,Physics-Informed and Neural Dynamics in Plant Physiology,15,1,13,13,PASS,PASS,0,0,NOT RUN
+v35-missing-physics-fertility-and-soils.Rmd,Missing-Physics Discovery in Soil Fertility and Soil Processes,15,1,13,13,PASS,PASS,0,0,NOT RUN
+v36-ude-symbolic-mechanism-discovery.Rmd,From UDE Corrections to Symbolic Agronomic Hypotheses,14,1,12,12,PASS,PASS,0,0,NOT RUN
+v37-sciml-diagnostics-and-reproducibility.Rmd,Diagnostics and Reproducibility for Scientific Machine Learning,16,1,14,14,PASS,PASS,0,0,NOT RUN
+v38-dynamic-design-and-optimal-measurement.Rmd,Dynamic Optimal Measurement Design in Agronomy,17,1,15,15,PASS,PASS,0,0,NOT RUN
+v39-dynamic-irrigation-and-fertigation-control.Rmd,Dynamic Irrigation and Fertigation Control,18,1,16,16,PASS,PASS,0,0,NOT RUN
+v40-full-sciml-discovery-cycle.Rmd,Complete Scientific Discovery Cycle: UDE to the Next Experiment,19,1,17,17,PASS,PASS,0,0,NOT RUN
+v41-phase-e-api-examples.Rmd,Phase E API: Three Cross-Domain Examples per Public Function,1,0,1,1,PASS,PASS,0,0,NOT RUN
+v42-getting-started-tutorial-pt.Rmd,nlrFlow: dos fundamentos à regressão não linear avançada e à aprendizagem de máquina científica,74,40,33,33,PASS,PASS,0,0,NOT RUN
+v42-getting-started-tutorial.Rmd,nlrFlow: From Foundations to Advanced Nonlinear Regression and Scientific Machine Learning,74,40,33,33,PASS,PASS,0,0,NOT RUN
+v43-parameter-interpretation.Rmd,"Parameter Meaning, Units and Alternative Parameterizations",21,3,17,17,PASS,PASS,0,0,NOT RUN
+v44-curve-features.Rmd,"Growth Rates, Curve Areas and Critical Thresholds",14,1,12,12,PASS,PASS,0,0,NOT RUN
+v45-scientific-contrasts.Rmd,Treatment Curves and Scientific Contrasts,14,1,12,12,PASS,PASS,0,0,NOT RUN
+v46-practical-relevance.Rmd,Uncertainty and Practical Relevance,14,1,12,12,PASS,PASS,0,0,NOT RUN
+v47-sciml-interpretation.Rmd,Mechanistic Interpretation and Scientific Reporting,16,1,14,14,PASS,PASS,0,0,NOT RUN

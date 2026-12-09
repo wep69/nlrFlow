@@ -1,0 +1,32 @@
+﻿origin,test,value,reference,absolute_tolerance,passed,interpretation,check,observed,expected,abs_tolerance,scope,pass_
+02D,weighted NLS amplitude,3.9999999999999996,4.0,1e-08,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02D,weighted NLS rate,0.7000000000000001,0.7,1e-08,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02D,weighted residual sum of squares,9.075752269930412e-30,0,1e-16,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02D,Jacobian directional error,1.562436846569426e-10,0,1e-08,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02D,decay IVP max absolute error,6.071454450307101e-11,0,1e-08,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02D,stiff Radau fast state error,7.559552025087363e-16,0,1e-08,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02D,stiff Radau slow state error,1.1478540340448262e-10,0,1e-08,True,"Independent Python reference, not nlrFlow runtime",,,,,,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",conformal rank m=19,19.0,19.0,0,finite-sample rank,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",conformal rank m=18 exceeds m,19.0,19.0,0,unbounded interval required,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",cluster rank coverage continuous m=39,0.95,0.95,1e-15,rank symmetry,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",conjugate posterior mean,1.8461538461538463,1.8461538461538463,1e-14,analytic Bayes reference,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",conjugate posterior variance,0.3076923076923077,0.3076923076923077,1e-14,analytic Bayes reference,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",cubature affine variance,4.0,4.0,1e-14,exact affine reference,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",cubature exponential mean,1.5430806348152437,1.5430806348152437,1e-14,"rule verification, not exact Gaussian moment",
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",Gaussian exponential exact mean,1.6487212707001282,1.6487212707001282,1e-14,analytic comparator for nonlinear bias,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",economic optimum,30.00000000000001,30.0,1e-05,synthetic quadratic bounded domain,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",profile lower root LR,3.841458820688743,3.841458820694124,1e-08,known variance; one profiled parameter,
+02E,,,,,True,"Independent Python reference, not nlrFlow runtime",profile upper root LR,3.841458820690235,3.841458820694124,1e-08,known variance; one profiled parameter,
+02F,logistic_ode_max_abs_error,4.024341393460418e-08,,1e-06,,"Independent Python reference, not nlrFlow runtime",,,0.0,,analytic trajectory,True
+02F,vector_field_linear,0.220000000000001,,1e-12,,"Independent Python reference, not nlrFlow runtime",,,0.22,,exact derivatives; polynomial library,True
+02F,vector_field_quadratic,-0.0027500000000000133,,1e-12,,"Independent Python reference, not nlrFlow runtime",,,-0.00275,,exact derivatives; polynomial library,True
+02F,vector_field_intercept,1.9160270571938566e-13,,1e-10,,"Independent Python reference, not nlrFlow runtime",,,0.0,,exact derivatives; polynomial library,True
+02F,heldout_initial_condition,2.9038005777692888e-08,,1e-06,,"Independent Python reference, not nlrFlow runtime",,,0.0,,"new initial condition, exact derivatives used for training",True
+02F,confounded_mechanism_rank,1.0,,0,,"Independent Python reference, not nlrFlow runtime",,,1.0,,only sum of two rates identifiable,True
+02F,confounded_mechanism_prediction_difference,7.105427357601002e-15,,1e-12,,"Independent Python reference, not nlrFlow runtime",,,0.0,,"same vector field, different mechanisms",True
+02F,carbon_mass_balance,8.526512829121202e-14,,1e-08,,"Independent Python reference, not nlrFlow runtime",,,0.0,,closed two pool plus cumulative respiration; synthetic,True
+02F,carbon_negative_mass,0.0,,0,,"Independent Python reference, not nlrFlow runtime",,,0.0,,nonnegative states,True
+02F,hydraulic_monotonicity_violations,0.0,,0,,"Independent Python reference, not nlrFlow runtime",,,0.0,,"van Genuchten retention, not Richards PDE",True
+02F,hydraulic_bounds_violations,0.0,,0,,"Independent Python reference, not nlrFlow runtime",,,0.0,,van Genuchten retention,True
+02F,no_flux_mass_balance,1.6653345369377348e-16,,1e-09,,"Independent Python reference, not nlrFlow runtime",,,0.0,,linear diffusion FV with no flux,True
+02F,diffusion_manufactured_solution,1.345878391173505e-05,,5e-05,,"Independent Python reference, not nlrFlow runtime",,,0.0,,spatial truncation error; not nonlinear Richards,True

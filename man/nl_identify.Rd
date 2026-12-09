@@ -4,21 +4,33 @@
 \alias{nl_identify}
 \title{Assess local parameter identifiability}
 \usage{
-nl_identify(object, eps = 1e-06)
+nl_identify(object, eps = 1e-06, profile_grid = NULL, profile_level = 0.95,
+  tol = 1e-08, sigma = NULL)
 }
 \arguments{
 \item{object}{An \code{nlrfit}.}
 
-\item{eps}{Relative finite-difference step.}
+\item{eps}{Relative finite-difference step for non-analytic paths.}
+\item{profile_grid}{Optional named list of one or two coefficient grids.}
+\item{profile_level}{Confidence level for the profile threshold.}
+
+\item{tol}{Relative rank tolerance for the scaled Jacobian.}
+
+\item{sigma}{Optional known positive residual SD for conditional Gaussian information; otherwise report the Gram matrix.}
 }
 \value{
 An \code{nlr_identifiability} object.
 }
 \description{
 Builds a finite-difference prediction Jacobian, singular values, condition index, and parameter-correlation matrix to flag weak local identifiability.
+
+Limited to recorded converged NLS fits with aligned rows; returns column-scaled singular values, rank and full null basis. This is a local numerical screen. Registered formulas use analytic parameter Jacobians where available, otherwise domain-checked central differences. Boundary margins use the maximum absolute starting or fitted parameter magnitude (1 for zero scale); these are diagnostic, not inferential. Reports a two-step derivative comparison and conditional mean information; fixed weights must represent relative precision for the Gaussian interpretation.
 }
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="richards",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_identify(f)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_identify(f)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_identify(f)
+f <- nl_fit(data=nl_data("okra_growth_means"),model="richards",response="fruit_length",predictor="day_after_flowering",engine="nls");
+     nl_identify(f)
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
+     nl_identify(f)
+f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
+     nl_identify(f)
 }

@@ -1,0 +1,8 @@
+file,baseline_12A_prose_words,current_prose_words_approx,source_words,r_chunks,disabled_chunks,editorial_target,length_status,runtime
+v01-foundations.Rmd,273,1340,1726,5,0,4000-4800 (guide),BELOW TARGET,NOT RUN
+v02-starting-values-convergence.Rmd,0,862,1107,6,2,4000-4800 (guide),BELOW TARGET,NOT RUN
+v03-okra-case-study.Rmd,403,1383,1744,11,4,4000-4800 (guide),BELOW TARGET,NOT RUN
+v04-agronomy-general.Rmd,269,1218,1651,11,7,4000-4800 (guide),BELOW TARGET,NOT RUN
+v05-soils.Rmd,147,1197,1522,11,4,4000-4800 (guide),BELOW TARGET,NOT RUN
+v06-soil-fertility.Rmd,406,1397,1733,12,5,4000-4800 (guide),BELOW TARGET,NOT RUN
+v07-plant-physiology.Rmd,296,1196,1657,15,7,4000-4800 (guide),BELOW TARGET,NOT RUN

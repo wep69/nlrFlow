@@ -15,7 +15,8 @@ nl_symbolic(
   model_selection = c("best", "accuracy", "score"),
   python_env = NULL,
   seed = 20260817,
-  ...
+  ...,
+  validation_rows = NULL
 )
 }
 \arguments{
@@ -40,6 +41,8 @@ nl_symbolic(
 \item{seed}{Random seed forwarded when supported by PySR.}
 
 \item{...}{Additional named arguments passed to \code{pysr.PySRRegressor}.}
+
+\item{validation_rows}{Optional unique integer row indices excluded from search. Candidates are evaluated by native prediction on held-out rows without automatic selection.}
 }
 \value{
 An \code{nlr_symbolic} object containing the Python model and equation table.

@@ -1,0 +1,5 @@
+# 12F editorial status
+
+Six English vignettes revised, with 18 new worked problems and 10 additional R chunks. Approximate lexical counts excluding fenced code and table rows: 2079 before and 7663 after. 0/6 meet the 4000–4800 guide; the 12F-R2 expansion remains needed. No scientific estimator, API, data, manual or historical metadata was changed. The 62 new mathematical checks and 320 replayed 09A–09E checks passed independently in Python. These checks do not execute the R examples, the nlrFlow R implementation or Julia. Native installation, rendering, all tests, optional backends and R CMD check remain NOT RUN. The 40 planned infographics remain planned; no asset produced. Historical scientific gates remain open.
+
+The candidate-discrimination helper does not zero information weights for shape-rejected models, and discovery uses default row-based validation; these limitations are documented, not repaired in scientific code. The symbolic fixed-library demonstration is not an evolutionary search. Bibliographic audit is not exhaustive.

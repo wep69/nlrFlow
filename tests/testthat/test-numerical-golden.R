@@ -50,18 +50,11 @@ test_that("Richards golden values recover within tolerance", {
 })
 
 # === Conformal coverage ===
-test_that("Conformal coverage is within nominal", {
-  skip_on_cran()
-  skip_if_not_installed("boot")
-  d <- nl_simulate("gompertz", 1:30, c(Asym=18, k=0.44, xmid=3.7), sigma=0.5, seed=42)
-  f <- nl_fit(data=d, model="gompertz", response="y", predictor="x", engine="nlsLM")
-  ci <- tryCatch(nl_conformal(f, alpha=0.10), error=function(e) NULL)
-  if (!is.null(ci) && !is.null(ci$lower) && !is.null(ci$upper)) {
-    coverage <- mean(ci$lower <= d$y & ci$upper >= d$y, na.rm=TRUE)
-    expect_gt(coverage, 0.70)
-  } else {
-    skip("nl_conformal not available or returned NULL")
-  }
+test_that("Conformal rank is exact on a finite calibration split", {
+  expect_equal(nlrFlow:::.nl_conformal_quantile(1:19,.05),19)
+  expect_identical(nlrFlow:::.nl_conformal_quantile(1:18,.05),Inf)
+  # Empirical coverage requires independent repetitions and future observations;
+  # it is not assessed on the training/calibration data here.
 })
 
 # === Model comparison consistency ===
@@ -91,5 +84,7 @@ test_that("Sensitivity local indices match analytic for exponential", {
   expect_true(is.list(s))
   expect_true("indices" %in% names(s))
   expect_true(all(c("A","k") %in% s$indices$parameter))
-  expect_true(all(s$indices$sensitivity_index >= 0))
+  expect_length(s$indices$sensitivity, 2L)
+  expect_true(all(is.finite(s$indices$sensitivity)))
+  expect_true(all(s$indices$sensitivity > 0))
 })

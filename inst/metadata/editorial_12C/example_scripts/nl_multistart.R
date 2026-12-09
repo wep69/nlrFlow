@@ -1,0 +1,3 @@
+d <- nl_data("okra_growth_means"); nl_multistart(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),d,c(Asym=12,k=.05,xmid=0),c(Asym=25,k=2,xmid=12),iter=100,lhstype="maximin")
+d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_multistart(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),d,c(Asym=4,delta=.1,k=.001),c(Asym=12,delta=10,k=.2),iter=100,lhstype="improved")
+d <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_multistart(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,d,c(Amax=5,alpha=.005,Rd=0),c(Amax=60,alpha=.3,Rd=6),iter=c(4,4,4))

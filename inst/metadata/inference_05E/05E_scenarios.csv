@@ -1,0 +1,7 @@
+scenario,n,replicates,error,weighted,clusters,x_min,x_max,true_Vmax,true_Km,grid_size,profile
+iid30,30,300,iid,False,30,0.2,20.0,10,3,9,True
+iid100,100,300,iid,False,100,0.2,20.0,10,3,9,True
+hetero60,60,300,hetero,False,60,0.2,20.0,10,3,9,False
+weighted60,60,300,hetero,True,60,0.2,20.0,10,3,9,True
+cluster60,60,300,cluster,False,12,0.2,20.0,10,3,9,False
+weak30,30,300,iid,False,30,0.05,0.5,10,3,9,True

@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F36_symbolic_discovery.png
 title: "Knowledge-Guided Symbolic Regression and Equation Discovery"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Symbolic regression is a hypothesis generator
@@ -21,7 +24,7 @@ o <- nl_data("okra_growth_means")
 sr_o <- nl_symbolic(o,"fruit_length","day_after_flowering",niterations=200,binary_operators=c("+","-","*","/"),unary_operators=c("exp"))
 
 f <- nl_data("soil_fertility_p")
-sr_f <- nl_symbolic(f,"grain_yield_Mg_ha","P2O5_kg_ha",niterations=200,binary_operators=c("+","-","*","/"),unary_operators=c("exp","log"))
+sr_f <- nl_symbolic(f,"grain_yield_Mg_ha","P2O5_kg_ha",niterations=200,binary_operators=c("+","-","*","/"),unary_operators=c("exp"))
 
 p <- nl_data("plant_physiology_light")
 sr_p <- nl_symbolic(p,"A_umol_CO2_m2_s","PAR_umol_m2_s",niterations=200,binary_operators=c("+","-","*","/"),unary_operators=c("sqrt"))
@@ -50,3 +53,225 @@ A candidate can therefore fit the observed data well yet fail because it becomes
 ## Method references
 
 PySR is described by @Cranmer2023. Knowledge-guided symbolic regression integrated with model-based experimental design is exemplified by @Rogers2024.
+
+## Held-out candidate evaluation (10E)
+
+Use `validation_rows` to reserve rows before symbolic search; select these rows by the scientific sampling unit (e.g., entire independent plots or a future time block), not by inspecting their outcomes. `validation` returns each equation's native held-out RMSE, MAE, count of finite predictions and status. Failed candidates remain visible with missing metrics. `portable_equations` and `validation` share row order; `candidate_id` is one-based, while the Python equation index is zero-based. The backend's training loss need not equal MSE when custom losses are specified. If holdout results guide selection, use a further independent test set. No automatic dimensional analysis or scientific law selection is performed.
+
+```{r, eval=FALSE}
+o <- nl_data("okra_growth_means")
+o <- o[order(o$day_after_flowering), ]
+held <- which(o$day_after_flowering > stats::median(o$day_after_flowering))
+sr <- nl_symbolic(o, "fruit_length", "day_after_flowering", validation_rows=held)
+sr$validation
+```
+
+## Search expressions, then test scientific hypotheses
+
+### Learning objectives
+
+Understand the separation between symbolic search, numerical refitting, scientific admissibility and independent validation. Evaluate the domain and dimensions of an expression, compare complexity and error on a common scale, and distinguish a predictive expression from a discovered mechanism.
+
+A symbolic regression algorithm searches a space of expression trees. Leaves may be variables or constants, while internal nodes are permitted operations. The space is large even with a small operator library. Restricted operators and maximum complexity can improve interpretability, but a simpler expression is not necessarily a physical law. If the search loss rewards only fit over a narrow range, an expression can approximate an observed curve well while extrapolating to negative productivity or singular concentrations. A good workflow documents the variables, their units, available covariates at prediction time, plausible mechanisms, and the scientific domain before starting the search.
+
+For a family of expressions $g_j$, consider the pair $(C_j,L_j)$ where $C_j$ denotes declared complexity and $L_j$ denotes a prediction loss computed on a specified partition. A candidate is dominated if another has no greater complexity and no greater loss, with at least one strict inequality. Non-dominated candidates form a Pareto set. Selection from this set requires a scientific choice, not an arbitrary claim that one expression is objectively best. Different backends may use different complexity definitions and training losses. Evaluate candidates on the same retained observations with the same error metric before comparing their predictive error. Do not call a training-loss frontier an independent validation frontier.
+
+### Laboratory: an illustrative candidate library
+
+The following deterministic data are generated from a known saturation equation. This laboratory compares a fixed library of functions, not the evolutionary search performed by PySR or SymbolicRegression.jl. The deliberately simple linear model and quadratic approximation may fit early doses, but they do not encode the asymptote. The rational model is specified here because the generating law is known. In real data the generating law is unknown, and such recovery is not guaranteed. The noiseless exercise uses an explicitly tight optimizer tolerance (1e-10) so that the unchanged held-out RMSE criterion (1e-6) measures recovery of the known curve rather than early termination at the default tolerance.
+
+```{r lab28-library}
+x <- seq(.1,20,length.out=80); y <- 8*x/(3+x)
+train <- x<=8; test <- !train
+D <- data.frame(x=x,y=y)
+linear <- lm(y~x,D,subset=train)
+quadratic <- lm(y~x+I(x^2),D,subset=train)
+rational <- nls(y~a*x/(b+x),D[train,],start=list(a=7,b=2),control=nls.control(scaleOffset=1,tol=1e-10,maxiter=100))
+P <- cbind(linear=predict(linear,D[test,]),
+           quadratic=predict(quadratic,D[test,]),
+           rational=predict(rational,D[test,]))
+err <- sqrt(colMeans((P-y[test])^2))
+stopifnot(isTRUE(rational$convInfo$isConv),all(is.finite(err)),
+          err["rational"]<1e-6,err["linear"]>err["rational"])
+err
+```
+
+### Problem 1: dimensions and admissible operations
+
+If $x$ represents a phosphorus concentration in mg/L, $\exp(-x)$ does not have a meaningful dimensionless argument without an implicit unit conversion. Introduce a rate $k$ with units L/mg and write $\exp(-kx)$. Likewise, the argument of a logarithm should be dimensionless, for example $\log(x/x_0)$ for a positive reference concentration $x_0$. The ratio $x/x_0$ changes neither value nor interpretation when both concentrations are converted to a new unit. For addition, both terms must share compatible dimensions. A symbolic expression may contain numerical constants with hidden units; inspect their physical meaning before treating them as universal constants. The package does not certify dimensions automatically.
+
+### Problem 2: domain violations
+
+An equation $g(x)=2+3/(x-5)$ has a pole at concentration 5. If the recorded concentrations lie below 4, a small held-out error over that range does not justify use above 5. Replacing a division by an ad hoc protected operator may change the equation's meaning and conceal a scientific violation. In the current backend, log and square root are not silently applied to absolute values. An invalid expression at the retained inputs must be recorded as an evaluation failure rather than having its non-finite predictions silently removed. Finite checks on a grid are necessary screening steps, but even a fine grid may miss a narrow singularity. Inspect the analytical domain as well.
+
+### Problem 3: separate candidate selection and validation
+
+Suppose a search returns three expressions with complexities 3, 5 and 8 and retained RMSEs 1.0, 0.7 and 0.8. The third is dominated by the second on these two measures. The first and second remain non-dominated. If the retained errors are used to choose expression 2, a further independent test set is needed to assess the selected expression. In a small experiment the choice may instead be presented as exploratory, with uncertainty about the ranking. A temporal prefix split is appropriate for a future response, while a complete-plot holdout is appropriate for new-plot transfer. Neither is automatically suitable for a different deployment target.
+
+## Mechanistic interpretation and validation boundaries
+
+The `nl_discover()` workflow fits registered and user-defined candidate equations and checks shape constraints. It does not prove those constraints everywhere: the checks use a finite prediction grid. Parameter bounds are checked only for matching parameter names; verify names and completeness. The default extrapolation extension may be outside a physical domain, such as negative concentration. Specify an appropriate extension and inspect the grid. Native candidate CV follows its own default split; use the 09A `nl_cv()` target controls separately for hierarchical or temporal deployment. When a candidate has failed to fit, report its failure alongside the other candidates and do not treat the remaining set as prespecified.
+
+For discovery on an UDE correction, distinguish the units and states of the learned residual. A candidate that reproduces the residual along one trajectory may not represent a valid vector field across unobserved states. Check the integrated dynamics, invariants, independent trajectories, and sensitivity to seed and initial state. F36 will illustrate the search frontier and the separate held-out assessment. Complementary reading: [Interpretable scientific discovery with symbolic regression: a review](https://doi.org/10.1007/s10462-023-10622-0). This review provides conceptual context rather than evidence of validation of this package.
+
+## A disciplined search over candidate equations
+
+### Define a scientific grammar before optimization
+
+Symbolic regression searches over a space of expressions, rather than estimating coefficients in a single predetermined equation. This space is determined by the permitted variables, constants, operators and complexity limits. A simple grammar containing addition, multiplication and division produces a different candidate library from one that also contains exponentials, powers and trigonometric functions. A low training error is not enough to justify allowing every operation. In a soil response model, negative concentrations may be impossible, whereas a centered predictor used for a numerical fit can be negative without describing a negative physical concentration. An operator restriction should refer to the actual mathematical and physical domain of the model, including any transformations used to construct features.
+
+Dimensional consistency provides a useful restriction. An exponential or logarithm requires a dimensionless argument. If concentration has units of milligrams per liter, a model such as $\log(x)$ implicitly depends on the unit system. A scientifically interpretable expression can instead use $\log(x/x_0)$ for a positive concentration scale $x_0$. An addition of a concentration and a temperature is invalid without an explicit conversion into a shared quantity. Multiplication and division produce derived dimensions, while an arbitrary real power changes dimensions in ways that may not be acceptable. Dimensional checks do not prove a mechanism, but they eliminate hypotheses whose meaning changes when physical units are changed. The existing symbolic search helpers do not provide complete automatic dimensional certification; design the grammar or audit each candidate explicitly.
+
+For a hypothetical Langmuir response $q(x)=Q Kx/(1+Kx)$, $K$ has reciprocal concentration units, and $Q$ has the units of sorbed amount. Changing concentration units from milligrams per liter to micrograms per liter multiplies the numerical input by one thousand. The coefficient $K$ is divided by one thousand to preserve the dimensionless product. A symbolic expression that gives different physical predictions after this consistent transformation has not been written in a unit-invariant form. Compare candidate equations at equivalent physical inputs, not just at identical numerical values in different units.
+
+```{r lab28-units-r2}
+x <- c(.1,1,5,20); Q <- 100; K <- .25
+f <- function(x,Q,K) Q*K*x/(1+K*x)
+stopifnot(max(abs(f(x,Q,K)-f(1000*x,Q,K/1000)))<1e-12)
+cbind(mg_L=x,ug_L=1000*x,sorbed=f(x,Q,K))
+```
+
+The example checks a known expression, not a search result. For a discovered expression, define how every coefficient transforms and test predictions at physically equivalent inputs. Numerical agreement at a few points is only a partial check; symbolic dimensional analysis and algebraic inspection remain necessary. If a model is trained on dimensionless standardized features, retain the transformation parameters and back-transform the expression correctly before communicating it to researchers.
+
+### Complexity, algebraic equivalence and the Pareto frontier
+
+Complexity can count tree nodes, operator weights, variables or fitted constants. Two algebraically equivalent expressions may have different tree sizes. For example, $x+x$ and $2x$ have the same predictions but their representation costs can differ. Conversely, $x/x$ equals one only when $x$ is nonzero; rewriting it as a constant silently extends its domain. Record the complexity definition and permitted simplifications. Do not compare complexity numbers across software implementations unless they use equivalent rules. A parsimonious expression should have a concise scientific interpretation as well as a manageable representation.
+
+A candidate is dominated when another candidate has no larger loss and no greater complexity, with at least one strict improvement. The nondominated candidates form a Pareto frontier. A search may only approximate this frontier because it examines a subset of all possible expressions. A candidate selected on that frontier is not automatically optimal for prediction. Use a separate validation set for selection among frontier members, or a prespecified complexity preference; reserve an untouched test set for final assessment. If all candidates fail scientific restrictions, the correct output is an empty admissible library, not a forced selection of the least invalid expression.
+
+```{r lab28-pareto-r2}
+C <- c(2,4,5,7,9,12); L <- c(.9,.65,.68,.42,.42,.35)
+keep <- vapply(seq_along(C),function(i) !any(C<=C[i] & L<=L[i] &
+  (C<C[i] | L<L[i])),TRUE)
+stopifnot(identical(which(keep),c(1L,2L,4L,6L)))
+data.frame(complexity=C,training_loss=L,nondominated=keep)
+```
+
+The loss values are hypothetical. Candidate five is dominated because candidate four has the same loss at lower complexity. Candidate three is dominated by candidate two. A small improvement between candidates four and six might not justify the increased complexity in a practical field model. A validation error, physical restriction or measurement precision requirement can guide this decision. Preserve the complete candidate table and the selection rule. The software's own candidate score may use another complexity convention or a different transformation of the loss, so this simple calculation is a reference rather than a reimplementation of a particular backend.
+
+## Search stability and honest predictive assessment
+
+Evolutionary and stochastic search procedures can return different expressions with different random seeds. Comparing just their printed strings is insufficient: different algebraic forms can represent the same function, and identical structures with different constants can extrapolate very differently. Evaluate the candidate predictions on a prespecified domain and, if feasible, classify expressions into equivalence classes with a scientifically defensible simplification rule. Report recovery of known structures only when the generating equation is genuinely known. On observed data the true mechanism is generally unknown; report candidate agreement, physical admissibility, predictive performance and limitations instead.
+
+An assessment may distinguish interpolation, extrapolation within feasible physical limits and transfer to new units. For a growth model, a test consisting of randomly omitted interior days is easier than a test of late-stage extrapolation. For an experiment with several plants, a test on held-out rows of the same plants differs from a test on plants never used in the search. Both the search of the expression and estimation of its constants must respect the split. Normalizing a variable using full-data outcome statistics can leak information. Feature selection, simplification thresholds and operator tuning belong inside development or inner validation. A repeated search on the final external study converts it into development data.
+
+To compare seeds, choose the number of runs and resource budget before starting. Retain unsuccessful searches and invalid candidate evaluations. Record the number of model evaluations, wall time, backend version, available threads, operator set, random seeds and stopping criterion. A fair comparison between search algorithms requires comparable access to data and reasonable tuning budgets. The benchmark work of [La Cava and colleagues (2021)](https://cavalab.org/srbench/) motivates systematic evaluation rather than selecting a single favorable run. A controlled benchmark of a known candidate library and a benchmark of a full search procedure are different studies; the former cannot establish that the search will recover that library on an unseen dataset.
+
+### Laboratory: prediction equivalence does not imply mechanistic equivalence
+
+Consider two candidate functions, $f_1(x)=8x/(3+x)$ and $f_2(x)=8(1-e^{-x/3})$. Both begin at zero, both approach eight, and their derivatives at zero are both $8/3$. Nevertheless, their approach to saturation differs. At $x=3$ the first predicts four while the second predicts approximately 5.057. If the study observes only very small concentrations, the leading terms of the Taylor expansions are similar. A search may select the wrong family for scientific interpretation while producing useful interpolation. An external domain that contains intermediate concentrations can distinguish them. Such an experiment must use feasible concentrations and a suitable measurement precision.
+
+```{r lab28-equivalence-r2}
+f1 <- function(x) 8*x/(3+x)
+f2 <- function(x) 8*(-expm1(-x/3))
+short <- seq(.001,.1,length.out=100); broad <- seq(.1,15,length.out=100)
+rmse <- function(x) sqrt(mean((f1(x)-f2(x))^2))
+stopifnot(rmse(broad)>rmse(short),abs(f1(3)-4)<1e-12)
+c(short=rmse(short),broad=rmse(broad))
+```
+
+These are fixed competing hypotheses, not fitted expressions. In an actual search, constants are estimated separately within each candidate family, making the ambiguity potentially greater. The distinction between predictive and structural recovery should also be reflected in benchmark metrics. For a simulated mechanism, evaluate prediction on an independent grid and the recovery of the generating expression up to justified equivalences. For observed data, do not infer structural recovery merely because the formula resembles a familiar equation.
+
+## Coupling symbolic discovery to mechanistic dynamics
+
+A universal differential equation may represent a known process plus an unknown learned contribution. If a neural correction is extracted from an estimated trajectory, symbolic regression can propose a concise approximation to that correction. The approximation is conditional on the learned trajectory, the states that were measured or inferred, the mechanistic component, the covariates and the normalization used in training. It is not a direct observation of an omitted physical process. Two different decompositions can generate the same trajectories, so a correction that is easy to approximate symbolically can still be scientifically non-identifiable.
+
+A prudent workflow first validates the hybrid trajectory on held-out times or units. Then fit the symbolic correction using only the corresponding training partition. Evaluate its approximation to the learned correction at held-out states without using those values in the search. Finally substitute the candidate into the original dynamic system and solve it under new initial conditions and environmental forcing. Good approximation of a derivative at sampled states does not guarantee good integrated trajectories: accumulated errors and unstable dynamics may magnify small discrepancies. Check positivity, conserved quantities, boundedness and admissible state domains after substitution. The package's discovery helpers return candidate symbolic descriptions; automatic full mechanistic substitution and certification are not implied.
+
+For nutrient dynamics, let two compartments represent available and stored nutrient mass. If a proposed correction adds a transfer from the first compartment into the second, conservation requires opposite signed contributions when expressed in compatible units. Separate unconstrained expressions learned for each compartment may violate this condition. A candidate library that uses a single shared transfer flux with a predetermined sign convention can enforce the relationship by construction. If one state is a concentration and another a total mass, incorporate the relevant compartment volume before adding the equations. A numerical sum of states with incompatible units is not a conservation law.
+
+### Worked conservation exercise
+
+```{r lab28-conservation-r2}
+t <- seq(0,10,length.out=50); A <- 10*exp(-.2*t); B <- 10-A
+rate <- .2*A
+mechanism <- cbind(-rate,rate)
+wrong <- cbind(-rate,.8*rate)
+stopifnot(max(abs(A+B-10))<1e-12,max(abs(rowSums(mechanism)))<1e-12)
+c(correct_max=max(abs(rowSums(mechanism))),wrong_max=max(abs(rowSums(wrong))))
+```
+
+The conservation test evaluates a fixed synthetic flux. A candidate that violates the constraint must not be declared a valid closed-system mechanism merely because its prediction error is small. If the biological system is open, introduce a measured or scientifically justified source or sink rather than force closed-system conservation. The meaning of the residual depends on the physical system. Use this calculation to design a falsification experiment, not to validate a neural backend.
+
+## Scientific discovery assignment
+
+Design a symbolic search for a sorption experiment with concentration, temperature and soil class. Specify physical units, allowable operators, positive domains, complexity limits and training groups. State whether a single model must generalize across soil classes or a separate response is needed for each. Define an interpolation test and an external test in a different soil, and explain how fitted constants may be recalibrated in the latter without conflating recalibration with pure prediction. Prespecify how a candidate will be rejected for singularities or negative sorbed amount. The final report should preserve the search settings, failures, candidate formulas, complexity and all validation results. A planned figure may show the loss-complexity frontier beside predictions on the training and held-out domains; its caption must distinguish a known simulation mechanism from a candidate inferred from observations. End with an experiment that could disconfirm the proposed mechanism.
+
+## Case conference: discovering a response law without confusing fit and truth
+
+Suppose a controlled experiment measures photosynthetic assimilation across a range of irradiance values. The model library includes a saturating hyperbola and a flexible polynomial. A symbolic search might find an expression with excellent interpolation accuracy but a negative predicted response at high irradiance. Whether a negative response is biologically inadmissible depends on the response definition: net assimilation can be negative in darkness, while a gross assimilation component is constrained differently. An admissibility screen must reflect that distinction. The analyst should not impose positivity blindly on a net-response model or allow an arbitrary singularity merely because the training data never reach it.
+
+### Worked problem: the effect of predictor centering on interpretation
+
+Let the hypothetical expression be $f(x)=a+b(x-c)$ where $c$ is a training-derived centering constant. In the original scale this is $(a-bc)+bx$. The intercept in the centered representation is the response at $x=c$, not the response at zero irradiance. If the same expression is reported after changing the centering constant without adjusting its coefficient, its predictions change. A symbolic model using standardized predictors may contain more complicated combinations of location and scale parameters. The transformations are part of the model and must be preserved in the expression record. In validation, estimate the centering and scaling parameters on training observations only and apply them unchanged to retained observations. Fitting them independently on the retained observations defines a different procedure.
+
+```{r lab28-centering-r2}
+x <- c(0,10,50,100); a <- 4; b <- .08; centre <- 25
+f1 <- a+b*(x-centre); f2 <- a-b*centre+b*x
+stopifnot(max(abs(f1-f2))<1e-12)
+cbind(x,centered=f1,original=f2)
+```
+
+### Laboratory: construct a candidate search benchmark with a held-out range
+
+This teaching experiment compares a fixed rational expression family and polynomial approximations on generated sorption data. It does not run PySR or SymbolicRegression.jl. The training range ends at concentration five, while the held-out range extends to twenty. The true mean is known only because it is generated explicitly. To avoid attributing training noise to the generating equation, the performance metric for this exercise is error against the true conditional mean on the held-out grid. A different benchmark could evaluate realized noisy responses instead; report which target was chosen.
+
+```{r lab28-fixed-benchmark-r2}
+set.seed(281202)
+x <- seq(.2,20,length.out=100); truth <- 60*x/(4+x)
+d <- data.frame(x=x,y=truth+rnorm(length(x),0,.25))
+train <- d[d$x<=5,]; test <- d[d$x>5,]
+p1 <- lm(y~x,train); p2 <- lm(y~x+I(x^2),train)
+p3 <- nls(y~A*x/(K+x),train,start=list(A=55,K=3))
+P <- cbind(linear=predict(p1,test),quadratic=predict(p2,test),rational=predict(p3,test))
+stopifnot(nrow(P)==nrow(test),all(is.finite(P)))
+rmse <- sqrt(colMeans((P-60*test$x/(4+test$x))^2))
+rmse
+```
+
+The rational family includes the true data-generating mean, whereas the other two do not. It therefore has an advantage for this particular simulation. A fair benchmark across methods should include scenarios where the known mechanism is not in the candidate library, changes across environments or has a different observation law. Vary the signal-to-noise ratio and training range. Use the same generated data and independent test set for all methods in each replicate. Record the frequency of invalid predictions, failed fits and admissibility violations. A single favorable synthetic benchmark cannot establish universal superiority of rational expressions or a symbolic search algorithm.
+
+### Worked problem: stability across equivalent expressions
+
+A candidate $x/(1+x)$ and a candidate $1-1/(1+x)$ are algebraically equal for $x\ne -1$. Their predicted values and derivative are identical on a positive domain. An exact string-comparison recovery metric would incorrectly classify one as different from the other. Conversely, two expressions can be numerically almost identical over a short training range but have very different singularities outside it. A benchmark should therefore use both scientifically justified symbolic equivalence and domain-specific predictive checks. If a symbolic simplification removes a restriction, retain the original domain. In a mechanistic report, preserve the formula supplied by the backend as well as any human-readable simplification, and state how the latter was obtained.
+
+```{r lab28-algebra-r2}
+x <- seq(0,20,length.out=100)
+a <- x/(1+x); b <- 1-1/(1+x)
+stopifnot(max(abs(a-b))<1e-12)
+```
+
+### From a discovered equation to an experiment that can reject it
+
+Suppose the search proposes a response with an asymptote. An asymptotic shape is compatible with a limited number of sites, but it is not sufficient evidence of the specific binding mechanism. Other processes can produce similar saturation. Design an independent experiment that varies a factor whose effect is predicted differently by the proposed mechanism and its rivals. For example, altering temperature or ionic composition can distinguish some mechanisms only if those covariates have a known theoretical interpretation and the experimental design controls confounding. The proposed equation should specify predictions before the data are collected. If it requires newly fitted coefficients for every condition, state that the evaluation is a recalibration study rather than a prospective prediction of the entire mechanism.
+
+A symbolic expression can also be used as a surrogate for a more expensive mechanistic simulation. In that case the purpose may be fast approximation rather than discovery. Validate the surrogate against independent simulator runs over the intended operational domain, preserve the units and parameter transformations, and check its behavior at physical boundaries. A model with good average error can still be unsuitable for optimization if its largest errors occur near the decision optimum. Assess the derived decision as well as the predicted response. The phrase "interpretable surrogate" should not be equated with "identified physical law."
+
+### Reporting and software acceptance
+
+For a native symbolic-backend benchmark, retain the backend version, exact environment, search options, stopping budget, seed, permitted operators, training indices, candidate table and independent evaluation. Record whether a candidate was evaluated by the native expression tree or by a documented numerical prediction method. Avoid parsing untrusted expression strings as executable R code. When comparing results from different versions, check whether protected logarithm or square-root operators have changed meaning. The current package no longer assumes that taking an absolute value inside such operators is mathematically equivalent to the original formula. This matters for candidates whose domain includes negative or zero arguments. A regression test should distinguish an invalid evaluation from a valid but poor prediction, and should not silently replace nonfinite values with zero. This report structure lets a future researcher reproduce the search, evaluate the candidate's scientific meaning and assess its limitations without confusing a fixed-library numerical example with an executed evolutionary search.
+
+### Worked problem: evaluating a domain restriction between sampled points
+
+Consider a proposed rational expression $f(x)=1/(x-2.5)$ on the feasible interval from one to four. Evaluating at integer concentrations one, two, three and four gives finite values. A grid containing only those observations would miss the singularity at 2.5. The expression is therefore unsuitable as a continuous predictor on the full feasible interval despite its finite values at the observed concentrations. A finer grid can detect extreme behavior, but cannot certify the absence of a singularity at an unsampled location. Inspect the denominator analytically or use a grammar whose denominator is bounded away from zero on the scientific domain. If that cannot be established, report the domain restriction and do not use the expression for unrestricted interpolation.
+
+```{r lab28-pole-r2}
+x <- 1:4; f <- function(x) 1/(x-2.5)
+stopifnot(all(is.finite(f(x))),!is.finite(f(2.5)))
+```
+
+This counterexample is particularly relevant when candidate expressions are subsequently optimized to find a dose or a critical time. An optimizer may exploit an artificial pole to obtain a seemingly excellent value of the objective. Before using the candidate for decision analysis, verify mathematical admissibility on the feasible set, not merely the training records. If a candidate is retained only for interpolation within a restricted subdomain, state that boundary in both the prediction report and the decision protocol. A polynomial may avoid this particular singularity while still exhibiting biologically implausible behavior outside its training range; no single operator screen replaces a complete scientific assessment.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F36 | Symbolic discovery {#fig-f36}
+
+```{r infographic-f36-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F36. Symbolic discovery produces candidate equations that must pass mathematical, physical and independent predictive checks.", fig.alt="Three-panel conceptual diagram: candidate symbolic expressions from a correction signal. conceptual loss versus complexity Pareto frontier. dimensional/domain checks, reintegration, held-out trajectory validation.", error=FALSE}
+knitr::include_graphics("figures/F36_symbolic_discovery.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

@@ -33,14 +33,30 @@ nl_truncated(
 An \code{nlr_truncated_fit} object.
 }
 \description{
+
 Conditions the Gaussian nonlinear likelihood on observations being inside
 known truncation bounds. Unlike censoring, truncated observations outside the
 admissible region are not present in the sample.
+
+Observations must lie strictly within bounds. Fitted values are pre-truncation latent means, not selected-sample means. Row likelihoods and log inclusion probabilities are retained. Covariance is on the natural sigma scale; the log-sigma covariance is also returned when available.
+
 }
 \examples{
 \dontrun{
-o<-nl_data("okra_growth_means"); nl_truncated(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o,c(Asym=18,k=.4,xmid=4),0,Inf,.5)
-f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_truncated(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02),0,Inf,.3)
-p<-subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_truncated(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),-5,Inf,1)
+# Synthetic growth with lower truncation at 2.
+set.seed(81); x <- rep(1:20,each=10)
+d <- data.frame(x=x,y=12/(1+exp(-.3*(x-10)))+rnorm(length(x)))
+d <- subset(d,y>2)
+nl_truncated(y~a/(1+exp(-k*(x-tm))),d,c(a=12,k=.3,tm=10),2,Inf,1)
+# Synthetic fertilizer response with upper truncation at 7.
+set.seed(82); x <- rep(seq(0,200,by=10),each=10)
+d <- data.frame(x=x,y=8-5*exp(-.02*x)+rnorm(length(x),0,.5))
+d <- subset(d,y<7)
+nl_truncated(y~a-b*exp(-k*x),d,c(a=8,b=5,k=.02),-Inf,7,.5)
+# Synthetic light response with two-sided truncation.
+set.seed(83); x <- rep(seq(0,1000,by=50),each=10)
+d <- data.frame(x=x,y=25*x/(200+x)-2+rnorm(length(x)))
+d <- subset(d,y>0 & y<18)
+nl_truncated(y~a*x/(b+x)-r,d,c(a=25,b=200,r=2),0,18,1)
 }
 }

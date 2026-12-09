@@ -1,0 +1,79 @@
+check,status
+saturating optimizer,PASS
+saturatingdifference chain rule,PASS
+saturatingdifference covariance,PASS
+saturatingdifference symmetry,PASS
+saturatingdifference rank bound,PASS
+saturatingdifference PSD,PASS
+saturatingdifference Holm monotone,PASS
+saturatingdifference adjusted >= raw,PASS
+saturatingdifference Bonferroni contains pointwise,PASS
+saturating direct differences,PASS
+saturating area,PASS
+saturating secants,PASS
+saturatingratio chain rule,PASS
+saturatingratio covariance,PASS
+saturatingratio symmetry,PASS
+saturatingratio rank bound,PASS
+saturatingratio PSD,PASS
+saturatingratio Holm monotone,PASS
+saturatingratio adjusted >= raw,PASS
+saturatingratio Bonferroni contains pointwise,PASS
+saturating ratio cancellation,PASS
+saturating positive bounds,PASS
+saturating ratio null,PASS
+saturating shared covariance identity,PASS
+saturating independence not equivalent,PASS
+growth optimizer,PASS
+growthdifference chain rule,PASS
+growthdifference covariance,PASS
+growthdifference symmetry,PASS
+growthdifference rank bound,PASS
+growthdifference PSD,PASS
+growthdifference Holm monotone,PASS
+growthdifference adjusted >= raw,PASS
+growthdifference Bonferroni contains pointwise,PASS
+growth direct differences,PASS
+growth area,PASS
+growth secants,PASS
+growthratio chain rule,PASS
+growthratio covariance,PASS
+growthratio symmetry,PASS
+growthratio rank bound,PASS
+growthratio PSD,PASS
+growthratio Holm monotone,PASS
+growthratio adjusted >= raw,PASS
+growthratio Bonferroni contains pointwise,PASS
+growth ratio cancellation,PASS
+growth positive bounds,PASS
+growth ratio null,PASS
+growth shared covariance identity,PASS
+growth independence not equivalent,PASS
+decay optimizer,PASS
+decaydifference chain rule,PASS
+decaydifference covariance,PASS
+decaydifference symmetry,PASS
+decaydifference rank bound,PASS
+decaydifference PSD,PASS
+decaydifference Holm monotone,PASS
+decaydifference adjusted >= raw,PASS
+decaydifference Bonferroni contains pointwise,PASS
+decay direct differences,PASS
+decay area,PASS
+decay secants,PASS
+decayratio chain rule,PASS
+decayratio covariance,PASS
+decayratio symmetry,PASS
+decayratio rank bound,PASS
+decayratio PSD,PASS
+decayratio Holm monotone,PASS
+decayratio adjusted >= raw,PASS
+decayratio Bonferroni contains pointwise,PASS
+decay ratio cancellation,PASS
+decay positive bounds,PASS
+decay ratio null,PASS
+decay shared covariance identity,PASS
+decay independence not equivalent,PASS
+overlap,PASS
+outside_group,PASS
+outside_all,PASS

@@ -1,0 +1,12 @@
+file,before_prose_approx,after_prose_approx,before_R_chunks,after_R_chunks,length_status,words_to_minimum,native_status
+v20-dynamic-ode.Rmd,1117,2647,7,12,BELOW GUIDE,1353,NOT RUN
+v31-neural-ode-agronomy.Rmd,1148,2647,6,9,BELOW GUIDE,1353,NOT RUN
+v32-ude-mechanistic-crop-growth.Rmd,983,2333,6,9,BELOW GUIDE,1667,NOT RUN
+v33-pinn-soil-water-richards.Rmd,1098,2477,7,10,BELOW GUIDE,1523,NOT RUN
+v34-pinn-and-neural-dynamics-plant-physiology.Rmd,854,2101,6,9,BELOW GUIDE,1899,NOT RUN
+v35-missing-physics-fertility-and-soils.Rmd,714,2017,6,9,BELOW GUIDE,1983,NOT RUN
+v36-ude-symbolic-mechanism-discovery.Rmd,1079,2297,7,10,BELOW GUIDE,1703,NOT RUN
+v37-sciml-diagnostics-and-reproducibility.Rmd,995,2248,8,10,BELOW GUIDE,1752,NOT RUN
+v38-dynamic-design-and-optimal-measurement.Rmd,801,1838,7,10,BELOW GUIDE,2162,NOT RUN
+v39-dynamic-irrigation-and-fertigation-control.Rmd,813,1866,6,9,BELOW GUIDE,2134,NOT RUN
+v40-full-sciml-discovery-cycle.Rmd,1167,2601,12,15,BELOW GUIDE,1399,NOT RUN

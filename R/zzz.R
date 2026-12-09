@@ -2,10 +2,13 @@
 
 #' nlrFlow: integrated scientific workflows for nonlinear regression
 #'
-#' The generics that nlrFlow registers S3 methods for live in \pkg{stats}, so
-#' they are imported explicitly; otherwise `loadNamespace()` would fail while
-#' registering, for example, `S3method(BIC, nlrfit)` when only the base
-#' namespace is loaded.
+#' Provides a workflow for registered nonlinear mean functions, fitting, diagnostics,
+#' inference, prediction and scientific interpretation. Optional engines support
+#' specialized, Bayesian and dynamic models. Check `nl_capabilities()` and
+#' `nl_doctor()` before using optional backends; availability does not imply
+#' scientific validation. See `nl_fit()`, `nl_models()`, `nlrfit-methods` and
+#' `nlrFlow-datasets` for entry points. The development snapshot requires native
+#' validation before release.
 #'
 #' @keywords internal
 #' @name nlrFlow-package

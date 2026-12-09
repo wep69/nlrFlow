@@ -1,0 +1,4 @@
+dose,expected_margin,lower_tail_margin,worst_regret
+0,4.0,4.0,10.0
+1,6.8,2.0,4.0
+2,6.4,-5.0,9.0

@@ -22,7 +22,10 @@ nl_ude(
   seed = 20260817,
   julia = NULL,
   output_dir = NULL,
-  dry_run = FALSE
+  dry_run = FALSE,
+  validation_after = NULL,
+  future_covariates_known = FALSE,
+  nonnegative = character()
 )
 }
 \arguments{
@@ -38,7 +41,7 @@ nl_ude(
 
 \item{known_parameters}{Named numeric vector/list of mechanistic parameters.}
 
-\item{known_rhs}{Optional character vector of Julia expressions, one per state.}
+\item{known_rhs}{Optional Julia expressions, one per state, for generic dry-run specifications only.}
 
 \item{neural_scale}{Multiplicative scale for the learned correction.}
 
@@ -56,9 +59,15 @@ nl_ude(
 
 \item{julia}{Julia executable.}
 
-\item{output_dir}{Optional output directory.}
+\item{output_dir}{Optional parent directory for a unique execution subdirectory.}
 
 \item{dry_run}{Return specification only.}
+
+\item{validation_after}{Optional finite cutoff; times at or before it train the model, later times are held out. At least three training times and one test time.}
+
+\item{future_covariates_known}{Declare future exogenous covariates available at forecast origin; required for temporal holdout with covariates.}
+
+\item{nonnegative}{State names for a sampled-grid nonnegativity diagnostic (not a constraint on the solver).}
 }
 \value{
 An \code{nlr_ude} object or dry-run specification.
@@ -67,10 +76,12 @@ An \code{nlr_ude} object or dry-run specification.
 Combines a known mechanistic derivative with a neural correction. This is the
 preferred SciML mode when agronomic knowledge is available but incomplete.
 Built-in templates cover radiation-use-efficiency crop growth, fruit growth,
-N uptake, and soil-carbon turnover; advanced users may supply Julia derivative
-expressions through \code{known_rhs}.
+N uptake, and soil-carbon turnover; advanced users may specify Julia derivative
+expressions through \code{known_rhs} for dry-run inspection only.
 }
+\details{Temporal validation is conditional on a single initial observed state, fixed hyperparameters and supplied future covariates. Training loss, interpolation and state scaling use only the training prefix. No test observation resets the trajectory. Inspect \code{temporal_validation} for state-specific metrics and physical flags; no independent-trajectory generalization or uncertainty is established. UDEs with holdout additionally return mechanism-only predictions.}
 \examples{
+# Contract demonstration: dry_run does not train or validate a model.
 d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),dry_run=TRUE)
 d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_ude(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),template="fruit_growth",known_parameters=c(r=.2,K=200),dry_run=TRUE)
 d<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);nl_ude(d,"day",c("plant_N_g_m2","soil_mineral_N_mg_kg"),c("temperature_C","soil_water_rel"),template="nitrogen_uptake",known_parameters=c(vmax=.08,Km=20),dry_run=TRUE)

@@ -1,0 +1,41 @@
+check,status
+regular: determinant lemma 0,PASS
+regular: determinant lemma 1,PASS
+regular: determinant lemma 2,PASS
+regular: spacing,PASS
+regular: gain,PASS
+regular: rank,PASS
+regular: upper benchmark,PASS
+irregular: determinant lemma 0,PASS
+irregular: determinant lemma 1,PASS
+irregular: determinant lemma 2,PASS
+irregular: spacing,PASS
+irregular: gain,PASS
+irregular: rank,PASS
+irregular: upper benchmark,PASS
+heteroscedastic: determinant lemma 0,PASS
+heteroscedastic: determinant lemma 1,PASS
+heteroscedastic: determinant lemma 2,PASS
+heteroscedastic: spacing,PASS
+heteroscedastic: gain,PASS
+heteroscedastic: rank,PASS
+heteroscedastic: upper benchmark,PASS
+exact start: horizon,PASS
+exact start: exposure,PASS
+exact start: inactive invariance,PASS
+exact start: terminal,PASS
+prestart: horizon,PASS
+prestart: exposure,PASS
+prestart: inactive invariance,PASS
+prestart: terminal,PASS
+single: horizon,PASS
+single: exposure,PASS
+single: inactive invariance,PASS
+single: terminal,PASS
+irregular: horizon,PASS
+irregular: exposure,PASS
+irregular: inactive invariance,PASS
+irregular: terminal,PASS
+optimum 0.05,PASS
+optimum 0.3,PASS
+optimum 1.0,PASS

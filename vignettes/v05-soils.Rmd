@@ -1,4 +1,8 @@
 ---
+resource_files:
+  - figures/F08_soil_infiltration.png
+  - figures/F09_soil_water_retention.png
+  - figures/F10_phosphorus_sorption.png
 title: "Soil science: infiltration, water retention, sorption, and dependence structures"
 output: rmarkdown::html_vignette
 vignette: >
@@ -11,6 +15,12 @@ vignette: >
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Distinguish cumulative infiltration, hydraulic retention and equilibrium sorption; interpret parameters on the correct physical scale. Prerequisites: nonlinear regression and introductory soil science. The bounded fits shown below require minpack.lm; the optional correlated fit requires nlme.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
 
 ## 1. Cumulative infiltration under soil management
 
@@ -104,6 +114,216 @@ nl_save_plot(p, "soil_water_retention.pdf", width = 180, height = 120, units = "
 ```
 
 ```{r, eval=FALSE}
+set.seed(20260817)
 # Multistart sensitivity analysis for a soil sorption curve
 nl_multistart(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L), clay, c(qmax=100,K=.001), c(qmax=1200,K=1), iter=150, lhstype="improved")
 ```
+## Three soil processes, three different estimands
+
+The three files in this tutorial are frozen simulations, not measurements from a field or laboratory study. They represent separate problems with different dimensions: cumulative infiltration (mm) versus elapsed time (min), water content (cm3/cm3) versus suction magnitude (kPa), and sorbed phosphorus (mg/kg) versus solution concentration (mg/L). Do not pool these responses or compare their coefficients directly. The curves may all be nonlinear, but their physical meanings and observation protocols differ.
+
+```{r soils-provenance}
+print(table(s$management,s$block))
+print(table(wr$texture))
+print(table(ps$soil_class))
+stopifnot(length(unique(wr$core_id))==15L,
+          length(unique(ps$sample_id))==12L)
+```
+
+The infiltration file has 150 rows, three management classes, five blocks and ten times between 1 and 120 minutes. The retention file has 135 rows from 15 teaching core identifiers and nine suction magnitudes between 1 and 1500 kPa. The sorption file has 108 rows from 12 teaching sample identifiers and nine concentrations from 0.5 to 120 mg/L. In a real analysis, repeated observations from a core or sample may be dependent; verify whether the identifiers correspond to independently sampled units and whether laboratory aliquots are technical replicates.
+
+## Infiltration: cumulative amount and instantaneous rate
+
+For a teaching saturation curve, $I(t)=Vt/(K+t)$, the cumulative amount is in mm and its derivative is $VK/(K+t)^2$, in mm/min when time is measured in minutes. The parameter $V$ describes the asymptotic accumulated amount in that equation and $K$ is the time of half that amount. A physical infiltration process under continuing supply may instead have a positive long-time infiltration rate; the cumulative amount then need not saturate. This is why the registered Michaelis-Menten curve is used here as an empirical finite-window illustration, not a universal infiltration law.
+
+```{r infiltration-geometry}
+q <- nl_curve_features("michaelis_menten",c(Vmax=100,Km=15),
+  seq(1,120,length.out=121),x_unit="min",y_unit="mm",threshold=50)
+q$units
+q$refined_integrals
+```
+
+These hypothetical coefficients are not estimates from the file. The width above a cumulative depth threshold is a duration within the selected time interval, not the time at which infiltration first reaches the threshold. The integral of cumulative infiltration over time has units mm-min, not mm of infiltrated water. For water balance, use the change in cumulative infiltration or integrate the instantaneous rate rather than integrating the cumulative response. Differences in a fitted rate can be sensitive to early-time measurements and the choice of model.
+
+## Hydraulic retention: pressure convention and domain
+
+The van Genuchten equation used in this package is
+
+$$\theta(h)=\theta_r+(\theta_s-\theta_r)[1+(\alpha |h|)^n]^{-(1-1/n)}.$$
+
+The residual and saturated water contents are volume fractions, ordered between zero and one, with $n>1$ and positive $\alpha$. If $h$ is expressed in kPa, $\alpha$ has reciprocal-kPa units. The file stores positive suction magnitudes; negative pressure head for unsaturated conditions is an alternative convention, not additional observations. A positive saturated pressure must not be passed into the equation merely because the implementation uses an absolute value internally. Converting kPa to another pressure or head unit requires converting the reciprocal-scale parameter as well.
+
+A retention curve may be steep over a small range of suction and relatively flat elsewhere. Saturation and residual water content can be poorly estimated when measurements do not approach the limiting regions. The file begins at 1 kPa rather than zero, so saturation is a model-based extrapolation to a limit. The high end at 1500 kPa is not infinite suction. Bounds can reflect plausible fractions, but narrowing them to obtain convergence can conceal genuine uncertainty. For example, the bounds in the demonstration are illustrative and should not be used as universal constraints for different soil textures.
+
+```{r retention-interpretation}
+vg <- nl_interpret_parameters("van_genuchten",
+  c(theta_r=.08,theta_s=.45,alpha=.2,n=1.8),
+  x_unit="kPa",y_unit="fraction",support=c(1,1500))
+vg
+```
+
+The values in this example are hypothetical. To estimate plant-available water, define field capacity and permanent wilting conventions from the soil and crop context, evaluate both within a defensible range, and subtract water contents using compatible units. A profile water-storage estimate additionally requires layer thickness and a consistent length conversion. A single retention curve does not describe hysteresis, transient flow or macropore transport.
+
+## Phosphorus sorption: compare asymptotic and power-law forms
+
+For Langmuir, $q(C)=q_{\max}KC/(1+KC)$. The scale $q_{\max}$ is in mg/kg and $K$ is in L/mg. The half-saturation concentration is $1/K$. In contrast, Freundlich $q(C)=K_f C^{1/n}$ has no finite upper asymptote for positive exponent. The coefficient has units that depend on the exponent and concentration scale; comparing it after changing concentration units without conversion is incorrect.
+
+The file contains finite concentration ranges. Low-concentration observations primarily constrain the product $q_{\max}K$ of a Langmuir curve; without observations approaching saturation, the individual parameters may remain uncertain. A visually good Freundlich fit over the observed range does not imply that it can extrapolate to arbitrarily large concentrations. Both equations are empirical descriptions under the teaching protocol. Comparing them through an ordinary nested-model likelihood-ratio test is not justified. Fit criteria must refer to the same response scale and observations, and predictive validation must preserve sample-level independence.
+
+## From fitted curves to physically interpretable reports
+
+Infiltration plots should show accumulated depth against time and, where useful, a separate rate panel with its own units. Retention plots often use a logarithmic suction axis to spread observations across orders of magnitude; an axis transformation does not change the response scale used for fitting. For sorption, show measured or simulated concentrations and sorbed amounts, candidate curves and uncertainty over shared support. Never transform the response to a logarithmic scale without specifying the resulting error model and estimand. The optional bootstrap and correlation examples above require explicit choices of experimental units and assumptions; they are not evidence of a validated soil model.
+
+**Exercises.** Derive the instantaneous rate of the teaching infiltration curve and check its units. Explain why the cumulative infiltration and its area are different quantities. Next convert a hypothetical retention pressure scale and its corresponding alpha parameter consistently. Finally compare the large-concentration limits of Langmuir and Freundlich and identify a sampling design that could distinguish them.
+
+For exact parameter constraints and available inference see `?nl_model_info`, `?nl_fit`, `?nl_identify`, `?nl_curve_features` and `?nl_boot`. The dynamic soil-water and PINN tutorials concern a different, time-dependent estimand.
+
+## A second lesson: physical quantities and measurement scales
+
+Soil measurements require careful attention to the distinction between a stock, a flux and an equilibrium state. Infiltration accumulated over time is a stock-like quantity per unit surface area. Its derivative is an infiltration rate. Water content describes the volume of water per volume of soil, whereas pressure head or suction describes an energetic state. Sorbed phosphorus describes an amount per mass of solid at equilibrium with a solution concentration. A common nonlinear-regression interface does not make these quantities interchangeable. Each has different units, admissible domains and sampling designs. A fitted saturation coefficient in one process must not be given the interpretation of a saturation coefficient in another simply because both equations are concave.
+
+### Infiltration: compare a finite saturation curve with a rate law
+
+A Michaelis-Menten curve with time as predictor approaches a finite cumulative infiltration. That may describe a finite-duration teaching dataset but implies an instantaneous rate that approaches zero. Under sustained ponded conditions, a soil can continue to conduct water at a nonzero rate. An alternative illustrative equation is $F(t)=S\sqrt t+K t$ with $t\geq0$, where $S$ has units of length divided by square-root time and $K$ has units of length per time. For $t>0$, the derivative is $S/(2\sqrt t)+K$. The derivative is singular at zero for positive $S$, so a numerical derivative at zero is not a useful finite rate. This equation is a simplified reference, not a validated mechanism for every field experiment. It does not include finite water supply, surface sealing or a changing boundary condition. The current registered saturation fit and this illustrative equation answer different questions about late-time behavior.
+
+```{r r2-infiltration}
+S5 <- 8; K5 <- .4
+F5 <- function(t) S5*sqrt(t)+K5*t
+rate5 <- function(t) S5/(2*sqrt(t))+K5
+t5 <- c(1,4,16,64)
+print(data.frame(time_min=t5,amount_mm=F5(t5),rate_mm_min=rate5(t5)))
+stopifnot(abs(integrate(rate5,1,64)$value-(F5(64)-F5(1)))<1e-6)
+```
+
+The integral of a rate over an interval equals the change in accumulated infiltration under this equation. A rate evaluated at the midpoint is not generally the interval-average rate. Measurements of cumulative infiltration obtained by adding sequential increments can have correlated errors because earlier measurement errors contribute to later totals. Fitting a curve under independent errors may underestimate uncertainty in that situation. A covariance model should reflect how data were collected; a correction cannot be selected from the mean equation alone. For real trials, identify whether measurements belong to rings, plots, blocks or soil cores and keep the corresponding identifiers during resampling.
+
+### Retention: calculate a finite-depth water-storage difference
+
+The van Genuchten retention equation expresses volumetric water content as $\theta(h)=\theta_r+(\theta_s-\theta_r)[1+(\alpha |h|)^n]^{-m}$ with $m=1-1/n$. In the version registered here the suction convention must be kept consistent. When $h$ is measured in kPa, $\alpha$ has units of reciprocal kPa; it is not numerically the same coefficient as one expressed in reciprocal centimeters of water head. The exponent is dimensionless, and the two water contents are dimensionless volume fractions. The residual water-content parameter is a limiting model value rather than a direct observation of a unique physical residual water content. It can be weakly informed if the dry end is not sampled. The saturation parameter may similarly be weakly informed if no near-saturated measurements are collected.
+
+A useful derived quantity is the difference in predicted water content between two prescribed suctions. If the layer is homogeneous and its thickness is 300 mm, multiplying the difference in volumetric water fraction by 300 mm gives a water-depth equivalent. The suctions must be scientifically justified for the intended soil and crop. This simple calculation does not account for rooting distribution, hysteresis, salinity or hydraulic conductivity. Do not automatically label every such difference plant-available water or assume that fixed pressure thresholds apply universally across soils.
+
+```{r r2-storage}
+th5 <- function(h) .07+(.45-.07)/(1+(.03*abs(h))^1.6)^(1-1/1.6)
+h5 <- c(33,1500)
+w5 <- th5(h5)
+store5 <- 300*(w5[1]-w5[2])
+print(data.frame(suction_kPa=h5,water_fraction=w5))
+print(c(storage_difference_mm=store5))
+stopifnot(all(w5>.07),all(w5<.45),store5>0)
+```
+
+All values above are hypothetical. Estimating this storage difference from a fitted retention curve requires joint propagation of the uncertainty at both suctions. Because both predictions share the same estimated parameters, their covariance matters. Subtracting the endpoints of two independently reported confidence intervals is not a valid general procedure. If one suction lies outside the recorded range for a core or texture, report the extrapolation. A retention curve alone does not provide the hydraulic conductivity curve without further assumptions and parameters, even when the family originates from a hydraulic model. See van Genuchten (1980), [Soil Science Society of America Journal](https://doi.org/10.2136/sssaj1980.03615995004400050002x).
+
+### Sorption: reconcile concentration and mass units
+
+For a Langmuir mean curve $q(C)=q_{\max}KC/(1+KC)$, the maximum is in the units of sorbed quantity and $K$ has inverse concentration units. The half-saturation concentration is $1/K$. In a Freundlich curve $q(C)=a C^b$, the exponent is dimensionless but the scale coefficient has units of response divided by concentration raised to $b$. If the concentration is expressed in micrograms per liter instead of milligrams per liter, the numerical predictor is multiplied by 1000 and the new Freundlich coefficient is $a/1000^b$. The same physical response is obtained, while the Langmuir coefficient becomes $K/1000$. Comparing unconverted coefficients across laboratories is therefore misleading. The power law has no finite saturation for positive exponent; it may approximate the measured range but should not be extrapolated indefinitely to infer capacity.
+
+```{r r2-sorption-units}
+c5 <- c(.5,1,5,10)
+qmax5 <- 120; aff5 <- .4; a5 <- 15; b5 <- .6
+lang5 <- function(C,K) qmax5*K*C/(1+K*C)
+freund5 <- function(C,a) a*C^b5
+stopifnot(max(abs(lang5(c5,aff5)-lang5(1000*c5,aff5/1000)))<1e-10,
+          max(abs(freund5(c5,a5)-freund5(1000*c5,a5/1000^b5)))<1e-10)
+print(c(half_saturation_mg_L=1/aff5))
+```
+
+### Solved questions and planned figures
+
+At time four minutes in the infiltration example, the rate is $8/(2\sqrt4)+0.4=2.4$ mm/min, whereas accumulated infiltration is 17.6 mm. These cannot be reported with the same units. In the storage example, multiplying a difference of water fractions by the thickness converts to a water-depth equivalent; multiplying by a pressure difference would not. In the sorption example, half saturation occurs at 2.5 mg/L, which is the same physical concentration as 2500 micrograms/L. If a laboratory has sampled only very small concentrations, it may identify the initial slope $q_{\max}K$ much better than either coefficient separately.
+
+**F08 (planned): Infiltration quantity and rate.** Display cumulative infiltration and its derivative on separate panels with units. **F09 (planned): Soil-water retention.** Annotate the suction convention, water-content limits and two prescribed suctions; do not label them universal crop thresholds. **F10 (planned): Sorption models.** Show finite-range Langmuir and Freundlich predictions and their distinct limiting behaviors; all plotted teaching parameters must be identified as hypothetical.
+
+## Laboratory: interpret a soil curve in its experimental context
+
+An infiltration trial, a retention experiment and a sorption experiment may all contain several observations per sampling unit, but their observation protocols differ. Infiltration may be measured repeatedly in one ring as a time process. Retention may be measured at successive suctions on the same core. Sorption may be measured for separately prepared solutions or subsamples from the same parent soil. These protocols determine whether the response records share errors or biological variation. A column named `core_id` or `sample_id` provides a candidate grouping variable, but the analyst must verify the meaning of that identifier. The supplied files are simulated teaching datasets and should be used to learn the workflow, not to infer properties of a real site. For actual soil experiments, record sample depth, texture, preparation, moisture history, and the laboratory procedure before fitting a nonlinear mean function.
+
+### Distinguish the domains of the observed predictors
+
+Inspect the measured range for each management, texture and soil class. A common curve comparison should be restricted to a scientifically meaningful shared domain. For retention, low and high suction observations inform different parts of the equation. For sorption, concentrations near half saturation and near the capacity limit are valuable for separating the Langmuir coefficients. For infiltration, early and late measurements help distinguish rapidly changing initial rates from sustained flow. Unequal spacing is not inherently a problem for nonlinear regression, but it changes the information supplied by the design and the interpretation of an observation-weighted fit. If very early times are densely sampled, they may dominate the residual sum of squares. A time-weighted descriptive integral answers another question and should not be substituted for a likelihood weight without justification.
+
+```{r r2-soil-support}
+for(spec5 in list(
+  c('soil_infiltration','management','time_min'),
+  c('soil_water_retention','texture','pressure_head_kPa'),
+  c('soil_p_sorption','soil_class','solution_P_mg_L'))) {
+  dd5 <- nl_data(spec5[1])
+  print(spec5[1])
+  print(t(vapply(split(dd5[[spec5[3]]],dd5[[spec5[2]]]),range,numeric(2))))
+}
+```
+
+The resulting ranges are descriptive and do not certify support in other variables. If comparing predicted retention at 1500 kPa for two textures, inspect whether this pressure is actually represented by both sets of observations. Even a point within the overall range may be poorly supported if only one core was measured near it. If the experiment includes hysteresis, wetting and drying paths cannot be treated as interchangeable solely because their pressure values match. If temperature or solution chemistry differs between measurements, the same predictor value may not describe the same physical state.
+
+### Joint uncertainty for two water contents
+
+Suppose a retention model gives a vector of fitted water contents at 33 and 1500 kPa with approximate covariance matrix $\Sigma$. The estimated difference in storage for thickness $H$ is $H(\hat\theta_{33}-\hat\theta_{1500})$. Its local variance is $H^2(\Sigma_{11}+\Sigma_{22}-2\Sigma_{12})$. A common parameter covariance can generate positive or negative prediction covariance. If the covariance is positive, ignoring it can inflate the variance of the difference; if negative, ignoring it can reduce the variance. When thickness itself is uncertain or correlated with the modeled contents, further terms are needed. If the interval between the two prescribed suctions includes unobserved conditions, the uncertainty calculation is conditional on the selected mean curve and cannot quantify all structural discrepancy. Use a valid joint simulation or delta-method calculation rather than subtracting two marginal confidence limits.
+
+```{r r2-storage-covariance}
+# Hypothetical covariance of the two water-content predictions, not a fitted estimate.
+C5 <- matrix(c(.0004,.00015,.00015,.000225),2,2)
+v5 <- c(300,-300)
+print(c(storage_SE_mm=sqrt(drop(t(v5)%*%C5%*%v5)),
+        independence_assumption_SE_mm=sqrt(sum(v5^2*diag(C5)))))
+```
+
+The example is a calculation for a fixed homogeneous layer thickness. For a heterogeneous profile, storage is an integral or sum over layers, each with its own thickness and water-content difference. Correlation between layers can affect total uncertainty. The same depth must be used in all compared scenarios. A model fitted to a surface sample cannot automatically be extrapolated throughout the rooting depth. The package's dynamic soil-water vignette concerns a different problem involving fluxes, initial conditions and a boundary-value model. A static retention fit does not by itself validate a dynamic water-balance simulation.
+
+### Interpret a laboratory sorption curve cautiously
+
+A sorption isotherm relates equilibrium sorbed amount to solution concentration under a specific chemical environment. It does not directly predict the fertilizer dose needed to increase field yield. The relation between applied nutrient, solution concentration, uptake, losses and soil retention depends on several additional processes. The Langmuir maximum can be a useful empirical description of the measured equilibrium range, but it is not automatically an inventory of all chemically accessible binding sites. If the data do not approach saturation, the estimate can be sensitive to initial values and constraints. The Freundlich scale depends on units, and its exponent reflects curvature rather than a universal mechanism. Comparing AICc between these models can be helpful under a common error model, but should not be presented as proof of a microscopic adsorption process.
+
+When comparing soil classes, consider whether the same concentration range and solution protocol were used. Different pH, ionic strength and equilibration time can shift the observed isotherm. If the research question is the difference in predicted sorbed amount at a selected concentration, specify that concentration and its units and obtain uncertainty for the contrast. If the question concerns capacity, sample the region where capacity is informative. A precise interpolation at low concentration cannot compensate for missing evidence near saturation. Use the model registry to identify the predictor and parameter domains and explicitly distinguish observed concentrations from modeled asymptotic limits.
+
+### Solved synthesis exercise: plan informative measurements
+
+A laboratory has funding for six additional retention measurements. The existing design contains many observations at intermediate suction but none close to saturation or at the dry end. The appropriate response is not to repeat only the intermediate points because they are convenient. Determine which parameter or derived quantity matters. If the target is the water-content difference between two prescribed suctions, place informative measurements near those states and include independent cores to characterize variability. If the target is the residual water-content parameter, dry-end data and a scientifically suitable measurement procedure are essential. A local information criterion may help prioritize candidate measurements, but it depends on assumed parameter values and error variances and should be constrained to feasible suctions. The same logic applies to saturation and affinity in sorption and to early and late rate information in infiltration. Design for the scientific estimand rather than simply increasing the total number of observations.
+
+A report should state the physical measurement protocol, identify sample units and repeated observations, and give both the model equation and the units of each parameter. Show observed values and fitted trajectories over the measured support. Report derived quantities with their domain and uncertainty, and avoid treating a laboratory result as an agronomic recommendation without an additional link to the relevant field process.
+
+## Final review: choose a model-checking strategy for each soil process
+
+In a soil infiltration analysis, plot observed cumulative infiltration against time for each recorded unit. A smooth mean equation may be appropriate for a descriptive summary, but repeated departures at the beginning or end of the trajectory can reveal that the chosen family does not represent both early and sustained flow. A nondecreasing predicted cumulative amount is a physical check under the assumed infiltration-only process. A measured cumulative amount that decreases between readings requires examination of the measurement definition or possible error; do not automatically alter the observations. The derivative of a fitted mean equation can be informative about modeled rates, but it does not reproduce the measurement error in observed increments. If the aim is future infiltration under a changing water supply, the static time curve may be inadequate, and the boundary conditions and physical dynamics must be modeled explicitly.
+
+For a retention analysis, inspect the response range, suction convention and shape of each core's measurements. Water content must have a consistent definition and scale throughout the analysis. Volumetric and gravimetric contents cannot be combined without appropriate conversion information such as bulk density. A model may fit numerically while predicting a saturated water content outside an admissible physical range or reversing the order of residual and saturated values. Verify the parameter relationships, not merely separate positivity constraints. If the data cover only part of the retention curve, record which limiting parameters are extrapolated. Sensitivity to the admissible parameter bounds should be reported when the scientific conclusion depends on them. The current registry's domain checks are useful, but they do not confirm the physical validity of the measurements themselves.
+
+For a sorption analysis, inspect measured solution concentration, response units and whether an equilibrium assumption is appropriate. A linear relationship at low concentration can be compatible with multiple nonlinear families that have very different high-concentration behavior. Examine the curvature and the extent of high-concentration support before interpreting a capacity. A residual pattern could indicate model misspecification, measurement error, heterogeneous soil chemistry or a protocol issue. No single residual diagnostic identifies the cause uniquely. If the predictor concentration is measured with non-negligible error, treating it as exact may distort the fitted curve; the measurement-error vignette describes restricted methods with explicitly supplied error information. Those methods are not automatic corrections for an undocumented laboratory process.
+
+### An exercise in harmonizing physical units
+
+Suppose two laboratories report water retention against different pressure scales and phosphorus sorption against different concentration scales. Before comparing their coefficients, convert the predictors to a common physical unit and derive the parameter transformation from the equation. For van Genuchten, a positive multiplicative conversion of the pressure magnitude requires the reciprocal conversion of the scale parameter $\alpha$. The dimensionless exponent and the volumetric contents remain unchanged if only the pressure units change. For Langmuir, the affinity parameter transforms reciprocally with a concentration conversion; for Freundlich, the coefficient transforms with the concentration multiplier raised to the exponent. The transformation preserves predictions at the same physical state. If response units also change, transform the response-scale parameters accordingly. An uncertainty matrix must be transformed using the appropriate Jacobian if its entries are to be compared on the new scale.
+
+This exercise illustrates why a parameter name is insufficient metadata. The unit of a coefficient can depend on the equation and other parameters, and its numerical value may not be transferable between studies. Record the exact equation, data units and conversion rules. Avoid reporting converted estimates with more precision than the source measurements justify. In a real comparison, also assess whether the measurement procedures and soil conditions are comparable; a mathematical conversion cannot remove differences in protocol or sample preparation.
+
+### Solved final review
+
+A fitted retention curve predicts a larger water-content difference between two suctions for one soil class than another. The prediction is conditional on the curve parameters, the specified suctions and the sampled soil conditions. To compare storage per unit surface area, use the same physical layer thickness or explicitly account for different layer depths. To infer a crop benefit, consider rooting distribution, water availability, hydraulic conductivity and relevant field conditions. A static storage difference is not a direct estimate of transpiration or crop yield. Similarly, a high sorption capacity does not by itself imply a higher optimum fertilizer dose, and a higher cumulative infiltration at one time does not establish a greater long-run infiltration rate. The correct interpretation follows the physical quantity, the observation protocol and the actual research target.
+
+**Completion criterion.** The reader should be able to distinguish amounts, rates and equilibrium responses, reproduce the reference calculations, identify relevant units and domains, select the experimental unit and explain the limits of transferring a fitted soil curve to a field decision.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F08 | Soil infiltration {#fig-f08}
+
+```{r infographic-f08-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F08. Infiltration rate is the time derivative of cumulative infiltration; integration recovers the accumulated water depth.", fig.alt="Three-panel conceptual diagram: schematic cumulative infiltration I(t) increasing from zero. rate dI/dt decreases toward a positive steady rate for an illustrative infiltration process. small interval Δt maps area under rate to increment ΔI.", error=FALSE}
+knitr::include_graphics("figures/F08_soil_infiltration.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F09 | Soil water retention {#fig-f09}
+
+```{r infographic-f09-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F09. The van Genuchten retention curve relates volumetric water fraction to a consistently defined suction magnitude.", fig.alt="Three-panel conceptual diagram: water retention curve θ versus nonnegative suction magnitude, decreasing from θs to θr. equation θ=θr+(θs−θr)/[1+(αs)^n]^(1−1/n). unit key, 0≤θr<θs≤1, n>1, α inverse suction.", error=FALSE}
+knitr::include_graphics("figures/F09_soil_water_retention.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F10 | Phosphorus sorption {#fig-f10}
+
+```{r infographic-f10-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F10. Langmuir and Freundlich models can fit similar observed ranges while implying different extrapolation and parameter meanings.", fig.alt="Three-panel conceptual diagram: Langmuir q=qmax KC/(1+KC), finite saturation. Freundlich q=Kf C^(1/n), positive exponent, no finite saturation. annotate concentration range as observed domain and extrapolation outside it.", error=FALSE}
+knitr::include_graphics("figures/F10_phosphorus_sorption.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

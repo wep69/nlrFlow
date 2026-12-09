@@ -10,6 +10,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Do not force an ANOVA between non-nested equations
@@ -39,8 +40,198 @@ This closes the scientific loop:
 3. reject candidates that violate scientific constraints;
 4. quantify remaining model disagreement;
 5. collect the most discriminating new observation;
-6. refit and repeat until structural ambiguity is scientifically negligible.
+6. refit and reassess whether the remaining ambiguity is acceptable for the declared scientific decision.
 
 ## Method references
 
 Sequential nonlinear design is compared conceptually with @Ghosh2026PICS, while the knowledge-discovery loop is motivated by @Rogers2024. `nl_sequential_discovery()` uses predictive disagreement and is not an implementation of PICS.
+
+## A new experiment should resolve a scientific ambiguity
+
+### Learning objectives
+
+Distinguish selection, model discrimination and parameter estimation. Construct a weighted predictive disagreement criterion, assess its relationship with experimental costs and feasible measurement ranges, and design a prospective sequential workflow that preserves independent validation.
+
+Two equations may describe the same data well and diverge at unobserved doses. Selecting the equation with the lowest residual sum of squares does not necessarily answer which additional measurement would separate them. For nested models, a likelihood-ratio test may be available under its regularity assumptions. For unrelated families, such as two differently shaped saturation functions, ordinary nested ANOVA is inappropriate. Compare compatible likelihood criteria, independently evaluated predictive performance and physical admissibility. When the candidate set is incomplete, a choice among the retained equations is not evidence that the chosen family is the true mechanism.
+
+For predictions $\mu_j(x)$ from competing equations and fixed weights $w_j$ summing to one, let $\bar\mu(x)=\sum_j w_j\mu_j(x)$. The weighted spread is
+
+$$D(x)=\sum_jw_j(\mu_j(x)-\bar\mu(x))^2=\sum_{i<j}w_iw_j(\mu_i(x)-\mu_j(x))^2.$$
+
+For two equally weighted candidates, the score is one quarter of the squared difference. The identity follows by expanding the squares and using the fact that the weights sum to one. A noise-adjusted version divides by a fixed weighted residual variance; this converts the numerator to a dimensionless score if both refer to the same response units. The present implementation uses average residual noise from the fits, not a calibrated local noise model or a full expected information gain. Its default AICc weights are relative model weights, not posterior probabilities. A high score is a reason to consider a measurement, not a quantified probability that it will identify the correct model.
+
+### Laboratory: two candidate yield curves
+
+Consider hypothetical response functions $\mu_1=2+6(1-e^{-0.025x})$ and $\mu_2=2+6x/(40+x)$, for nonnegative doses. They share the response at zero and the asymptote, but reach it differently. Treat these as fixed candidates for a teaching calculation rather than estimated curves. A design must not ask for an infeasible dose simply because it gives a high score.
+
+```{r lab29-disagreement}
+x <- seq(0,200,by=10)
+P <- cbind(2+6*(1-exp(-.025*x)),2+6*x/(40+x))
+w <- c(.5,.5); mu <- as.vector(P%*%w)
+D <- rowSums(sweep((P-mu)^2,2,w,"*"))
+stopifnot(max(abs(D-.25*(P[,1]-P[,2])^2))<1e-12)
+feasible <- x<=120 & x>=10
+choice <- x[which.max(ifelse(feasible,D,-Inf))]
+list(selected=choice,score=max(D[feasible]))
+```
+
+### Problem 1: disagreement is not uncertainty of a fitted mean
+
+If two models predict 5 and 9 units at a candidate dose with equal weights, the average is 7 and the between-model spread is 4 squared units. If both predictions instead equal 7, the between-model spread is zero even if both models have large parameter uncertainty. Conversely, two precise but incompatible fitted means may give large disagreement. The score is about differences among candidate means, not an interval for a future observation. A low score may also mean the candidate library is too narrow. Use independent predictive diagnostics and parameter uncertainty analysis in addition to disagreement.
+
+### Problem 2: minimum distance and replicate measurements
+
+Suppose the existing doses are 20 and 60, and a proposed new dose must be at least 10 units away from each existing dose. The candidate 25 is excluded; 30 is eligible exactly at the boundary. With no positive distance restriction, the implementation may choose a previously measured dose. That may be scientifically useful for precision, but it is not a new dose level. Prespecify whether replication or exploration is the goal. A batch of two selected points is scored using the current candidate predictions; it is not a sequence of updates using measurements that do not yet exist. To perform a genuine adaptive experiment, collect observations and refit before choosing the next batch.
+
+### Problem 3: the score under different weights
+
+For predictions 5 and 9, the score is 4 at weights 0.5 and 0.5 but 1.44 at weights 0.9 and 0.1. If the model given weight 0.1 is biologically plausible, a smaller score may prematurely suppress a useful discrimination experiment. Compare equal weights and alternative scientifically justified weights. If a weight is zero, that candidate contributes no spread. Preserve the original candidate set and report exclusions, including the reason for excluding nonconvergent or inadmissible candidates. The `nl_discriminate()` ranking reports a validity flag separately from the AICc weights; it does not automatically zero the weight of a scientifically rejected candidate. Build a declared eligible list before sequential design.
+
+## Sequential field protocol
+
+Start with mechanistic hypotheses and an admissible predictor range. Reserve validation units before tuning the model search, where the design permits. Fit candidates on common data, inspect failure records, calculate shape checks on a physically meaningful grid, and evaluate the appropriate predictive target. Choose a small feasible batch of candidate measurements using a declared objective and cost constraints; the present score does not optimize costs or a general experimental budget automatically. Specify the independent experimental unit, randomization, replication, sampling time, and instrument precision. After data collection, append the new observations with provenance, refit each model, and update the scores. A stopping rule should be linked to the decision problem, measurement cost, uncertainty and the remaining scientifically plausible disagreement. Stopping simply when one model has a favorable AICc risks overinterpreting sequentially selected evidence.
+
+For the soil phosphorus example, a high-concentration measurement may help distinguish Langmuir saturation from a power-law model but may be physically or environmentally inappropriate. For plant growth, late measurements may resolve asymptotes, but a late observation on one remaining plant does not represent a new independent plant. For a light-response curve, the allowable irradiance and exposure duration are constrained by the instrument and physiology. Explicit design feasibility must precede scoring. A future experiment should report both the predictive separation anticipated before data collection and the observed evidence after collection; these are different quantities.
+
+### Limits of the current workflow
+
+The discovery and discrimination helpers use descriptive grid checks and row-based candidate validation by default. They do not automatically verify common likelihood support, dependence between observations, or the scientific meaning of all coefficients. Use `nl_compare()` and the target-specific `nl_cv()` controls for these issues where supported. The sequential score is T-optimal-like, not a full T-optimal design, Bayesian experimental design or PICS implementation. Its selection uses fixed predictions and global residual noise. This vignette links to the symbolic discovery and sensitivity tutorials for the complementary tasks of generating candidates and choosing measurements that estimate parameters within one mechanism.
+
+## Competing models and the value of a measurement
+
+### Scientific hypotheses are more than alternative formulas
+
+A candidate model should encode a plausible explanation for the response. In a soil sorption experiment, one equation may assume a finite number of binding sites while another describes an empirical power response. In a growth study, a symmetric sigmoid and an asymmetric sigmoid can imply different timings of peak growth. If both equations fit the observed data, the scientific question becomes which unobserved conditions would separate their implications. A model that is mathematically inadmissible over the physically relevant range should not be retained simply to maximize disagreement. Establish scientific eligibility before evaluating the design score.
+
+Model selection within a fixed library, discrimination between mechanisms and accurate estimation of a parameter require different objectives. AICc may favor a candidate with good relative likelihood and modest complexity. A predictive assessment may favor a different family on a new environment. A design based on model disagreement seeks conditions at which candidate predictions differ, whereas a parameter-information design may focus on changes within one model. A new measurement can be valuable for both tasks, but that is not guaranteed. If the aim is to estimate a critical dose, it can be preferable to sample near that dose rather than at a point where the candidate asymptotes differ dramatically but the operational response is insensitive to that difference.
+
+### Distinguish fixed-prediction disagreement from T-optimal design
+
+For fixed candidate means $\mu_1(x)$ and $\mu_2(x)$, the squared difference describes separation at a given input. With equal Gaussian observation variances $s^2$ and known means, the Kullback-Leibler divergence between the two normal observation laws is $(\mu_1-\mu_2)^2/(2s^2)$. This follows by taking the expectation of the log density ratio under the first mean. For two equally weighted candidates, the between-model spread from the earlier section is one quarter of the squared difference, so division by the common variance gives a quantity proportional to this divergence. This special case explains why large mean separation relative to noise is informative. It does not imply that a fixed-disagreement score is a general expected information gain.
+
+If candidate parameters are unknown, the rival model can adapt after the new experiment. A classical T-type discrimination criterion considers the best-fitting rival over the chosen design, rather than holding all coefficients fixed. A design selected by large separation at the current estimates may become less informative once the rival is refitted. For example, two response families with unknown amplitudes can match at a single concentration by changing their amplitudes. A set of multiple distinct concentrations may be necessary to distinguish them. The package's `nl_sequential_discovery()` evaluates current predictions with a noise adjustment; it is not a general implementation of the T-optimal criterion. The distinction is discussed in the optimal-design literature; see [Optimal Experimental Design for Model Discrimination](https://pmc.ncbi.nlm.nih.gov/articles/PMC2743521/).
+
+### Laboratory: fixed disagreement versus rival refitting
+
+Let the reference curve be $f(x)=2x$ and the rival be a constant $g(x;c)=c$, with measurements at either one or two distinct values. Assume unit observation variance. At a single value $x=4$, a fixed rival with $c=0$ appears very different from the reference. If the rival coefficient is estimated from that observation, however, it can choose $c=8$ and match perfectly. With measurements at $x=1$ and $x=4$, the best-fitting constant is five, leaving two residuals of opposite sign. The total squared difference after refitting is eighteen. The example illustrates why a design should account for the rival's freedom to adjust.
+
+```{r lab29-refit-r2}
+refit_loss <- function(x) {y <- 2*x; sum((y-mean(y))^2)}
+stopifnot(refit_loss(4)==0,refit_loss(c(1,4))==18)
+c(fixed_one=(2*4)^2,refitted_one=refit_loss(4),refitted_two=refit_loss(c(1,4)))
+```
+
+The rival in this teaching example is linear in its coefficient, so the refit has an exact solution. For nonlinear rival families, evaluating the best fit on every design may require numerical optimization with multiple starts and feasibility restrictions. A local solution is not a certificate of the global discrimination optimum. The simple example is useful for understanding the limitation of fixed predictions, not for assuming that the package implements nested rival optimization.
+
+### Measurement variance and feasible costs
+
+In the earlier score, the denominator uses global residual variance. In reality measurement precision can depend on the predictor and the instrument. For a hypothetical pair of candidates, suppose their predicted difference is three units at one dose and two units at another. If their known response SDs are three and one half respectively, the squared differences divided by variance are one and sixteen. The smaller raw difference may therefore be far more useful experimentally. A score accounting for locally known measurement precision can change the ranking. This is a conceptual design extension, not a feature automatically available from the current global-noise implementation.
+
+```{r lab29-noise-r2}
+difference <- c(3,2); s <- c(3,.5)
+raw <- difference^2; adjusted <- raw/s^2
+stopifnot(which.max(raw)==1L,which.max(adjusted)==2L)
+data.frame(candidate=1:2,raw,adjusted)
+```
+
+The cost of measurement can also vary. High-concentration soil extractions may require extra dilution, while late plant growth observations may be expensive because plants have to remain in the greenhouse. Choosing solely by the maximum disagreement assumes costs are equal or irrelevant. A ratio of information score to cost is a useful descriptive heuristic, but it does not generally optimize a total budget when points interact or when the rival can be refitted. For a small number of feasible measurements, enumerate candidate subsets and evaluate a declared criterion. For a larger design, record the heuristic and test its sensitivity. Avoid describing a deterministic score as a posterior probability of choosing the true model.
+
+## A prospective sequential experiment
+
+### Preserve the decision rule across stages
+
+An adaptive experiment starts from existing observations and chooses additional measurements using the current evidence. Before observing the new outcomes, record the candidate library, fitted coefficients, uncertainty, allowed design region, selection criterion, selected points and planned analysis. Collect the new observations with their experimental-unit identifiers and provenance. Refit each eligible family and document how the evidence changes. A second batch is chosen only after incorporating the first batch's actual outcomes. Selecting several points at once using the same fitted trajectories is batch design, not outcome-adaptive updating. Either may be useful, depending on laboratory capacity and the scientific time scale.
+
+In a randomized block trial, new dose levels should be assigned to independent experimental units with appropriate randomization and replication. Selecting a high-scoring dose and applying it to a single poorly characterized plot may confound the dose with soil heterogeneity. If the next experiment occurs in a new season, the response may change because of rainfall, temperature or pest pressure. Include common reference treatments that help distinguish environmental shift from a difference between model families. Do not simply append observations from a different environment to the original likelihood while assuming the same error structure and parameters. The protocol should specify whether models are intended to have shared coefficients, environment-specific effects or a hierarchical structure.
+
+Sequentially collected evidence may change the candidate set. A new mechanism can be proposed, an old mechanism can become inadmissible, or a fit can fail. Record these events rather than deleting the candidates retrospectively. A new candidate developed from the latest data needs fresh assessment. If the aim is scientific discrimination, consider a prespecified stopping criterion tied to measurement precision, practical disagreement or available budget. Ordinary fixed-sample test thresholds may not maintain their nominal properties under repeated optional stopping. A descriptive sequential score should not be reported as a sequentially calibrated significance test.
+
+### Laboratory: an auditable design trace with a fixed candidate library
+
+The following base-R reference uses the two yield curves from the preceding laboratory. It records a batch of two distinct dose levels separated from the existing levels and each other. The second point is not recalculated using any observed response; this distinction is recorded explicitly. The score is a fixed-prediction disagreement heuristic, not a fitted design from nlrFlow.
+
+```{r lab29-trace-r2}
+x <- seq(0,160,by=10)
+mu1 <- 2+6*(1-exp(-.025*x)); mu2 <- 2+6*x/(40+x)
+D <- .25*(mu1-mu2)^2
+existing <- c(0,20,60); selected <- numeric(0)
+trace <- lapply(1:2,function(step) {
+  eligible <- vapply(x,function(z) min(abs(z-c(existing,selected)))>=20,TRUE)
+  if (!any(eligible)) stop("No feasible point")
+  i <- which.max(ifelse(eligible,D,-Inf)); selected <<- c(selected,x[i])
+  data.frame(step=step,dose=x[i],score=D[i],updated_with_outcome=FALSE)
+})
+trace <- do.call(rbind,trace)
+stopifnot(all(diff(sort(c(existing,selected)))>=20))
+trace
+```
+
+A prospective analysis would store this trace and the model fits before applying the treatments. At the next stage, generate a new trace only after fitting to the augmented data. The design can be affected by the order in which points are selected. Greedy selection may exhaust a region that would have been better used by a jointly optimized batch. If the minimum-spacing rule excludes all remaining candidates, stop and report infeasibility rather than violating the constraint silently. A useful follow-up is to compare the selected pair with an exhaustive search on this small grid under the same score and spacing rules.
+
+## A decision-focused perspective on competing mechanisms
+
+For an operational recommendation, the main question may be whether different plausible models lead to materially different actions. Suppose one curve suggests a fertilizer dose of 80 and another suggests 90 kilograms per hectare. If only doses in increments of 20 are feasible and their margins are nearly equal, resolving the mechanism may not change the immediate action. In contrast, one curve might predict that a high dose is safe while another predicts declining yield. An additional experiment near the disputed high dose can have substantial practical value, but ethical and environmental constraints must still take precedence over an information criterion. The goal is not to maximize model difference regardless of consequences.
+
+A simple value-of-information exercise can compare current expected margin with the expected margin achievable if the correct scenario were known. For fixed scenario probabilities and a finite decision set, the expected value of perfect information is the difference between the probability-weighted scenario-specific optimal margin and the largest expected margin attainable without knowing the scenario. This quantity is nonnegative because maximizing after observing the scenario cannot yield a smaller expected result than using a fixed action. It is an upper bound on the value of any feasible noisy experiment under those assumed utilities and probabilities, not a calibrated expected benefit of the package's disagreement score.
+
+```{r lab29-evpi-r2}
+M <- matrix(c(4,4,2,10,-5,15),nrow=3,byrow=TRUE)
+p <- c(.5,.5)
+current <- max(drop(M%*%p)); perfect <- sum(p*apply(M,2,max))
+stopifnot(perfect>=current,abs(perfect-current-3.5)<1e-12)
+c(current=current,perfect=perfect,EVPI=perfect-current)
+```
+
+In this hypothetical margin matrix, knowing the scenario would allow selection of the best dose separately in each scenario. The assumed equal probabilities are teaching inputs, not posterior model probabilities. AICc weights cannot automatically be interpreted as probabilities of environmental states or mechanistic truth. To assess the actual value of a new experiment, specify the sampling distribution for the new data, how the data update the decision rule, the possible costs and the utility of outcomes. The current sequential discovery function does not compute this expected value of sample information. The example helps connect an unresolved mechanism with a practical decision without conflating the two.
+
+## Field applications and falsification criteria
+
+For a growth study, specify whether the candidate difference concerns peak growth rate, timing of the inflection or final biomass. If the existing observations end early, schedule independent plants at later times and preserve earlier common measurements. A design based on predicted separation may suggest a time beyond the expected harvest date; exclude it as infeasible. For a sorption experiment, use concentration units consistently and check that each candidate is defined at the proposed levels. The power-law candidate may grow without an asymptote, but that mathematical property alone does not justify testing hazardous concentrations. Use an experimentally feasible range that can distinguish finite saturation from power response. For a fertility experiment, a common zero-dose control can help establish the baseline in a new field, while intermediate and high doses can clarify the shape within agronomic restrictions.
+
+An effective report separates the forecast made before collecting the new data from the evidence obtained afterwards. Show the current candidate curves, uncertainty if available, and the feasible design region. Identify selected and rejected points and the reasons for exclusion. After measurement, display the new observations with their units and independent replication structure, refitted curves, predictive assessment and updated candidate ledger. If the evidence does not distinguish the models, state what remains unresolved rather than forcing an exclusive winner. A planned infographic should depict this prospective loop, with the prediction and measurement steps visually separate. It must label disagreement as a design score rather than probability of mechanistic correctness.
+
+## Case conference: design a second-stage nutrient experiment
+
+A first-stage experiment has measured yield at zero and two intermediate doses. Two saturation models remain plausible, and the researchers can allocate four additional independent plots. They wish to distinguish the curve families and improve the estimate of an operational response at a target dose. The next-stage design should reflect both purposes. One possible approach is to reserve some plots for replication at a common reference dose and allocate others to a region of large scientifically admissible disagreement. The reference dose helps assess whether the response has shifted between stages; the discriminating levels provide evidence about shape. If the two stages occur in the same randomized experiment, the design and analysis must reflect the original randomization. If they occur in different seasons, environmental differences must be considered rather than interpreted as evidence for one equation.
+
+### Worked problem: a budget changes the selected batch
+
+Suppose three feasible candidate measurements have fixed disagreement scores of 9, 6 and 5 and costs of 6, 3 and 3 units. The total budget is 6. Choosing the largest single score consumes the entire budget and yields score 9. Choosing the second and third measurements together yields a total of 11. This simple example assumes additive scores and no dependence between measurements, so it is not a general T-optimal design. It shows why a greedy ranking by raw score may be inappropriate when costs differ. A score-to-cost ratio also does not solve every subset optimization, although it happens to select the better pair here. For a small candidate list, enumerating feasible subsets makes the tradeoff explicit.
+
+```{r lab29-budget-r2}
+score <- c(9,6,5); cost <- c(6,3,3); budget <- 6
+M <- as.matrix(expand.grid(a=0:1,b=0:1,c=0:1))
+value <- drop(M%*%score); expenditure <- drop(M%*%cost)
+value[expenditure>budget] <- -Inf
+best <- which.max(value)
+stopifnot(value[best]==11,all(M[best,]==c(0,1,1)))
+c(score=value[best],cost=expenditure[best])
+```
+
+A real design has additional interactions: repeated measurements can be correlated, a new measurement may improve estimation of the competing models, and the score at a point can depend on the other points in the batch. Those effects require a joint criterion. The current sequential-discovery helper does not optimize an arbitrary cost budget. Use the exercise to identify that limitation, not to claim the function performs a budgeted global optimization.
+
+### Worked problem: information gained from a noisy observation
+
+Under two fixed Gaussian hypotheses with common SD one, a mean difference of two gives Kullback-Leibler divergence two. If the SD doubles, the divergence becomes one half. If two independent observations are taken at the same feasible location, their expected log density ratios add, so the divergence doubles. If observations are repeated readings on one plant with a shared random effect, additivity based on independence is not generally valid. Use a joint observation covariance or an explicitly independent experimental design. For unknown coefficients, the rival can adapt its prediction, so this fixed-hypothesis calculation is optimistic as a measure of discrimination. Report what is fixed and what is reestimated.
+
+```{r lab29-kl-r2}
+d <- 2; s <- c(1,2)
+kl <- d^2/(2*s^2)
+stopifnot(max(abs(kl-c(2,.5)))<1e-12)
+kl
+```
+
+### An explicit stopping and reporting protocol
+
+Before starting a prospective sequence, define the maximum number of new plots, acceptable measurement range, required precision for a practical decision, and what evidence would make the currently competing models scientifically indistinguishable for that decision. A stopping rule based on the difference between predicted economic margins may be more meaningful than a rule based solely on information weights. If the estimates are sensitive to plausible prices, preserve that sensitivity in the stopping decision. If an experimental constraint prevents collecting a discriminating measurement, the appropriate conclusion is that the mechanism remains unresolved under the available design. Do not use unsupported extrapolation to manufacture discrimination evidence.
+
+After each stage, store the newly observed data and refit the candidates under a declared update rule. Compare the previous prospective predictions with the observed outcomes before adjusting the models. A candidate that predicts poorly can be revised, but its revised form is a new candidate and requires new assessment. A stopping decision should not be described as a conventional fixed-sample statistical rejection unless the inferential procedure was designed to account for sequential sampling. The current model-disagreement criterion is descriptive and does not calibrate sequential testing errors. If confirmatory inference is necessary, prespecify an appropriate independent confirmatory experiment or an inferential design that explicitly supports adaptive sampling.
+
+### Synthesis assignment
+
+A final report for this case should present the original data, the candidate equations with their response units and scientific restrictions, the original fit and failure records, the proposed next-stage design and the reasons for excluding other points. It should include the anticipated model disagreement before collecting new observations, a separate description of the observed outcomes afterwards, and the resulting scientific and practical conclusions. If the selected model changes after the new data, explain whether the change is attributable to improved predictive evidence, a revised candidate library, new physical constraints or environmental variation. If the models remain indistinguishable, state which further information would be useful and whether it is feasible. The goal is not to force a single equation to win but to make the uncertainty and the next scientific action explicit.
+
+### Worked problem: candidate weights are conditional on the library
+
+Two fixed candidates have information weights 0.8 and 0.2 and predicted responses of five and nine. Their weighted mean is 5.8 and their spread is 2.56 squared response units. If a third scientifically plausible candidate is added, renormalized weights and its predictions can change the disagreement score, even though the original two predictions have not changed. If the third candidate is inadmissible, excluding it must be justified independently of the score. Preserve the original and eligible candidate ledgers so a reader can reconstruct the design. The score is conditional on the model library, its weights and the specified measurement noise; it does not quantify uncertainty about every conceivable mechanism.
+

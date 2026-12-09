@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F34_neural_ode_and_ude.png
 title: "Neural ODEs for Agronomic Dynamics"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Scientific question
@@ -90,3 +93,205 @@ A multistate Neural ODE can represent coupled dynamics, but it does not by itsel
 # When not to use this module
 
 Do not use Neural ODEs for a small single-curve dataset when an interpretable three- or four-parameter model fits adequately, when there is no dynamic scientific question, or when the data cannot constrain a high-flexibility derivative.
+
+# Temporal validation (10C)
+
+Set `validation_after` before fitting; the training prefix must contain at least three distinct times. For time-varying covariates, `future_covariates_known=TRUE` is a declaration that the future path is available at the forecast origin, not a way to make observed future weather available retrospectively. The loss scale and the training interpolation exclude withheld rows. The forecast starts at the predicted terminal state. Inspect `fit$temporal_validation$metrics` and `fit$temporal_validation$membership` rather than the pooled in-sample summary. Set `nonnegative` to state names only when scientifically appropriate. Counts of negative states do not enforce physical constraints. For UDE, the holdout adds a mechanism-only comparator with the same initial condition and covariates. A neural correction is not proof of a missing mechanism; mass-balance claims require consistent units (e.g., convert soil concentration to areal mass before summing nitrogen compartments). Keep the holdout untouched during model choice. Repeat on independent trajectories to assess transfer. Julia execution and native validation of this feature remain pending.
+
+# Extended laboratory: forecasting a dynamic trajectory
+
+## Learning objectives
+
+Differentiate a neural derivative from a neural predictor of observations; construct a mechanistic baseline with the same forecast origin and forcing path; understand why normalization of training residuals is not an observation model; and evaluate error by state and horizon. The examples use synthetic trajectories and do not assert that any Julia training has succeeded.
+
+## A neural vector field and the observation process
+
+A Neural ODE specifies $\dot y=f_\phi(t,y,u)$, where $u$ contains exogenous forcing and $\phi$ denotes network weights. The predicted state is the initial value plus an integral of the derivative along the evolving trajectory. An ordinary regression $y=g_\phi(t,u)$ instead predicts the response directly. Even two derivative functions that agree at sampled states can differ elsewhere. The dynamical representation introduces a state dependence and numerical integration problem; it is not automatically a biological constraint.
+
+The current runner receives time, state and covariate inputs, interpolates the forcing on the training prefix and uses the first training observation as the initial state. It scales residuals by the maximum absolute training value for each state (with a numerical floor) and optionally penalizes the squared network weights. This is a dimensionless optimization criterion, not a Gaussian likelihood with known observation variances. Its values should not be compared as AIC scores. A small scaled error for a low-magnitude state can hide a large relative error near zero; report absolute errors with their units as well.
+
+## Reference experiment with a change in weather
+
+For a transparent comparator let biomass obey $\dot B=a(t)-rB$, with $r=0.1$ per day and $a$ a constant daily input within each segment. The exact segment transition over length $\Delta$ is
+
+\[
+B(t+\Delta)=B(t)e^{-r\Delta}+\frac{a}{r}(1-e^{-r\Delta}).
+\]
+
+Set $B(0)=10$ and input $a=4$ for the first ten days. The day-ten value is about 28.96. If a later dry period reduces input to one, the equilibrium becomes 10, and biomass tends toward that value in this hypothetical system. A forecast with future input four would instead approach 40. Neither scenario is a prediction unless its forcing is available or explicitly forecast.
+
+```{r lab-forcing-12g}
+step_B <- function(B,a,r,dt) B*exp(-r*dt)+a/r*(-expm1(-r*dt))
+B10 <- step_B(10,4,.1,10)
+paths <- data.frame(day=c(10,15,20),dry=step_B(B10,1,.1,c(0,5,10)),
+                    wet=step_B(B10,4,.1,c(0,5,10)))
+paths
+stopifnot(paths$dry[3]<B10, paths$wet[3]>B10)
+```
+
+## A conditional holdout specification
+
+The cutoff must be chosen before training. For a synthetic forcing scenario only, the following builds the contract and does not execute a backend. An operational forecast would use independent weather forecasts or scenarios available at the origin rather than the observed future forcing. The future responses cannot be used to rescale the training residuals or initialize the forecast.
+
+```{r node-holdout-spec-12g}
+d <- nl_data("sciml_crop_growth")
+d <- subset(d,plot_id==unique(plot_id)[1])
+tt <- sort(unique(d$day)); cut <- tt[floor(.7*length(tt))]
+spec <- nl_neural_ode(d,"day","biomass_g_m2",
+  c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),
+  validation_after=cut,future_covariates_known=TRUE,
+  nonnegative="biomass_g_m2",seed=312,dry_run=TRUE)
+spec$config$training_n
+```
+
+**Worked problem.** Two states have observation scales 100 g and 0.2 mol. Suppose respective errors are 10 g and 0.02 mol. Raw squared errors are 100 and 0.0004, but dividing by their scales gives equal squared relative errors of 0.01. This illustrates why raw MSE across units is meaningless and why a normalization choice still imposes an implicit weighting. A replicate sensor calibration could motivate a different weighting based on measurement error. The current package loss is magnitude-normalized, so it cannot be used to infer sensor SDs.
+
+A neural model may interpolate the training trajectory while failing a dry-period forecast. Compare it against the exact transition or a fitted parametric baseline under identical information, then test independent plots. Report each failure to integrate and each negative state rather than removing those runs silently. A forecast conditional on one forcing scenario is not a predictive interval. See F34, the planned comparison of neural and hybrid vector fields.
+
+# Advanced workshop: learning dynamics rather than interpolating a curve
+
+## A state-space perspective
+
+A neural ODE represents $\dot x=g_\phi(t,x,u)$, with a vector field determined by weights $\phi$ and a declared input process $u$. A common observation equation is $y_i=H(x(t_i))+\epsilon_i$. A neural network acting on time and predicting $y$ directly is not the same construction: it need not integrate an initial condition or produce a vector field consistent across trajectories. Conversely, a neural ODE need not be mechanistic merely because it obeys a differential equation. Chen et al. (2018) introduce the continuous-depth formulation; see the primary article linked earlier. Here the scientific objective is prediction across controlled changes in environmental forcing, not the recovery of a uniquely defined neural weight vector.
+
+The vector field may use radiation, temperature or water status. These inputs can be experimentally manipulated, measured contemporaneously, or forecast with error. The distinction determines which validation question is meaningful. A hindcast with measured future weather asks whether the fitted dynamics can reconstruct an observed season conditional on its weather. An operational forecast uses only information available at its issue time. Feeding realized future weather into the second evaluation is leakage even if all response observations were withheld. Likewise a smoother fitted to the entire biomass trajectory can leak information into the training initial state. Store the origin and every input source for each prediction.
+
+## Worked laboratory: nondimensionalization and integration
+
+Consider a biomass state $B$ and thermal time $t$. Let $b=B/B_s$ and $\tau=t/t_s$, where $B_s$ and $t_s$ are positive scaling constants. The chain rule yields $db/d\tau=(t_s/B_s)dB/dt$. If $dB/dt=a-rB$, then $db/d\tau=t_sa/B_s-t_srb$. The scaled initial condition is $B_0/B_s$. Scaling just the observations and forgetting the time factor changes the rate equation. Moreover the scale estimated from the response must use only training observations when assessing a held-out sequence.
+
+Suppose $B_s=100$ g, $t_s=10$ days, $a=4$ g/day and $r=0.1$ per day. The scaled equation is $db/d\tau=0.4-b$. At $B_0=10$ g, the exact prediction at day 10 is $B=40-30e^{-1}$ g. The normalized prediction is $0.4-0.3e^{-1}$; multiplication by 100 restores the physical result. A report may show normalized optimization diagnostics but should also give errors in grams and other meaningful units.
+
+```{r lab-neural-scaling-12gr2}
+t <- c(0,5,10,20); bs <- 100; ts <- 10
+physical <- 40-30*exp(-.1*t)
+scaled <- .4-.3*exp(-t/ts)
+stopifnot(max(abs(physical-bs*scaled))<1e-10)
+data.frame(day=t,grams=physical,scaled=scaled)
+```
+
+## State augmentation and the limits of memory
+
+A first-order autonomous ODE is Markovian in its full state: once that state and future input are supplied, its deterministic future does not depend on the earlier path. If the observed state omits a physiological reservoir, a one-state model may appear to violate this property. Two plants can have the same biomass today but different leaf carbohydrate stores due to prior shading; their subsequent growth may differ under identical light. An additional latent state can express this difference, but latent-state estimation needs data or constraints. The model is not identifiable merely because optimization produces a numerical estimate.
+
+Consider a two-state illustrative model with $\dot C=-qC$ and $\dot B=qC$. At time zero two plants have $B=5$ but $C=2$ or $C=8$. Their instantaneous growth rates differ by a factor of four when $q=0.4$. Over two days the biomass changes by $C_0(1-e^{-0.8})$. This difference is not reproducible by a single autonomous vector field evaluated at the same observed biomass. An environmental covariate may resolve the ambiguity if it explains the hidden state, but two trajectories alone do not establish the missing physiological mechanism.
+
+```{r lab-neural-hidden-state-12gr2}
+C0 <- c(2,8); B0 <- 5; q <- .4; t <- 2
+B <- B0+C0*(-expm1(-q*t)); C <- C0*exp(-q*t)
+stopifnot(all(abs(B+C-(B0+C0))<1e-10))
+data.frame(initial_reserve=C0,initial_growth=q*C0,biomass=B,reserve=C)
+```
+
+## Objective functions and state imbalance
+
+Suppose a network predicts biomass in grams and water content as a fraction. Errors of 5 g and 0.05 in water content cannot be added directly as if they were equivalent measurements. One possible training objective is the sum of per-state mean squared standardized errors, with predeclared scales. This objective gives a reproducible weighting but is not automatically a likelihood. A Gaussian observation model with variances $\sigma_j^2$ supplies weights $1/\sigma_j^2$ and, if the variances are estimated, additional log-variance terms. If measurements share sensors or plants, correlation must also be modeled or addressed in the validation design. Report the state-wise sample sizes; a state observed every hour can dominate a pooled loss over a state measured weekly.
+
+**Worked problem.** A validation set contains two biomass errors of 3 and 4 g and four water errors of 0.01, 0.02, 0.03 and 0.04. Biomass RMSE is $\sqrt{25/2}$ g; water RMSE is $\sqrt{0.003/4}$ in fraction units. If the declared scales are 10 g and 0.1, the average of the two normalized MSEs is $(0.125+0.075)/2=0.1$. Pooling the six normalized squared errors instead gives $(0.25+0.30)/6$, a different weighting. Choose the aggregation based on the decision, not the one that yields the smaller number.
+
+## A forecasting study with replicated trajectories
+
+Plan four or more independent greenhouse runs, each containing a randomized treatment and a common measurement protocol. Hold out an entire run for final evaluation, rather than randomly withholding points from all runs. Within training runs, select architecture and regularization by rolling forecast origin; ensure any forcing interpolation depends only on the intended information set. Use a classical growth curve and a mechanistic ODE as comparators. A network with smaller training error but poorer independent-run error is not preferred for forecasting. If a data set contains only one trajectory, temporal holdout tests conditional prediction on that trajectory, not population generalization. Do not split repeated observations from the same plant across training and evaluation when the target is a new plant.
+
+A useful evaluation record contains the state, unit, plant or plot identifier, forecast origin, horizon, observed value, prediction, baseline prediction and whether forcing was observed or forecast. At each horizon compute the error on matched keys; do not silently drop failed predictions. Record seed-to-seed variation, failed optimizations and network size. These are separate from uncertainty in a future biological response. Predictive intervals require a justified calibration procedure or probability model; the dispersion of a few optimization seeds is not an interval with known coverage.
+
+The `nl_neural_ode()` examples in this vignette require the actual SciML bridge for training. The base-R laboratories are independent references, not implementations of a neural network. Use `nl_sciml_diagnose()` and `nl_sciml_interpret()` on executed artifacts when available. Keep a statement in the report explaining whether each forecast is conditional, operational, or exploratory. For the planned diagram, show two pathways from the forecast origin: supplied weather scenarios and forecasts issued before the origin; label their distinct information sets.
+
+## Laboratory extension: one-step accuracy versus long-horizon accuracy
+
+A learning procedure can minimize discrepancies at individual observation times, at short integration segments or on complete trajectories. A short-horizon fit may benefit from repeated reinitialization at observed states, whereas a long forecast must propagate its own errors. This distinction is important if training uses multiple shooting. Segment-specific initial states are optimization variables or observations; their availability in training does not imply that they will be known in deployment. Compare long-horizon forecasts from the same initial information, not a teacher-forced sequence with a freely running trajectory.
+
+Let a discrete teaching approximation be $x_{j+1}=a x_j$ and a fitted map be $\widehat x_{j+1}=b\widehat x_j$. For $x_0=1$, $a=0.98$ and $b=1.02$, the first-step discrepancy is 0.04, but after 50 steps the predictions are $0.98^{50}$ and $1.02^{50}$. The latter grows while the reference decays. A small one-step discrepancy has changed qualitative stability. The example also highlights why a trajectory may remain plausible over the calibration horizon but become unreasonable when extrapolated. These discrete maps are an illustrative analogue, not the solver or architecture used by the package.
+
+```{r lab-neural-longhorizon-12gr2}
+j <- c(0,1,10,25,50); ref <- .98^j; learned <- 1.02^j
+data.frame(step=j,reference=ref,learned=learned,error=learned-ref)
+```
+
+For a continuous state equation, linearize near an equilibrium $x^*$ with $g_\phi(x^*)=0$. The eigenvalues of the Jacobian determine local linear stability in the autonomous differentiable case. A finite-grid neural prediction alone does not establish equilibrium behavior. If the physical system should remain nonnegative, inspect the vector field at the boundary and the numerical trajectory. Clipping negative predictions after integration can hide a violation and disrupt balance; it is not the same as using a positivity-preserving model. Constraints should be designed and validated at the model level where possible.
+
+A practical student exercise is to compare two declared forecast horizons under the same origin. First hold out the last 20% of a training trajectory without using its response for normalization. Then compare a one-step conditional update with a freely running trajectory on the same withheld times. The former is allowed the preceding observed response only when that observation would be available in the proposed application. Report the distinct information sets and state-specific errors. If no independent trajectory is available, avoid claims about transfer across plots. The scientific conclusion should reflect the strongest actually evaluated task, rather than the most ambitious task for which the model might eventually be used.
+# Capstone case: a forecast under changing radiation and water supply
+
+Suppose daily biomass measurements are available from several independent greenhouse trays, with a dry period followed by irrigation. A mechanistic saturating-growth comparator, a purely neural derivative, and a mechanism-plus-correction model are under consideration. The intended deployment is to forecast biomass five days ahead for a new tray. It matters that the target is a new experimental unit, not merely the remaining days of a trajectory seen during training. The following calculations use hypothetical trajectories and do not require neural-network training.
+
+## Establish the input and information available at prediction time
+
+Let $B$ denote dry biomass in g m$^{-2}$, and $u(t)$ be an externally measured environmental index. A simple conditional reference is $\dot B=a u(t)-kB$. If $u$ is held constant during an interval of duration $d$, the equilibrium is $a u/k$ and the state transition is
+
+$$B(t+d)=e^{-kd}B(t)+\frac{a u}{k}(1-e^{-kd}).$$
+
+The first term retains information about the initial state, whereas the second integrates the external forcing. A neural derivative could learn a different response to $u$ or to the current state, but its inputs must remain available at the prediction origin. A weather forecast can be used as a forecast input; realized future radiation cannot be substituted without explicitly changing the task into conditional hindcasting. A separate data column should identify forecast issuance time. Interpolation of a known irrigation schedule is also different from interpolation of measurements that only become available after the forecast is issued.
+
+In this case set $a=8$ g m$^{-2}$ day$^{-1}$ per unit index, $k=0.1$ day$^{-1}$ and $B(0)=10$. Consider three consecutive two-day intervals with forcing 1, 0.25 and 0.8. During the second interval the equilibrium drops to 20; if the biomass has already exceeded that value, the model predicts net decline. That is permissible for a biomass stock if respiration or tissue loss can dominate assimilation, but it would be inappropriate for cumulative gross production. A meaningful state definition precedes imposing monotonicity. A sign constraint on biomass itself is physically appropriate, while a positivity constraint on its derivative would depend on the intended quantity.
+
+The next experiment should compare a model that uses actual known interventions with one that uses only observed history and forecasted weather. If the model evaluated with future measurements performs well but the deployable version fails, the gap is evidence of the difficulty of the forecast information problem, not necessarily a failure of the underlying differential-equation model. It is essential to evaluate both models against the same observations and initial-condition rules.
+
+```{r piecewise-forecast-12gr3}
+transition <- function(B, a, k, u, d) {
+  B*exp(-k*d)+a*u*(-expm1(-k*d))/k
+}
+path <- function(u, B0=10, d=2) {
+  out <- B0
+  for (ui in u) out <- c(out, transition(tail(out,1),8,.1,ui,d))
+  out
+}
+conditional <- path(c(1,.25,.8))
+forecast <- path(c(1,.25,.5))
+comparison <- data.frame(day=seq(0,6,2),conditional,forecast,
+                         error=forecast-conditional)
+stopifnot(max(abs(head(comparison$error,3)))<1e-10,
+          abs(tail(comparison$error,1)+24*(-expm1(-.2)))<1e-10)
+comparison
+```
+
+This is a base-R analytic comparator for the information-set experiment. The difference at the final time is about 4.35 g m$^{-2}$, caused solely by the difference in the last forcing input. It does not estimate a neural error. If the current `nl_neural_ode()` runner is used with time-varying known covariates and temporal holdout, the future path must be declared genuinely known. For forecasted covariates, retain their vintage and treat the resulting predicted trajectory as conditional on that forecast. A distribution of possible forcing paths is an additional uncertainty problem; it is not represented by a single deterministic trajectory.
+
+## A two-level validation protocol
+
+Imagine 18 trays in three greenhouse chambers with six trays in each chamber. A random split of rows may place observations from all trays and all chambers in the training data. It tests interpolation within a familiar collection rather than transfer. A split by tray avoids sharing a tray across training and testing, but still shares chamber conditions. A split by chamber assesses transfer across environments, although three chambers are too few for precise generalization uncertainty. The choice of grouping is driven by where the model will be used. Neither row splitting nor chamber splitting is universally the correct choice.
+
+A proposed analysis holds one chamber out for assessment and uses the two other chambers for choosing architecture, regularization and stopping rules. Within each training chamber, hold out complete trajectories during tuning. For forecasting at a fixed horizon, retain only the prefix of each held-out trajectory to initialize the model, following a prespecified rule. The initial state should not be replaced by the first observation in the forecast window; that observation would be a future outcome. Compare the three candidate model classes at the same forecast origins. If the scientific target is an entirely unobserved tray with no initial biomass measurement, then a model of the initial state distribution is also required. Current per-trajectory fitting does not provide a learned population-level estimator automatically.
+
+The nested design can be expensive, especially if every neural fit runs multiple optimization seeds. Rather than silently dropping failed fits, keep a ledger by chamber, tray, seed and architecture. A failure is an operational outcome. Report both the predictive accuracy conditional on successful fits and the fraction of attempts that produce acceptable predictions. A model with occasional excellent forecasts and many failed runs may be a poor deployment choice. A simpler model with modestly larger error and a stable fit can be preferable when measurement resources are limited.
+
+## Worked exercise: aggregation changes the apparent winner
+
+Two independent trays have different numbers of forecast observations. Tray A has ten predictions, all with absolute errors 1 for the mechanistic model and 2 for the neural model. Tray B has two predictions, each with errors 5 and 1 respectively. The observation-weighted MAEs are $(10+10)/12=1.667$ for the mechanism and $(20+2)/12=1.833$ for the neural model. This favors the mechanism when each recorded observation receives equal weight. The equal-tray MAEs are $(1+5)/2=3$ and $(2+1)/2=1.5$, favoring the neural model for a randomly selected tray. The two calculations answer different questions. There is no contradiction in their rankings. The first puts more weight on a densely sampled experimental unit and the second puts equal weight on the two units. A small illustrative comparison is not evidence of general predictive superiority.
+
+```{r independent-tray-aggregation-12gr3}
+e <- data.frame(tray=rep(c('A','B'),c(10,2)),
+                mechanistic=c(rep(1,10),rep(5,2)),
+                neural=c(rep(2,10),rep(1,2)))
+row_mae <- colMeans(e[-1])
+tray_mae <- colMeans(aggregate(e[-1],list(tray=e$tray),mean)[-1])
+stopifnot(row_mae['mechanistic']<row_mae['neural'],
+          tray_mae['mechanistic']>tray_mae['neural'])
+rbind(observation=row_mae,experimental_unit=tray_mae)
+```
+
+If the final score is used to select among models, weights and grouping must be chosen before looking at the outcomes. If the decision concerns total harvested biomass across a farm, another weighting scheme based on area may be meaningful. Use units and a target population consistent with the decision. Report distributions of unit-level differences instead of treating every timestamp as independent replication. If repeated observations have serial dependence, a naive standard error across rows is misleading.
+
+## Model card for a dynamic neural predictor
+
+Record the domain of the training forcing, state scales, interpolation method, architecture, seed, optimizer, solver, loss and split membership. Distinguish the learned derivative from the observation map. Include a test that perturbs initial conditions and a test that changes the duration of the forecast. These are separate sensitivity questions. A model whose errors remain bounded for short horizons may still have unstable long-horizon dynamics. A model trained only on mild stress should not be assumed valid at extreme drought. Evaluate the planned deployment regime rather than extrapolating from training loss. The neural weights themselves are not interpretable physiological constants.
+
+**Figure brief F34 (optional extension exercise).** The left panel would show the environmental forcing at forecast origin, with known inputs distinguished from uncertain future inputs; the center would show a learned vector field integrated from the same initial state as the baseline; the right would show separate errors for each held-out unit and horizon. Label the illustration as synthetic and do not imply that training in Julia has been completed.
+
+## Additional exercise: define a forecast when the initial state is noisy
+
+Suppose a calibrated instrument measures initial biomass with standard deviation 2 g m$^{-2}$, and the analytic comparator has $k=0.1$ day$^{-1}$. Conditional on fixed known forcing, the derivative of the six-day forecast with respect to the initial state is $e^{-0.6}$. Initial measurement uncertainty alone therefore contributes a forecast SD of about 1.10 g m$^{-2}$. This does not include uncertainty in rate parameters, forcing or process dynamics. A deterministic forecast initialized at the observed value does not automatically propagate any of those uncertainties. If the neural model is more sensitive to the initial state than the comparator, evaluate this sensitivity under a scientifically justified perturbation distribution. Do not interpret the dispersion of optimization seeds as the SD of the measured initial biomass.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F34 | Neural ODE and UDE {#fig-f34}
+
+```{r infographic-f34-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F34. Neural ODEs learn dynamics directly, whereas UDEs combine an explicit mechanistic component with a learnable correction.", fig.alt="Three-panel conceptual diagram: Neural ODE dx/dt=NN(x,t,u), followed by numerical integration. UDE dx/dt=f_known(x,t,u)+NN(x,t,u). compare held-out trajectories and check physical constraints.", error=FALSE}
+knitr::include_graphics("figures/F34_neural_ode_and_ude.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

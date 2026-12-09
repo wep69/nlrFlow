@@ -2,20 +2,21 @@
 ## items 1, 12.1-12.11). Each test pins one behaviour that used to fail silently.
 
 test_that("seeded functions never reprogramme the global generator (item 1)", {
-  okra <- nl_data("okra_growth_means")
+  t <- seq(1, 25, length.out=100)
+  okra <- data.frame(day_after_flowering=t, fruit_length=18*exp(-exp(-.44*(t-3.7)))+.05*sin(seq_along(t)))
   f <- nl_fit(data = okra, model = "gompertz", response = "fruit_length",
               predictor = "day_after_flowering", engine = "nls")
   lo <- c(Asym = 10, k = 0.01, xmid = -2); up <- c(Asym = 30, k = 3, xmid = 15)
   expect_no_rng_change <- function(call) {
     set.seed(11); runif(1); before <- runif(3)
-    set.seed(11); runif(1); try(call, silent = TRUE); after <- runif(3)
+    set.seed(11); runif(1); force(call); after <- runif(3)
     expect_identical(before, after)
   }
   expect_no_rng_change(nl_cv(f, k = 3))
-  expect_no_rng_change(nl_conformal(f, alpha = .1))
+  expect_no_rng_change(nl_conformal(f, alpha = .1, prespecified = TRUE))
   expect_no_rng_change(nl_boot(f, R = 3))
-  expect_no_rng_change(nl_multistart(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
-                                     okra, lo, up, iter = 1, ncores = 1))
+  if (requireNamespace("nls.multstart", quietly = TRUE)) expect_no_rng_change(nl_multistart(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+                                     okra, lo, up, iter = 20))
   expect_no_rng_change(nl_predict(f, interval = "prediction", nsim = 10))
 })
 

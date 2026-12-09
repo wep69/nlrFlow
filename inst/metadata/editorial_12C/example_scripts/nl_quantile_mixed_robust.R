@@ -1,0 +1,3 @@
+a <- nl_data("agronomy_growth"); a$unit<-interaction(a$cultivar,a$block,drop=TRUE); nl_quantile_mixed_robust(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,c(Asym=18,k=.08,xmid=50),"unit",c("Asym","k"))
+p <- nl_data("plant_physiology_light"); nl_quantile_mixed_robust(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),"plant_id",c("Amax"),tau=.5)
+s <- nl_data("soil_infiltration"); s$unit<-interaction(s$management,s$block,drop=TRUE); nl_quantile_mixed_robust(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),s,c(Vmax=140,Km=30),"unit",c("Vmax"),tau=.9)

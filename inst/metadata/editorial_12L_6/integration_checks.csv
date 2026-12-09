@@ -1,0 +1,443 @@
+check,status
+40 unique ordered article IDs,PASS
+40 embedded images and SVG links,PASS
+no remote navigation,PASS
+all index anchors exist,PASS
+F01 canonical asset hashes,PASS
+F01 embedded PNG byte identity and alt,PASS
+F01 embedded SVG byte identity,PASS
+F01 no missing Display font alias,PASS
+F02 canonical asset hashes,PASS
+F02 embedded PNG byte identity and alt,PASS
+F02 embedded SVG byte identity,PASS
+F02 no missing Display font alias,PASS
+F03 canonical asset hashes,PASS
+F03 embedded PNG byte identity and alt,PASS
+F03 embedded SVG byte identity,PASS
+F03 no missing Display font alias,PASS
+F04 canonical asset hashes,PASS
+F04 embedded PNG byte identity and alt,PASS
+F04 embedded SVG byte identity,PASS
+F04 no missing Display font alias,PASS
+F05 canonical asset hashes,PASS
+F05 embedded PNG byte identity and alt,PASS
+F05 embedded SVG byte identity,PASS
+F05 no missing Display font alias,PASS
+F06 canonical asset hashes,PASS
+F06 embedded PNG byte identity and alt,PASS
+F06 embedded SVG byte identity,PASS
+F06 no missing Display font alias,PASS
+F07 canonical asset hashes,PASS
+F07 embedded PNG byte identity and alt,PASS
+F07 embedded SVG byte identity,PASS
+F07 no missing Display font alias,PASS
+F08 canonical asset hashes,PASS
+F08 embedded PNG byte identity and alt,PASS
+F08 embedded SVG byte identity,PASS
+F08 no missing Display font alias,PASS
+F09 canonical asset hashes,PASS
+F09 embedded PNG byte identity and alt,PASS
+F09 embedded SVG byte identity,PASS
+F09 no missing Display font alias,PASS
+F10 canonical asset hashes,PASS
+F10 embedded PNG byte identity and alt,PASS
+F10 embedded SVG byte identity,PASS
+F10 no missing Display font alias,PASS
+F11 canonical asset hashes,PASS
+F11 embedded PNG byte identity and alt,PASS
+F11 embedded SVG byte identity,PASS
+F11 no missing Display font alias,PASS
+F12 canonical asset hashes,PASS
+F12 embedded PNG byte identity and alt,PASS
+F12 embedded SVG byte identity,PASS
+F12 no missing Display font alias,PASS
+F13 canonical asset hashes,PASS
+F13 embedded PNG byte identity and alt,PASS
+F13 embedded SVG byte identity,PASS
+F13 no missing Display font alias,PASS
+F14 canonical asset hashes,PASS
+F14 embedded PNG byte identity and alt,PASS
+F14 embedded SVG byte identity,PASS
+F14 no missing Display font alias,PASS
+F15 canonical asset hashes,PASS
+F15 embedded PNG byte identity and alt,PASS
+F15 embedded SVG byte identity,PASS
+F15 no missing Display font alias,PASS
+F16 canonical asset hashes,PASS
+F16 embedded PNG byte identity and alt,PASS
+F16 embedded SVG byte identity,PASS
+F16 no missing Display font alias,PASS
+F17 canonical asset hashes,PASS
+F17 embedded PNG byte identity and alt,PASS
+F17 embedded SVG byte identity,PASS
+F17 no missing Display font alias,PASS
+F18 canonical asset hashes,PASS
+F18 embedded PNG byte identity and alt,PASS
+F18 embedded SVG byte identity,PASS
+F18 no missing Display font alias,PASS
+F19 canonical asset hashes,PASS
+F19 embedded PNG byte identity and alt,PASS
+F19 embedded SVG byte identity,PASS
+F19 no missing Display font alias,PASS
+F20 canonical asset hashes,PASS
+F20 embedded PNG byte identity and alt,PASS
+F20 embedded SVG byte identity,PASS
+F20 no missing Display font alias,PASS
+F21 canonical asset hashes,PASS
+F21 embedded PNG byte identity and alt,PASS
+F21 embedded SVG byte identity,PASS
+F21 no missing Display font alias,PASS
+F22 canonical asset hashes,PASS
+F22 embedded PNG byte identity and alt,PASS
+F22 embedded SVG byte identity,PASS
+F22 no missing Display font alias,PASS
+F23 canonical asset hashes,PASS
+F23 embedded PNG byte identity and alt,PASS
+F23 embedded SVG byte identity,PASS
+F23 no missing Display font alias,PASS
+F24 canonical asset hashes,PASS
+F24 embedded PNG byte identity and alt,PASS
+F24 embedded SVG byte identity,PASS
+F24 no missing Display font alias,PASS
+F25 canonical asset hashes,PASS
+F25 embedded PNG byte identity and alt,PASS
+F25 embedded SVG byte identity,PASS
+F25 no missing Display font alias,PASS
+F26 canonical asset hashes,PASS
+F26 embedded PNG byte identity and alt,PASS
+F26 embedded SVG byte identity,PASS
+F26 no missing Display font alias,PASS
+F27 canonical asset hashes,PASS
+F27 embedded PNG byte identity and alt,PASS
+F27 embedded SVG byte identity,PASS
+F27 no missing Display font alias,PASS
+F28 canonical asset hashes,PASS
+F28 embedded PNG byte identity and alt,PASS
+F28 embedded SVG byte identity,PASS
+F28 no missing Display font alias,PASS
+F29 canonical asset hashes,PASS
+F29 embedded PNG byte identity and alt,PASS
+F29 embedded SVG byte identity,PASS
+F29 no missing Display font alias,PASS
+F30 canonical asset hashes,PASS
+F30 embedded PNG byte identity and alt,PASS
+F30 embedded SVG byte identity,PASS
+F30 no missing Display font alias,PASS
+F31 canonical asset hashes,PASS
+F31 embedded PNG byte identity and alt,PASS
+F31 embedded SVG byte identity,PASS
+F31 no missing Display font alias,PASS
+F32 canonical asset hashes,PASS
+F32 embedded PNG byte identity and alt,PASS
+F32 embedded SVG byte identity,PASS
+F32 no missing Display font alias,PASS
+F33 canonical asset hashes,PASS
+F33 embedded PNG byte identity and alt,PASS
+F33 embedded SVG byte identity,PASS
+F33 no missing Display font alias,PASS
+F34 canonical asset hashes,PASS
+F34 embedded PNG byte identity and alt,PASS
+F34 embedded SVG byte identity,PASS
+F34 no missing Display font alias,PASS
+F35 canonical asset hashes,PASS
+F35 embedded PNG byte identity and alt,PASS
+F35 embedded SVG byte identity,PASS
+F35 no missing Display font alias,PASS
+F36 canonical asset hashes,PASS
+F36 embedded PNG byte identity and alt,PASS
+F36 embedded SVG byte identity,PASS
+F36 no missing Display font alias,PASS
+F37 canonical asset hashes,PASS
+F37 embedded PNG byte identity and alt,PASS
+F37 embedded SVG byte identity,PASS
+F37 no missing Display font alias,PASS
+F38 canonical asset hashes,PASS
+F38 embedded PNG byte identity and alt,PASS
+F38 embedded SVG byte identity,PASS
+F38 no missing Display font alias,PASS
+F39 canonical asset hashes,PASS
+F39 embedded PNG byte identity and alt,PASS
+F39 embedded SVG byte identity,PASS
+F39 no missing Display font alias,PASS
+F40 canonical asset hashes,PASS
+F40 embedded PNG byte identity and alt,PASS
+F40 embedded SVG byte identity,PASS
+F40 no missing Display font alias,PASS
+139 unique figure placements,PASS
+39 mapped vignettes,PASS
+vignettes/v01-foundations.Rmd F01 asset/anchor/chunk,PASS
+vignettes/v01-foundations.Rmd F02 asset/anchor/chunk,PASS
+vignettes/v02-starting-values-convergence.Rmd F03 asset/anchor/chunk,PASS
+vignettes/v03-okra-case-study.Rmd F04 asset/anchor/chunk,PASS
+vignettes/v03-okra-case-study.Rmd F06 asset/anchor/chunk,PASS
+vignettes/v04-agronomy-general.Rmd F14 asset/anchor/chunk,PASS
+vignettes/v05-soils.Rmd F08 asset/anchor/chunk,PASS
+vignettes/v05-soils.Rmd F09 asset/anchor/chunk,PASS
+vignettes/v05-soils.Rmd F10 asset/anchor/chunk,PASS
+vignettes/v06-soil-fertility.Rmd F07 asset/anchor/chunk,PASS
+vignettes/v06-soil-fertility.Rmd F10 asset/anchor/chunk,PASS
+vignettes/v06-soil-fertility.Rmd F31 asset/anchor/chunk,PASS
+vignettes/v07-plant-physiology.Rmd F11 asset/anchor/chunk,PASS
+vignettes/v08-bootstrap-inference.Rmd F19 asset/anchor/chunk,PASS
+vignettes/v08-bootstrap-inference.Rmd F20 asset/anchor/chunk,PASS
+vignettes/v09-robust-quantile.Rmd F16 asset/anchor/chunk,PASS
+vignettes/v10-gnls-factors.Rmd F13 asset/anchor/chunk,PASS
+vignettes/v11-mixed-effects.Rmd F14 asset/anchor/chunk,PASS
+vignettes/v11-mixed-effects.Rmd F15 asset/anchor/chunk,PASS
+vignettes/v12-bayesian.Rmd F21 asset/anchor/chunk,PASS
+vignettes/v12-bayesian.Rmd F22 asset/anchor/chunk,PASS
+vignettes/v12-bayesian.Rmd F23 asset/anchor/chunk,PASS
+vignettes/v12-bayesian.Rmd F24 asset/anchor/chunk,PASS
+vignettes/v13-diagnostics-identifiability.Rmd F12 asset/anchor/chunk,PASS
+vignettes/v13-diagnostics-identifiability.Rmd F27 asset/anchor/chunk,PASS
+vignettes/v13-diagnostics-identifiability.Rmd F28 asset/anchor/chunk,PASS
+vignettes/v14-publication-outputs.Rmd F38 asset/anchor/chunk,PASS
+vignettes/v14-publication-outputs.Rmd F39 asset/anchor/chunk,PASS
+vignettes/v14-publication-outputs.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v16-simulation-validation.Rmd F25 asset/anchor/chunk,PASS
+vignettes/v20-dynamic-ode.Rmd F32 asset/anchor/chunk,PASS
+vignettes/v20-dynamic-ode.Rmd F33 asset/anchor/chunk,PASS
+vignettes/v21-automatic-differentiation-rtmb.Rmd F33 asset/anchor/chunk,PASS
+vignettes/v22-conformal-measurement-error.Rmd F18 asset/anchor/chunk,PASS
+vignettes/v22-conformal-measurement-error.Rmd F20 asset/anchor/chunk,PASS
+vignettes/v22-conformal-measurement-error.Rmd F25 asset/anchor/chunk,PASS
+vignettes/v22-conformal-measurement-error.Rmd F26 asset/anchor/chunk,PASS
+vignettes/v23-sensitivity-optimal-design.Rmd F29 asset/anchor/chunk,PASS
+vignettes/v23-sensitivity-optimal-design.Rmd F30 asset/anchor/chunk,PASS
+vignettes/v24-distributional-censoring-quantile.Rmd F17 asset/anchor/chunk,PASS
+vignettes/v25-identifiability-state-space.Rmd F28 asset/anchor/chunk,PASS
+vignettes/v28-symbolic-knowledge-discovery.Rmd F36 asset/anchor/chunk,PASS
+vignettes/v31-neural-ode-agronomy.Rmd F34 asset/anchor/chunk,PASS
+vignettes/v32-ude-mechanistic-crop-growth.Rmd F34 asset/anchor/chunk,PASS
+vignettes/v33-pinn-soil-water-richards.Rmd F35 asset/anchor/chunk,PASS
+vignettes/v34-pinn-and-neural-dynamics-plant-physiology.Rmd F35 asset/anchor/chunk,PASS
+vignettes/v35-missing-physics-fertility-and-soils.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v36-ude-symbolic-mechanism-discovery.Rmd F36 asset/anchor/chunk,PASS
+vignettes/v37-sciml-diagnostics-and-reproducibility.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v38-dynamic-design-and-optimal-measurement.Rmd F30 asset/anchor/chunk,PASS
+vignettes/v39-dynamic-irrigation-and-fertigation-control.Rmd F37 asset/anchor/chunk,PASS
+vignettes/v40-full-sciml-discovery-cycle.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F01 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F02 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F03 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F04 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F05 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F06 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F07 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F08 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F09 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F10 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F11 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F12 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F13 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F14 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F15 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F16 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F17 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F18 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F19 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F20 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F21 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F22 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F23 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F24 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F25 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F26 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F27 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F28 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F29 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F30 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F31 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F32 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F33 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F34 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F35 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F36 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F37 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F38 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F39 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F01 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F02 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F03 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F04 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F05 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F06 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F07 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F08 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F09 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F10 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F11 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F12 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F13 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F14 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F15 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F16 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F17 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F18 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F19 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F20 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F21 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F22 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F23 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F24 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F25 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F26 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F27 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F28 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F29 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F30 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F31 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F32 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F33 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F34 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F35 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F36 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F37 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F38 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F39 asset/anchor/chunk,PASS
+vignettes/v42-getting-started-tutorial.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v43-parameter-interpretation.Rmd F04 asset/anchor/chunk,PASS
+vignettes/v43-parameter-interpretation.Rmd F09 asset/anchor/chunk,PASS
+vignettes/v43-parameter-interpretation.Rmd F11 asset/anchor/chunk,PASS
+vignettes/v44-curve-features.Rmd F05 asset/anchor/chunk,PASS
+vignettes/v45-scientific-contrasts.Rmd F38 asset/anchor/chunk,PASS
+vignettes/v46-practical-relevance.Rmd F39 asset/anchor/chunk,PASS
+vignettes/v47-sciml-interpretation.Rmd F40 asset/anchor/chunk,PASS
+vignettes/v33-pinn-soil-water-richards.Rmd unique gallery setup,PASS
+vignettes/v39-dynamic-irrigation-and-fertigation-control.Rmd unique gallery setup,PASS
+vignettes/v21-automatic-differentiation-rtmb.Rmd unique gallery setup,PASS
+vignettes/v28-symbolic-knowledge-discovery.Rmd unique gallery setup,PASS
+vignettes/v32-ude-mechanistic-crop-growth.Rmd unique gallery setup,PASS
+vignettes/v31-neural-ode-agronomy.Rmd unique gallery setup,PASS
+vignettes/v22-conformal-measurement-error.Rmd unique gallery setup,PASS
+vignettes/v44-curve-features.Rmd unique gallery setup,PASS
+vignettes/v02-starting-values-convergence.Rmd unique gallery setup,PASS
+vignettes/v25-identifiability-state-space.Rmd unique gallery setup,PASS
+vignettes/v46-practical-relevance.Rmd unique gallery setup,PASS
+vignettes/v45-scientific-contrasts.Rmd unique gallery setup,PASS
+vignettes/v01-foundations.Rmd unique gallery setup,PASS
+vignettes/v03-okra-case-study.Rmd unique gallery setup,PASS
+vignettes/v06-soil-fertility.Rmd unique gallery setup,PASS
+vignettes/v16-simulation-validation.Rmd unique gallery setup,PASS
+vignettes/v09-robust-quantile.Rmd unique gallery setup,PASS
+vignettes/v10-gnls-factors.Rmd unique gallery setup,PASS
+vignettes/v23-sensitivity-optimal-design.Rmd unique gallery setup,PASS
+vignettes/v24-distributional-censoring-quantile.Rmd unique gallery setup,PASS
+vignettes/v42-getting-started-tutorial.Rmd unique gallery setup,PASS
+vignettes/v42-getting-started-tutorial.Rmd 40 index links,PASS
+vignettes/v07-plant-physiology.Rmd unique gallery setup,PASS
+vignettes/v37-sciml-diagnostics-and-reproducibility.Rmd unique gallery setup,PASS
+vignettes/v38-dynamic-design-and-optimal-measurement.Rmd unique gallery setup,PASS
+vignettes/v12-bayesian.Rmd unique gallery setup,PASS
+vignettes/v14-publication-outputs.Rmd unique gallery setup,PASS
+vignettes/v43-parameter-interpretation.Rmd unique gallery setup,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd unique gallery setup,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd 40 index links,PASS
+vignettes/v05-soils.Rmd unique gallery setup,PASS
+vignettes/v08-bootstrap-inference.Rmd unique gallery setup,PASS
+vignettes/v04-agronomy-general.Rmd unique gallery setup,PASS
+vignettes/v13-diagnostics-identifiability.Rmd unique gallery setup,PASS
+vignettes/v34-pinn-and-neural-dynamics-plant-physiology.Rmd unique gallery setup,PASS
+vignettes/v40-full-sciml-discovery-cycle.Rmd unique gallery setup,PASS
+vignettes/v47-sciml-interpretation.Rmd unique gallery setup,PASS
+vignettes/v11-mixed-effects.Rmd unique gallery setup,PASS
+vignettes/v20-dynamic-ode.Rmd unique gallery setup,PASS
+vignettes/v36-ude-symbolic-mechanism-discovery.Rmd unique gallery setup,PASS
+vignettes/v35-missing-physics-fertility-and-soils.Rmd unique gallery setup,PASS
+100 public exports,PASS
+48 Rmd and 124 Rd,PASS
+40 vector PDF pages and bookmarks,PASS
+PDF page dimensions,PASS
+PDF page 1 title and caption,PASS
+PDF page 2 title and caption,PASS
+PDF page 3 title and caption,PASS
+PDF page 4 title and caption,PASS
+PDF page 5 title and caption,PASS
+PDF page 6 title and caption,PASS
+PDF page 7 title and caption,PASS
+PDF page 8 title and caption,PASS
+PDF page 9 title and caption,PASS
+PDF page 10 title and caption,PASS
+PDF page 11 title and caption,PASS
+PDF page 12 title and caption,PASS
+PDF page 13 title and caption,PASS
+PDF page 14 title and caption,PASS
+PDF page 15 title and caption,PASS
+PDF page 16 title and caption,PASS
+PDF page 17 title and caption,PASS
+PDF page 18 title and caption,PASS
+PDF page 19 title and caption,PASS
+PDF page 20 title and caption,PASS
+PDF page 21 title and caption,PASS
+PDF page 22 title and caption,PASS
+PDF page 23 title and caption,PASS
+PDF page 24 title and caption,PASS
+PDF page 25 title and caption,PASS
+PDF page 26 title and caption,PASS
+PDF page 27 title and caption,PASS
+PDF page 28 title and caption,PASS
+PDF page 29 title and caption,PASS
+PDF page 30 title and caption,PASS
+PDF page 31 title and caption,PASS
+PDF page 32 title and caption,PASS
+PDF page 33 title and caption,PASS
+PDF page 34 title and caption,PASS
+PDF page 35 title and caption,PASS
+PDF page 36 title and caption,PASS
+PDF page 37 title and caption,PASS
+PDF page 38 title and caption,PASS
+PDF page 39 title and caption,PASS
+PDF page 40 title and caption,PASS
+no historical paths removed,PASS
+289 protected files unchanged,PASS
+only F27 SVG changed,PASS
+F27 change is font-only,PASS
+vignettes/v12-bayesian.Rmd original R chunks preserved,PASS
+vignettes/v30-phase-d2-api-examples.Rmd original R chunks preserved,PASS
+vignettes/v39-dynamic-irrigation-and-fertigation-control.Rmd original R chunks preserved,PASS
+vignettes/v13-diagnostics-identifiability.Rmd original R chunks preserved,PASS
+vignettes/v09-robust-quantile.Rmd original R chunks preserved,PASS
+vignettes/v19-api-reference-3.Rmd original R chunks preserved,PASS
+vignettes/v01-foundations.Rmd original R chunks preserved,PASS
+vignettes/v43-parameter-interpretation.Rmd original R chunks preserved,PASS
+vignettes/v27-phase-d1-api-examples.Rmd original R chunks preserved,PASS
+vignettes/v06-soil-fertility.Rmd original R chunks preserved,PASS
+vignettes/v36-ude-symbolic-mechanism-discovery.Rmd original R chunks preserved,PASS
+vignettes/v34-pinn-and-neural-dynamics-plant-physiology.Rmd original R chunks preserved,PASS
+vignettes/v07-plant-physiology.Rmd original R chunks preserved,PASS
+vignettes/v40-full-sciml-discovery-cycle.Rmd original R chunks preserved,PASS
+vignettes/v44-curve-features.Rmd original R chunks preserved,PASS
+vignettes/v37-sciml-diagnostics-and-reproducibility.Rmd original R chunks preserved,PASS
+vignettes/v42-getting-started-tutorial.Rmd original R chunks preserved,PASS
+vignettes/v16-simulation-validation.Rmd original R chunks preserved,PASS
+vignettes/v14-publication-outputs.Rmd original R chunks preserved,PASS
+vignettes/v11-mixed-effects.Rmd original R chunks preserved,PASS
+vignettes/v26-gp-surrogate-abc-uncertainty.Rmd original R chunks preserved,PASS
+vignettes/v41-phase-e-api-examples.Rmd original R chunks preserved,PASS
+vignettes/v17-api-reference-1.Rmd original R chunks preserved,PASS
+vignettes/v15-state-of-the-art.Rmd original R chunks preserved,PASS
+vignettes/v24-distributional-censoring-quantile.Rmd original R chunks preserved,PASS
+vignettes/v22-conformal-measurement-error.Rmd original R chunks preserved,PASS
+vignettes/v08-bootstrap-inference.Rmd original R chunks preserved,PASS
+vignettes/v04-agronomy-general.Rmd original R chunks preserved,PASS
+vignettes/v45-scientific-contrasts.Rmd original R chunks preserved,PASS
+vignettes/v20-dynamic-ode.Rmd original R chunks preserved,PASS
+vignettes/v03-okra-case-study.Rmd original R chunks preserved,PASS
+vignettes/v10-gnls-factors.Rmd original R chunks preserved,PASS
+vignettes/v47-sciml-interpretation.Rmd original R chunks preserved,PASS
+vignettes/v23-sensitivity-optimal-design.Rmd original R chunks preserved,PASS
+vignettes/v05-soils.Rmd original R chunks preserved,PASS
+vignettes/v35-missing-physics-fertility-and-soils.Rmd original R chunks preserved,PASS
+vignettes/v02-starting-values-convergence.Rmd original R chunks preserved,PASS
+vignettes/v46-practical-relevance.Rmd original R chunks preserved,PASS
+vignettes/v29-model-discrimination-sequential-discovery.Rmd original R chunks preserved,PASS
+vignettes/v42-getting-started-tutorial-pt.Rmd original R chunks preserved,PASS
+vignettes/v32-ude-mechanistic-crop-growth.Rmd original R chunks preserved,PASS
+vignettes/v18-api-reference-2.Rmd original R chunks preserved,PASS
+vignettes/v33-pinn-soil-water-richards.Rmd original R chunks preserved,PASS
+vignettes/v21-automatic-differentiation-rtmb.Rmd original R chunks preserved,PASS
+vignettes/v28-symbolic-knowledge-discovery.Rmd original R chunks preserved,PASS
+vignettes/v38-dynamic-design-and-optimal-measurement.Rmd original R chunks preserved,PASS
+vignettes/v25-identifiability-state-space.Rmd original R chunks preserved,PASS
+vignettes/v31-neural-ode-agronomy.Rmd original R chunks preserved,PASS

@@ -1,0 +1,49 @@
+model,check,actual,expected,status
+logistic,half_response,5.0,5.0,PASS
+logistic,inflection,5.0,5.0,PASS
+logistic,numeric curvature at inflection,-8.881784197001252e-10,0,PASS
+gompertz,inflection,3.6787944117144233,3.6787944117144233,PASS
+gompertz,numeric curvature at inflection,2.6645352591003757e-09,0,PASS
+gompertz,half_response,5.0,5.0,PASS
+richards,inflection,5.643894298355186,5.643894298355186,PASS
+richards,numeric curvature at inflection,0.0,0,PASS
+richards,half_response,5.0,5.0,PASS
+chapman_richards,half_response,5.000000000000001,5.0,PASS
+chapman_richards,inflection,2.5,2.5,PASS
+chapman_richards,numeric curvature at inflection,3.552713678800501e-09,0,PASS
+mitscherlich,zero_dose,3.0,3,PASS
+mitscherlich,half_increment,6.5,6.5,PASS
+michaelis_menten,half_saturation,5.0,5.0,PASS
+hill,half_increment,6.0,6.0,PASS
+monomolecular,zero_origin,2.0,2,PASS
+monomolecular,half_increment,6.0,6.0,PASS
+power,unit_predictor,2.0,2,PASS
+linear_plateau,plateau_onset,8.0,8.0,PASS
+quadratic_plateau,plateau_onset,10.0,10.0,PASS
+rectangular_hyperbola,zero_light,-1.0,-1,PASS
+rectangular_hyperbola,half_gross_saturation,4.0,4.0,PASS
+rectangular_hyperbola,numerical half-gross root,20.0,20.0,PASS
+nonrectangular_hyperbola,zero_light,-1.0,-1,PASS
+nonrectangular_hyperbola,half_gross_saturation,4.0,4.0,PASS
+nonrectangular_hyperbola,numerical half-gross root,11.999999999999973,12.0,PASS
+gaussian_peak,peak,10.0,10,PASS
+gaussian_peak,numeric slope at peak,0.0,0,PASS
+gaussian_peak,half_height_left,6.0,6.0,PASS
+gaussian_peak,half_height_right,6.0,6.0,PASS
+weibull_growth,characteristic_scale,6.321205588285577,6.321205588285577,PASS
+weibull_growth,half_response,5.0,5.0,PASS
+weibull_growth,inflection,2.8346868942621075,2.8346868942621075,PASS
+weibull_growth,numeric curvature at inflection,2.4868995751603507e-08,0,PASS
+von_bertalanffy,zero_origin,0.0,0,PASS
+von_bertalanffy,inflection,2.9629629629629637,2.9629629629629624,PASS
+von_bertalanffy,numeric curvature at inflection,0.0,0,PASS
+von_bertalanffy,half_response,5.000000000000001,5.0,PASS
+emax,half_increment,-1.0,-1.0,PASS
+exponential_decay,half_excess,6.0,6.0,PASS
+langmuir,half_saturation,5.0,5.0,PASS
+freundlich,unit_concentration,2.0,2,PASS
+van_genuchten,characteristic_suction_magnitude,0.35190088107098577,0.35190088107098577,PASS
+log_logistic4,half_response,6.0,6.0,PASS
+substrate_inhibition,peak,5.0,5.0,PASS
+substrate_inhibition,numeric slope at peak,1.9539925233402755e-10,0,PASS
+brain_cousens,nominal_location,6.75,6.75,PASS

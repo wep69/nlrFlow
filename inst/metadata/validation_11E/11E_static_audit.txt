@@ -1,0 +1,22 @@
+PASS version sync
+PASS old manifest integrity
+PASS old paths preserved
+PASS export continuity
+PASS blocks unchanged
+PASS prior R and Julia sources unchanged
+PASS class and dry-run guards
+PASS state depth key handling
+PASS partition membership
+PASS decomposition identity and closure
+PASS sampled trapezoid and undefined values
+PASS cancellation and neural ratios
+PASS mechanism baseline comparison
+PASS seed identity guards
+PASS native diagnostics separate
+PASS reference checks
+PASS native tests prepared
+PASS manual arguments and examples
+PASS coverage ledgers
+PASS backlog continuity
+PASS vignettes updated
+21/21 static checks

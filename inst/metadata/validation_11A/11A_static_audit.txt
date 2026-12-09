@@ -1,0 +1,18 @@
+PASS version
+PASS old manifest integrity
+PASS old paths preserved
+PASS exports
+PASS blocks
+PASS registered equations unchanged
+PASS 24 landmark branches
+PASS 24 cautions
+PASS unit display exact-token dispatch
+PASS registry evaluation only
+PASS point support guard
+PASS nonfinite flags
+PASS independent references
+PASS native tests prepared
+PASS example coverage
+PASS manual arguments
+PASS backlog
+17/17 static checks

@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F40_interpretable_hybrid_reports.png
 title: "Missing-Physics Discovery in Soil Fertility and Soil Processes"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # From residual pattern to a process hypothesis
@@ -61,3 +64,203 @@ Recent work has explored UDEs for soil organic carbon, but the cited current exa
 # Practical decision rule
 
 A neural correction is scientifically interesting when it is: reproducible across seeds, concentrated in interpretable environmental or phenological regions, retained under validation, smaller than the total dynamics for much of the domain, and capable of being approximated by a parsimonious symbolic expression. If not, it is primarily evidence of model inadequacy, not evidence for a new biological law.
+
+# Extended laboratory: units, missing-process hypotheses and cancellation
+
+## Learning objectives
+
+Convert soil concentration to areal mass before imposing balances, interpret derivative contributions on irregular time grids, and design a nutrient experiment that separates alternative missing processes. These are independent teaching calculations, not an executed UDE or a validated soil nitrogen budget.
+
+The built-in nitrogen template is illustrative: it uses a positive uptake-like term proportional to $v_{max}S/(K_m+S)$ and normalized water status in one state and its negative in the other. The teaching data use plant nitrogen in g m$^{-2}$ and soil mineral N in mg kg$^{-1}$. Equal and opposite numerical derivatives are not a physically meaningful mass conservation equation for these mixed units. Convert soil concentrations using a defined sampled depth and dry bulk density before interpreting a transfer. The native template is not altered in this editorial revision.
+
+For a homogeneous layer of depth $z$ m and bulk density $\rho_b$ kg m$^{-3}$, concentration $C$ mg kg$^{-1}$ represents
+
+\[
+M_s=\frac{C\rho_b z}{1000}\quad\text{g m}^{-2}.
+\]
+
+At $C=20$, $\rho_b=1300$ and $z=0.20$, the stock is 5.2 g m$^{-2}$. If concentration decreases by 4 mg kg$^{-1}$ while plant N increases by 0.8 g m$^{-2}$, the soil loss is 1.04 g m$^{-2}$ and the combined stock falls by 0.24 g m$^{-2}$, not by 3.2 in an arbitrary mixed unit. This residual could reflect leaching, gaseous loss, sampling variability or incomplete compartment definition. Bulk density, stones and depth uncertainty must be propagated in field studies.
+
+```{r lab-stock-units-12g}
+soil_stock <- function(C,rho,z) C*rho*z/1000
+s0 <- soil_stock(20,1300,.2); s1 <- soil_stock(16,1300,.2)
+c(soil_initial=s0,soil_final=s1,combined_change=s1-s0+.8)
+```
+
+## Signed and magnitude contributions
+
+A correction can oppose the known rate, reinforce it or alternate with environmental conditions. On an irregular sampled grid, trapezoidal integrals weight time intervals. For $t=(0,1,4)$ days, known rates $(2,2,2)$ and neural rates $(-1,-1,-1)$ in the same units, signed integrals are 8 and -4, and total is 4. The neural magnitude fraction is $4/(8+4)=1/3$; cancellation is $1-4/12=2/3$. These metrics answer different questions: the first describes relative derivative magnitude and the second the extent to which opposing terms cancel on the sampled grid. A pointwise threshold in `nl_missing_physics()` is not the same quantity as a time-weighted ratio. See `nl_sciml_interpret()` for the integrated partition-specific summaries.
+
+```{r lab-cancellation-12g}
+trap <- function(t,y) sum(diff(t)*(head(y,-1)+tail(y,-1))/2)
+t <- c(0,1,4); known <- rep(2,3); nn <- rep(-1,3)
+a <- trap(t,abs(known)); b <- trap(t,abs(nn)); total <- trap(t,abs(known+nn))
+c(known=a,neural_signed=trap(t,nn),total=total,fraction=b/(a+b),cancel=1-total/(a+b))
+```
+
+**Worked problem.** Two plots show a large negative neural correction during dry periods. One plausible explanation is reduced root uptake, another is a biased water-status sensor that changes the known rate, and a third is omitted microbial immobilization. Distinguish them by independently randomizing water and nitrogen, measuring soil water with calibrated sensors, and collecting plant and soil stocks at the same time. A mechanistic interpretation additionally needs flux measurements or a justified mass-balance model. Do not classify correction magnitude as a causal effect of drought.
+
+For SOC, the dry-run example above describes a temperature-dependent decay component only. Without external carbon inputs and stock measurements, a decline cannot be assigned uniquely to decomposition. Report independent time-series validation, known parameter uncertainty, response units and exact support. The planned F40 figure should show both opposing derivative terms and their summed trajectory without assigning them to specific unmeasured processes.
+
+# Advanced workshop: residual dynamics as hypotheses about material balances
+
+## The observation scale determines the balance
+
+A laboratory analysis reporting soil nitrate in mg/kg dry soil does not directly provide kg N/ha. For layer thickness $d$ in metres, dry bulk density $\rho_b$ in kg/m3 and concentration $c$ in mg/kg, an areal stock is $M=c\rho_b d\,10^{-2}$ kg/ha, assuming the sampled concentration and density represent the layer and no coarse-fragment correction is needed. The factor comes from $10^4$ m2/ha times $10^{-6}$ kg/mg. If the chemical assay reports nitrate mass rather than nitrate-N, convert the species basis before summing with nitrogen inputs. Different sampling depths also require explicit integration rather than simply averaging concentrations.
+
+**Worked problem.** A 0.2 m layer with dry density 1300 kg/m3 contains 15 mg N/kg, equivalent to 39 kg N/ha. A second 0.3 m layer with density 1500 and concentration 8 contains 36 kg N/ha. Total stock is 75 kg N/ha. The arithmetic concentration average of 11.5 mg/kg is not a stock estimate unless the layer masses are properly accounted for. If the upper layer has 10% coarse fragments by volume and density refers to the fine earth matrix, the stock calculation requires a consistent volume correction. Do not apply it twice if the density already refers to whole-core fine-earth mass per volume.
+
+```{r lab-missing-stock-12gr2}
+layer <- data.frame(thickness=c(.2,.3),density=c(1300,1500),concentration=c(15,8))
+layer$stock <- with(layer,.01*thickness*density*concentration)
+stopifnot(abs(sum(layer$stock)-75)<1e-10)
+layer
+```
+
+## A discrepancy in a balance is not a unique flux
+
+For a mineral nitrogen stock $N$, a conceptual balance is $\dot N=F+M-U-L-D$, with fertilizer input $F$, mineralization $M$, plant uptake $U$, leaching $L$ and gaseous loss $D$. A model missing $D$ may need a negative correction, but underestimated uptake or overestimated mineralization also produces a negative discrepancy. If a single state is measured, only the net balance is constrained. A measured increase in plant nitrogen stock can constrain uptake under assumptions about other sources and losses; drainage concentration and volume can constrain leaching. No residual algorithm can create an independent flux measurement from an unobserved process without additional assumptions.
+
+Suppose an illustrative interval begins with 50 kg N/ha and ends with 55. Recorded fertilizer is 20, mineralization is estimated at 8, plant uptake at 15 and leaching at 4. The known budget predicts an increase of 9, leaving a discrepancy of -4 kg N/ha. If mineralization was overestimated by 4, no additional loss is necessary. If all known terms were correct, an unmeasured loss of 4 would close the budget. The same residual supports several candidate explanations; it is not a measurement of denitrification.
+
+```{r lab-missing-budget-12gr2}
+change <- 55-50; known <- 20+8-15-4
+correction <- change-known
+stopifnot(correction==-4)
+scenarios <- data.frame(mineralization=c(8,4,6),extra_loss=c(4,0,2))
+scenarios$predicted_change <- with(scenarios,20+mineralization-15-4-extra_loss)
+stopifnot(all(scenarios$predicted_change==change))
+scenarios
+```
+
+## Quantify cancellation before interpreting a learned term
+
+Consider a correction that is positive during a wet period and negative after the soil dries. Its signed time integral can be near zero even though it changes the trajectory substantially. The integral of its magnitude measures cumulative activity on the sampled hybrid path. For a correction equal to +3 units/day during two days and -2 units/day during three days, signed integral is zero and magnitude integral is 12. A zero signed integral does not imply that removing the correction leaves the terminal stock unchanged if there is subsequent state-dependent loss. Similarly, the magnitude share relative to known plus neural absolute contributions is descriptive and depends on the chosen temporal interval and scaling. Do not pool rates with different physical dimensions into one magnitude ratio.
+
+For observations with irregular times, use actual interval lengths. A trapezoid between sampled values represents a linear interpolation assumption; it can underestimate an unmeasured transient pulse. If a correction changes abruptly at fertilizer application, split at the event rather than connecting samples across it blindly. The current `nl_missing_physics()` and `nl_sciml_interpret()` diagnostics summarize sampled contributions; they cannot verify the unobserved continuous path. Compare the sampled estimate against a finer output grid when possible, and note the distinction between an integral of absolute sampled values and the absolute value of a signed integral.
+
+## Design a discriminating experiment
+
+Consider two mechanisms for a negative discrepancy after rainfall: leaching driven by drainage, or biological uptake driven by active biomass. A factorial design crossing water delivery and plant presence could separate the effects if other conditions are controlled. Bare soil can reveal drainage-related effects, but it changes evaporation and microbial activity as well. Measure actual drainage and soil temperature, and randomize replicated columns or plots. Predefine the primary contrast in stock change and the auxiliary fluxes needed for interpretation. A treatment label is not itself a measurement of water flux, and observational differences do not alone imply a unique causal mechanism.
+
+For soil organic carbon, short-term concentrations may vary through changes in bulk density or sampling depth. An apparent carbon gain at a fixed depth can reflect soil mass differences. Depending on the research target, an equivalent-soil-mass calculation may be needed, with explicit assumptions about interpolation and depth. The package's soil-carbon route is documented as a template; no validated long-term trial is supplied. Report the data provenance and distinguish simulated material balances from field evidence.
+
+## Reporting a candidate missing process
+
+The research sequence starts with a calibrated baseline, an observation model, a dimensional audit and an independent validation set. Fit a hybrid only after checking the baseline. Report correction sign, magnitude, location in state space, uncertainty or seed variation, and the sensitivity of conclusions to physical parameter calibration. If alternative known-parameter values remove the discrepancy while preserving predictive performance, state that the decomposition is unresolved. Convert the correction into candidate equations only where training support is adequate, then reintegrate and test on held-out forcing conditions. The [UDE framework](https://arxiv.org/abs/2001.04385) motivates this sequence, but scientific attribution needs further measurements. The planned infographic should show the observed net budget and multiple compatible flux decompositions with labels identifying which quantities are measured and which are hypotheses.
+
+## Laboratory extension: uncertainty in a discrepancy budget
+
+The uncertainty of a residual budget depends on uncertainty in the stock change and every flux term. Let a discrepancy be $D=\Delta N-F-M+U+L$. For a vector of estimated quantities $z=(\Delta N,F,M,U,L)^\top$ and coefficient vector $a=(1,-1,-1,1,1)^\top$, the variance of the linear discrepancy is $a^\top V a$, where $V$ is their covariance matrix. Summing the individual variances is correct only when they are uncorrelated. Shared bulk-density estimates can induce correlation among stock measurements; a common calibration may partly cancel when stock differences are formed.
+
+Suppose the standard deviations of the five quantities are 2, 1, 3, 2 and 1 kg N/ha. Under the illustrative assumption of independence, the discrepancy variance is $4+1+9+4+1=19$, giving standard deviation about 4.36 kg N/ha. A discrepancy estimate of -4 is then less than one standard deviation from zero. This is not enough to identify an omitted flux, even before considering structural uncertainty. A normal approximation interval requires an additional distributional assumption and does not account for unmodeled biases. The calculation is a teaching uncertainty budget rather than an inference from the package's example data.
+
+```{r lab-missing-budget-uncertainty-12gr2}
+a <- c(1,-1,-1,1,1); s <- c(2,1,3,2,1)
+V <- diag(s^2); variance <- drop(crossprod(a,V%*%a))
+stopifnot(variance==19)
+c(discrepancy=-4,sd=sqrt(variance),standardized=-4/sqrt(variance))
+```
+
+A future experiment can prioritize the flux with the largest contribution to budget uncertainty, but only if its precision is improvable at acceptable cost and if the covariance structure is understood. Reducing uncertainty in a net balance does not necessarily distinguish two unobserved losses that enter with the same sign. For mechanism discrimination, measure a process that responds differently to the competing explanations. For example, measure drainage water volume and concentration in a controlled soil column rather than collecting only a denser series of soil nitrate concentrations. Analyze the independent columns as experimental units, not each drainage subsample as a replicate. A hybrid model may be useful for prediction even if the missing process remains unresolved; the report should distinguish these two conclusions.
+# Capstone: an unclosed nitrogen budget is a hypothesis, not an identified flux
+
+A hypothetical fertilization trial follows mineral nitrogen in two soil layers, plant nitrogen accumulation and drainage after irrigation. The research objective is to test whether an omitted process explains discrepancies between a mechanistic model and observed stocks. A UDE can represent missing dynamics, but it cannot determine which material transfer was omitted without information that separates the candidates. The study should begin with explicit stock accounting and the definition of the observation system. All data in this capstone are stipulated for teaching and do not come from a field trial.
+
+## Convert the concentration measurements before estimating flows
+
+Take layer A with thickness 0.15 m and bulk density 1300 kg m$^{-3}$, and layer B with thickness 0.25 m and bulk density 1450 kg m$^{-3}$. Suppose the dry-soil mineral nitrogen concentrations in mg kg$^{-1}$ are initially 30 and 12, and later 18 and 15. For a layer of thickness $d$ and density $\rho$, the nitrogen stock in kg ha$^{-1}$ is $0.01 C\rho d$. The factor follows from multiplying mg per kg by kg per cubic metre, metres of depth and 10000 m$^2$ per hectare, then dividing by one million mg per kg. This assumes the concentration is expressed on a dry fine-soil basis and that the density refers to the same material. Coarse fragments, stones and changing bulk density require a corrected soil mass; ignoring them may create an apparent gain or loss that is actually a change in the sampled material.
+
+For layer A the initial stock is 58.5 kg ha$^{-1}$ and the final stock is 35.1. Layer B initially contains 43.5 and later 54.375 kg ha$^{-1}$. The total stock changes from 102 to 89.475 kg ha$^{-1}$, a decline of 12.525. The increase in the deeper layer is consistent with redistribution, but does not prove that the nitrogen came from the upper layer: mineralization within the lower layer and external inputs are alternatives. The total two-layer budget cancels internal transfers between these layers. A deeper stock outside the sampled profile would remain unobserved and should be treated as a possible external flux relative to the defined control volume.
+
+```{r profile-nitrogen-stock-12gr3}
+d <- c(.15,.25); rho <- c(1300,1450)
+stock <- function(c) .01*c*rho*d
+initial <- stock(c(30,12)); final <- stock(c(18,15))
+stopifnot(abs(sum(initial)-102)<1e-10,
+          abs(sum(final)-89.475)<1e-10)
+data.frame(layer=c('A','B'),initial,final,change=final-initial)
+```
+
+The numerical values are areal stocks, not concentrations. A single arithmetic average of the two concentrations cannot reproduce them without the corresponding mass weights. The result also depends on the chosen depth boundary. If the aim is to infer long-term nitrogen sequestration, fixed-depth accounting may not be appropriate when soil mass changes. Equivalent-soil-mass comparisons may be needed. The method of computing stocks should be established before using the resulting series to train a hybrid model.
+
+## A worked accounting problem with multiple plausible pathways
+
+Assume 25 kg ha$^{-1}$ of fertilizer nitrogen enters the sampled system over the interval, plant nitrogen increases by 24 kg ha$^{-1}$ and measured drainage carries away 5 kg ha$^{-1}$. The observed soil change is -12.525 kg ha$^{-1}$. If no other processes are included, the accounted change is $25-24-5=-4$. The residual is -8.525 kg ha$^{-1}$. This may indicate net removal into an unmeasured pool, but the aggregate alone cannot distinguish microbial immobilization, volatilization, denitrification, losses beyond the sampled depth or errors in the stated inputs and outputs. Mineralization would contribute with the opposite sign. A negative residual does not prove that one specific removal process is dominant.
+
+Write the stock equation as $\dot N=I-U-L+M-G-H$, where $I$ is external input, $U$ plant uptake, $L$ measured drainage loss, $M$ net mineralization into the measured pool, $G$ gaseous loss and $H$ other unmeasured transfers. Integrating over the measurement interval yields a single residual representing the integral of $M-G-H$. There are infinitely many flux histories producing that value. Even knowing that all losses are nonnegative only bounds a subset of feasible decompositions. A network that produces the residual can be informative for prediction while the process decomposition remains nonidentifiable.
+
+```{r residual-budget-12gr3}
+change <- sum(final-initial); known <- 25-24-5
+residual <- change-known
+hypotheses <- data.frame(mineralization=c(0,4,10),
+                         gas_loss=c(8.525,5,12),
+                         other_loss=c(0,7.525,6.525))
+net <- with(hypotheses,mineralization-gas_loss-other_loss)
+stopifnot(abs(residual+8.525)<1e-10,max(abs(net-residual))<1e-10)
+transform(hypotheses,unexplained_net=net)
+```
+
+These are deliberately different explanations with the same integrated budget. A chemical tracer or direct gaseous flux measurement could exclude some of them. If the experiment does not measure such a quantity, report the residual process as a net discrepancy rather than assigning it a biochemical label. The distinction also matters when writing a grant proposal: a promising hypothesis for an omitted process is an objective for the next experiment, not a finding already established by the UDE.
+
+## Quantify the budget uncertainty before deciding that a process is missing
+
+For an elementary calculation assume the concentration measurements have independent SD 2 mg kg$^{-1}$ in both layers at both times, while bulk densities and thicknesses are treated as fixed. Each layer concentration is multiplied by $a_i=0.01\rho_i d_i$. The variance of the soil stock change is $2\sum_i(a_i\,2)^2$. Add independent input, plant and drainage variances of 1, 4 and 1 kg$^2$ ha$^{-2}$ respectively. The resulting standard deviation is about 11.90 kg ha$^{-1}$. The absolute residual 8.525 is below that value. Under these hypothetical assumptions, the measurement uncertainty alone is large enough that the residual does not justify a strong missing-physics claim.
+
+```{r budget-uncertainty-12gr3}
+a <- .01*rho*d
+var_soil <- 2*sum((a*2)^2)
+var_residual <- var_soil+1+4+1
+stopifnot(abs(var_soil-135.545)<1e-9)
+c(sd_soil=sqrt(var_soil),sd_residual=sqrt(var_residual),
+  standardized_residual=residual/sqrt(var_residual))
+```
+
+The variances in the example are only illustrative. In a real trial, paired measurements from the same plot may share laboratory or bulk-density uncertainty, and flux measurements may covary with stock measurements. A general formula for a linear budget is $\operatorname{Var}(a^T X)=a^T\Sigma a$ with an appropriate vector of signs and conversion weights. If bulk density is estimated rather than fixed, the product of concentration and soil mass introduces additional uncertainty; the first-order delta method may suffice for small relative errors, whereas joint simulation is more appropriate for strongly asymmetric or correlated errors. Reconstruct the budget for each simulated or resampled experimental unit, not by drawing unrelated concentrations and fluxes that destroy the experimental pairing.
+
+## Time-integrated discrepancy and dynamic attribution are not equivalent
+
+An interval budget reveals an integrated residual. To estimate an instantaneous discrepancy function, an observation schedule must resolve relevant changes and a model must distinguish measurement noise from dynamics. Differencing noisy concentrations can magnify errors. If independent concentration errors have variance $\sigma^2$, the variance of a first finite difference divided by time step $d$ is $2\sigma^2/d^2$. Halving the step quadruples this component of variance. This calculation does not imply that frequent sampling is harmful; it means that raw differencing is an unreliable way of estimating derivatives without a suitable smooth or state-space model. UDE learning via trajectory integration avoids directly differentiating each observation, but still relies on its observation model and the information supplied by the data.
+
+Suppose one learned correction is positive early after fertilizer application and negative during a subsequent wet period. Its signed integral may be nearly zero even though the absolute integrated contribution is substantial. Report both quantities and the time support. If the derivative correction is expressed in kg ha$^{-1}$ day$^{-1}$, its integral is in kg ha$^{-1}$. A neural term learned for a plant biomass equation has different units from a nitrogen-stock correction, and cannot be added to it without a conversion and an explicit stoichiometric assumption. The `nl_sciml_interpret()` diagnostics use sampled trajectories and derivative components within partitions; they do not convert arbitrary states into a single conserved quantity.
+
+## Design an experiment to separate immobilization from gaseous loss
+
+An informative follow-up would use an appropriate nitrogen tracer under controlled conditions, with repeated mineral-pool and plant measurements, and independent measurements of microbial biomass nitrogen or relevant gas fluxes. The precise methods should be selected with soil scientists and laboratory specialists. Include a no-addition control to characterize background transformations and a moisture treatment that changes the candidate pathways. Avoid making moisture treatment identical to the field block or sampling date. Destructive measurements may require independent experimental units at each time; budget estimates derived from different pots need an uncertainty model that reflects that sampling design.
+
+Define candidate predictions before collecting the confirmation data. If a candidate represents temporary immobilization, it may predict delayed reappearance of labelled nitrogen in the mineral or plant pool. A gaseous-loss hypothesis predicts an external loss, subject to the measurement's sensitivity and detection limit. Neither prediction follows automatically from a lower residual error in the original dataset. A null finding in a noisy gas measurement also does not prove absence of loss. A useful analysis reports the detection limit, the size of effect that could be ruled out and the range of compatible residual processes.
+
+A supported `nl_ude()` template can be applied to documented synthetic nitrogen dynamics for a teaching comparison; the template should not be silently reinterpreted as the full multi-layer budget in this capstone. Where an executed result exists, inspect `nl_missing_physics()`, `nl_sciml_diagnose()` and `nl_sciml_interpret()` according to their documented input contracts. Store the exact units, initial state, training and validation times, and independent baseline. A dry run only verifies preparation of a specification. Scientific discovery requires additional measurement, identifiability and predictive evidence, not a more elaborate name for an unexplained residual.
+
+**Figure brief F40 (optional extension exercise).** Show a two-layer control volume, arrows for known fluxes and an unresolved net term, with all stocks converted to kg N ha$^{-1}$. A second panel would show the three equally compatible hypotheses and the uncertainty of the net discrepancy. Distinguish direct measurements from derived quantities and unknown processes. The conceptual UDE framework is described in [Rackauckas et al.](https://arxiv.org/abs/2001.04385), while the budget and values here are original teaching illustrations.
+
+## Additional workshop: compare cumulative and time-resolved loss estimates
+
+A second hypothetical experiment measures a nonnegative external loss flux at days zero, two and six. The recorded rates are 0, 3 and 1 kg ha$^{-1}$ day$^{-1}$. With piecewise linear interpolation the integrated loss on the first interval is $(0+3)2/2=3$ kg ha$^{-1}$, and on the second interval it is $(3+1)4/2=8$. The total is 11 kg ha$^{-1}$. Taking the arithmetic mean of the three flux rates and multiplying by six gives 8 kg ha$^{-1}$, which is not the trapezoidal estimate. The measurement intervals are unequal, and the endpoints are assigned different integration weights. If a short intense loss pulse occurred between observations, neither calculation would necessarily capture it.
+
+```{r flux-integral-irregular-12gr3}
+t <- c(0,2,6); q <- c(0,3,1)
+pieces <- diff(t)*(head(q,-1)+tail(q,-1))/2
+stopifnot(all(pieces==c(3,8)),sum(pieces)==11,mean(q)*6==8)
+data.frame(start=head(t,-1),end=tail(t,-1),loss_kg_ha=pieces)
+```
+
+The integration method and observation support must accompany any cumulative flux in a publication. If the gas flux measurement is a chamber estimate for a short interval, the interpolation assumes the measurement represents the relevant rate at that time. A weather-driven pulse may require much denser sampling. Conversely, a cumulative collector may directly estimate an interval total; applying trapezoidal integration to cumulative totals would give the wrong units and would double-count time. Identify the raw observation type before deciding how to compute the budget.
+
+In a hybrid model, a learned correction evaluated on a dense predicted path might have a more detailed temporal pattern than the actual flux measurements. This detail is supplied by the model structure and its learned interpolation, not necessarily by information in the measurements. When evaluating the candidate against an independently collected interval flux, integrate over the collector's actual exposure interval. Do not compare a cumulative observation with an instantaneous derivative at its final time. A useful next experiment targets the periods where competing models predict different integrated losses or distinct transient peaks. The design should balance the cost and detectability of flux measurements against the uncertainty that would remain from measuring only soil stocks. This is the point at which process-specific observations can convert a descriptive discrepancy into a scientifically testable hypothesis.
+
+At the reporting stage include the uncertainty of the independently measured flux, the actual start and end times of the collection interval and whether the measured loss covers the whole plot or a sampled fraction. Without that information, a comparison between a modelled areal flux and the field observation may remain ambiguous even after both are expressed in nominally identical units.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F40 | Interpretable hybrid reports {#fig-f40}
+
+```{r infographic-f40-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F40. Hybrid-model interpretation separates component magnitudes, cancellation, predictive diagnostics and documented limitations without making causal claims.", fig.alt="Three-panel conceptual diagram: known and neural derivative components sum to total, with opposite signs possible. signed integral versus integral of absolute magnitude and cancellation. report partition-specific errors, seed sensitivity and limitations.", error=FALSE}
+knitr::include_graphics("figures/F40_interpretable_hybrid_reports.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

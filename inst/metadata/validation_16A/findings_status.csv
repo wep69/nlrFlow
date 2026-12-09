@@ -1,0 +1,5 @@
+id,finding,status,location
+16A-01,v28 RMSE threshold,PATCHED_NATIVE_PENDING,vignettes/v28-symbolic-knowledge-discovery.Rmd
+16A-02,integer/double curve pairs,PATCHED_NATIVE_PENDING,R/contrast-contract.R;man/nl_curve_test.Rd
+16A-03,pkgdown local graphics,PATCHED_NATIVE_PENDING,vignettes/figures;vignettes/*.Rmd
+16A-04,R CMD build/check,OPEN_RETEST_REQUIRED,full profile; testthat remains unresolved

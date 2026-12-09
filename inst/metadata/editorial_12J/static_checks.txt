@@ -1,0 +1,33 @@
+PASS: 12I baseline contains 1121 files
+PASS: all baseline paths retained
+PASS: R/ previous bytes preserved
+PASS: man/ previous bytes preserved
+PASS: inst/julia/ previous bytes preserved
+PASS: inst/extdata/ previous bytes preserved
+PASS: tests/ previous bytes preserved
+PASS: data/ previous bytes preserved
+PASS: tools/ previous bytes preserved
+PASS: inst/metadata/validation_ previous bytes preserved
+PASS: inst/metadata/editorial_12I/ previous bytes preserved
+PASS: 46 other vignettes and bibliography unchanged
+PASS: English edit limited to companion navigation
+PASS: 14 chapters in same order
+PASS: all 33 R chunks byte-identical
+PASS: 11 explicitly disabled chunks
+PASS: all 123 math expressions identical and in order
+PASS: bibliographic citations retained
+PASS: 47 valid companion filenames in each edition
+PASS: 24 model IDs unchanged and ordered
+PASS: 100 API IDs, chapters, original manual titles and files unchanged
+PASS: all API manual files exist
+PASS: 93 scientific and 7 infrastructure labels
+PASS: 40 planned figure identifiers and linked companion IDs identical
+PASS: all 48 vignette manifest entries match files
+PASS: 124 manuals
+PASS: 100 exports unchanged
+PASS: 74-block registry unchanged
+PASS: source version metadata matches
+PASS: native execution not claimed
+PASS: 64 independent references reproduced exactly
+PASS: no unfilled editorial markers
+32/32 static checks; native R/Julia NOT RUN.

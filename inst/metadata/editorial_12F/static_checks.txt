@@ -1,0 +1,47 @@
+PASS: v13-diagnostics-identifiability.Rmd expanded
+PASS: v13-diagnostics-identifiability.Rmd paired fences
+PASS: v13-diagnostics-identifiability.Rmd unique chunk labels
+PASS: v13-diagnostics-identifiability.Rmd YAML retained
+PASS: v13-diagnostics-identifiability.Rmd package loaded
+PASS: v16-simulation-validation.Rmd expanded
+PASS: v16-simulation-validation.Rmd paired fences
+PASS: v16-simulation-validation.Rmd unique chunk labels
+PASS: v16-simulation-validation.Rmd YAML retained
+PASS: v16-simulation-validation.Rmd package loaded
+PASS: v22-conformal-measurement-error.Rmd expanded
+PASS: v22-conformal-measurement-error.Rmd paired fences
+PASS: v22-conformal-measurement-error.Rmd unique chunk labels
+PASS: v22-conformal-measurement-error.Rmd YAML retained
+PASS: v22-conformal-measurement-error.Rmd package loaded
+PASS: v23-sensitivity-optimal-design.Rmd expanded
+PASS: v23-sensitivity-optimal-design.Rmd paired fences
+PASS: v23-sensitivity-optimal-design.Rmd unique chunk labels
+PASS: v23-sensitivity-optimal-design.Rmd YAML retained
+PASS: v23-sensitivity-optimal-design.Rmd package loaded
+PASS: v28-symbolic-knowledge-discovery.Rmd expanded
+PASS: v28-symbolic-knowledge-discovery.Rmd paired fences
+PASS: v28-symbolic-knowledge-discovery.Rmd unique chunk labels
+PASS: v28-symbolic-knowledge-discovery.Rmd YAML retained
+PASS: v28-symbolic-knowledge-discovery.Rmd package loaded
+PASS: v29-model-discrimination-sequential-discovery.Rmd expanded
+PASS: v29-model-discrimination-sequential-discovery.Rmd paired fences
+PASS: v29-model-discrimination-sequential-discovery.Rmd unique chunk labels
+PASS: v29-model-discrimination-sequential-discovery.Rmd YAML retained
+PASS: v29-model-discrimination-sequential-discovery.Rmd package loaded
+PASS: 09A replay
+PASS: 09B replay
+PASS: 09C replay
+PASS: 09D replay
+PASS: 09E replay
+PASS: new mathematical references
+PASS: protected scientific source, tests, data and man files unchanged
+PASS: old metadata unchanged
+PASS: other vignettes unchanged
+PASS: no lost files
+PASS: 43 vignettes
+PASS: 124 manuals
+PASS: six specified vignettes
+PASS: undefined external corrected
+PASS: all new references pass
+PASS: all five replay totals
+46/46 static checks; native R/Julia NOT RUN.

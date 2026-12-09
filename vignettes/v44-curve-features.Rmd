@@ -1,0 +1,258 @@
+---
+resource_files:
+  - figures/F05_growth_rates_and_phases.png
+title: "Growth Rates, Curve Areas and Critical Thresholds"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Growth Rates, Curve Areas and Critical Thresholds}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
+```
+
+# Learning objectives
+
+A fitted mean curve is often an intermediate product. Scientists need to know when growth is fastest, how long a threshold is exceeded, how much cumulative exposure a curve represents and whether differences in rate are reliable. This tutorial distinguishes a mathematical curve functional from its numerical approximation and from inference about the underlying population. All examples are hypothetical and the native package code is pending execution.
+
+`nl_curve_features()` works on one registered scalar mean equation and one named point parameter vector. Supply a strictly increasing finite grid of at least five coordinates and optional response threshold. The function evaluates the original and interval-bisected grids, returns finite-grid summaries, and reports exact growth quantities where the existing model-specific contract supports them. It does not fit parameters, accept a covariance, or estimate confidence intervals. Use `nl_derive()` and the inference tutorials for fit-based quantities where supported. Model support and observed sampling support are distinct.
+
+# 1. Derivatives and rate dimensions
+
+For mass $m(t)$, absolute growth rate (AGR) is $dm/dt$ in mass/time, and relative growth rate (RGR) is $m'(t)/m(t)$ in inverse time when $m(t)>0$. Acceleration is $m''(t)$ in mass/time squared. RGR is not simply AGR divided by the asymptote, and it is not defined by the package at nonpositive responses. For net carbon exchange, negative responses can be scientifically meaningful, but RGR of a net exchange is generally not a physiological growth measure. One must also distinguish instantaneous rates from differences between harvest dates divided by the time interval.
+
+Using the logistic function in V43,
+
+$$m'=\frac{m}{s}(1-m/A),\qquad m''=\frac{m}{s^2}(1-m/A)(1-2m/A).$$
+
+The inflection at $m=A/2$ separates positive from negative acceleration. The highest slope on the entire real line is $A/(4s)$, but if the study window ends before the inflection the maximum on the observed window occurs at its right boundary. A maximum sampled interior derivative is a third quantity, and may omit that boundary. Distinguish these three in any publication.
+
+```{r logistic-geometry}
+p <- c(Asym=20,xmid=12,scal=3)
+z <- nl_curve_features("logistic",p,seq(0,30,length.out=101),
+                       threshold=10,x_unit="day",y_unit="g")
+z$audit
+z$sampled_maximum
+z$exact_growth
+z$growth_phases
+z$refined_integrals
+```
+
+# 2. Nonuniform grids and numerical error
+
+For three points $x_0-h_-$, $x_0$, $x_0+h_+$, the quadratic interpolant derivative at $x_0$ is
+
+$$D_1=-\frac{h_+}{h_-(h_-+h_+)}y_-+\frac{h_+-h_-}{h_-h_+}y_0+\frac{h_-}{h_+(h_-+h_+)}y_+.$$
+
+The second derivative is
+
+$$D_2=\frac{2}{h_-+h_+}\left(\frac{y_+-y_0}{h_+}-\frac{y_0-y_-}{h_-}\right).$$
+
+These formulas reproduce a quadratic exactly in exact arithmetic and use three observations of a deterministic model mean. They do not turn noisy observed measurements into reliable acceleration estimates. Unequal spacing requires the correct coefficients; replacing the formula with a central difference using a nominal average step can introduce bias even for a polynomial. Very small steps can amplify rounding error and cancellation. The package excludes endpoints and stencils that touch registered plateau transitions. This is conservative, even when the first derivative is continuous at a quadratic plateau, because the second derivative can jump. Do not replace excluded values by zero.
+
+```{r stencil-reference}
+x <- c(1,2,4); y <- 3+2*x+x^2
+hm <- x[2]-x[1]; hp <- x[3]-x[2]
+d1 <- -hp*y[1]/(hm*(hm+hp))+(hp-hm)*y[2]/(hm*hp)+hm*y[3]/(hp*(hm+hp))
+d2 <- 2/(hm+hp)*((y[3]-y[2])/hp-(y[2]-y[1])/hm)
+stopifnot(abs(d1-6)<1e-12,abs(d2-2)<1e-12)
+```
+
+The nested-grid comparison evaluates differences at identical original predictor coordinates. It is a numerical sensitivity check, not a statistical confidence interval or a proof of convergence. A sharp transition might be missed by both grids. Compare multiple independently chosen resolutions when a biological conclusion depends on a narrow feature. Inspect the grid and refined grid directly, not just their maximum discrepancy. A finite curve value at a boundary does not imply that a derivative exists there.
+
+# 3. Area and duration are different functionals
+
+The signed area under a curve is $A_{ab}=\int_a^b m(x)\,dx$. For biomass over time its unit is g day, not grams. If the response is nutrient uptake rate in mg/day, area becomes cumulative mg. If the response is cumulative nutrient uptake, area is not total uptake; the end minus start is net uptake. The package returns trapezoidal estimates and an adaptive quadrature result where available. A trapezoid on irregular intervals is weighted by the actual interval length. For a logistic curve, an analytic integral is $As\log(1+\exp((t-t_0)/s))$ evaluated at the boundaries. Its stable implementation avoids overflow by writing $\max(u,0)+\log(1+\exp(-|u|))$ for the softplus of $u$.
+
+```{r area-reference}
+m <- function(t) 20*plogis((t-12)/3)
+softplus <- function(u) pmax(u,0)+log1p(exp(-abs(u)))
+exact <- 60*(softplus(6)-softplus(-4))
+t <- seq(0,30,length.out=1001); y <- m(t)
+trap <- sum(diff(t)*(head(y,-1)+tail(y,-1))/2)
+stopifnot(abs(trap-exact)<1e-3)
+stopifnot(abs(integrate(m,0,30)$value-exact)<1e-8)
+```
+
+Above-threshold duration is the length of the subset of the finite predictor interval on which $m(x)\ge c$. This is a geometric width in predictor units; for a dose axis, the unit is dose rather than time. For the preceding logistic curve, the analytic crossing for $c=10$ is day 12, so duration from day 0 to 30 is 18 days. The package uses piecewise linear interpolation of sampled values rather than certifying all continuous roots. It counts flat intervals exactly equal to threshold. A curve above threshold in two disjoint intervals has duration equal to their sum, not the distance between first and last crossings. For a sharply peaked response, a grid can miss the entire above-threshold interval. A threshold outside the fitted response range can produce zero or the full interval, which must not be confused with uncertainty about threshold crossing.
+
+```{r threshold-contrast}
+q <- nl_curve_features("quadratic_plateau",c(b0=2,b1=.1,b2=-.001),
+                      seq(0,100,length.out=101),threshold=4,
+                      x_unit="kg/ha",y_unit="Mg/ha")
+q$audit
+q$grid_integrals
+q$landmarks
+```
+
+The plateau begins at 50 kg/ha and reaches 4.5 Mg/ha. The increasing branch reaches 4 Mg/ha at the smaller solution of $2+0.1x-0.001x^2=4$, approximately 27.64 kg/ha. The width above this threshold on the range 0 to 100 is about 72.36 kg/ha. The larger root of the unrestricted quadratic is irrelevant because the registered curve is constant beyond 50. Using the unrestricted quadratic would report a false decline and shorten the width. The onset is a technical feature, not an economic recommendation.
+
+# 4. Signed light response and exposure
+
+A rectangular hyperbola with gross saturation 20 and respiration 2 gives negative net flux in darkness. Signed area over an irradiance axis may summarize the mean response as a function of light, but does not directly represent assimilated carbon over a day. A daily carbon balance needs irradiance as a function of time and the duration of each interval, with flux and time converted consistently. For an imposed constant irradiance of 100 in the previous equation, gross response is 4 and net response is 2. If flux is expressed in micromoles CO2 per square metre per second, two hours of such exposure corresponds to 14,400 micromoles CO2 per square metre, not two units of carbon. No changing light history or respiration adjustment is implied by this simple example.
+
+```{r light-geometry}
+l <- nl_curve_features("rectangular_hyperbola",c(Amax=20,alpha=.05,Rd=2),
+                      seq(0,800,length.out=101),threshold=0,
+                      x_unit="umol photons/m2/s",y_unit="umol CO2/m2/s")
+l$grid_integrals
+l$units
+```
+
+# 5. Inference and experimental design
+
+Rates, areas and crossing times are transformations of a common parameter vector. Their uncertainties are correlated. For a smooth crossing $m(t_c,\beta)=c$, implicit differentiation gives $\partial t_c/\partial\beta=-\partial m/\partial\beta\,/\,m'(t_c)$ when the denominator is nonzero. Near a plateau the denominator approaches zero; even small response uncertainty can translate to huge time uncertainty. A root may disappear under some bootstrap draws. Report the fraction of undefined crossings rather than discarding them without explanation. For nonmonotonic curves specify which crossing is of interest before seeing the data.
+
+A suitable experiment includes measurements before, around and after expected changes in curvature. Repeated measurements of the same plants are not independent experimental units. Destructive harvests may require independent plants at each time and blocking. The sampling design must determine how uncertainty is computed. A dense prediction grid is not a larger sample size, and interpolated derivative estimates are not new observations. In comparisons between cultivars, use a common prespecified window and inferential procedure appropriate to the experimental units. See V45 for shared-fit contrasts.
+
+# 6. Exercises and report checklist
+
+**Problem 1.** Biomass is 4 g at day 2 and 10 g at day 5. Solution: the secant growth rate is 2 g/day; without a model or additional information, no instantaneous maximum rate can be determined.
+
+**Problem 2.** A net response equals -2, 0 and 2 at equally spaced times 0, 1, 2. Solution: signed trapezoidal area is zero while the area under the absolute sampled values is 2. Cancellation is not absence of activity.
+
+**Problem 3.** A treatment changes the logistic asymptote from 20 to 24 g while preserving $s=3$ d. Solution: the theoretical maximum rises from 1.667 to 2 g/day, but it is attained only if the inflection is included in the target interval. No sampling uncertainty was supplied.
+
+`nl_table(z, section="refined_curve")` provides the sampled values; `nl_table(z)` returns the numerical audit rather than an inferential table. Record predictor range, threshold, units, grid spacing, excluded stencils and whether a reported rate is sampled, analytic or a secant. Use an independent quadrature or derivative benchmark for important claims. Planned figure F05 should align response, first derivative and acceleration on the same predictor coordinates and mark unsupported endpoints. It is not yet generated.
+
+# 7. A common window is part of the estimand
+
+A finite-support feature depends not only on the model parameters but also on the interval over which it is evaluated. Two experiments may report an area under a growth curve without specifying their harvest calendars. These numbers cannot generally be compared. One may integrate from sowing to flowering while another integrates from flowering to maturity. Even the same physical curve gives different areas when the boundaries move. A useful manuscript specifies the origin, lower and upper limits, and whether they were chosen before inspecting the responses. For a treatment comparison, a common feasible window is generally preferable unless the scientific question explicitly calls for treatment-specific windows.
+
+Consider two hypothetical forage treatments with mass curves $m_0(t)=20\operatorname{logistic}((t-12)/3)$ and $m_1(t)=24\operatorname{logistic}((t-15)/3)$. The second reaches a larger asymptote but grows later. At early dates the first may have greater accumulated mass exposure. At sufficiently late dates the second becomes larger. For every fixed window the difference of signed areas equals the area of the difference, because integration is linear. It does not equal the difference of asymptotes multiplied by window length, except in the special case of constant curves at their respective asymptotes. Thus a greater endpoint response cannot be assumed to imply a greater early area.
+
+```{r window-lab-r2}
+sp <- function(z) pmax(z,0)+log1p(exp(-abs(z)))
+area <- function(a,b,A,mid,s) A*s*(sp((b-mid)/s)-sp((a-mid)/s))
+m0 <- function(t) 20*plogis((t-12)/3)
+m1 <- function(t) 24*plogis((t-15)/3)
+windows <- rbind(c(0,12),c(0,30),c(15,30))
+res <- apply(windows,1,function(w) area(w[1],w[2],24,15,3)-area(w[1],w[2],20,12,3))
+ref <- apply(windows,1,function(w) integrate(function(t)m1(t)-m0(t),w[1],w[2])$value)
+stopifnot(max(abs(res-ref))<1e-7,res[1]<0,res[3]>0)
+data.frame(start=windows[,1],end=windows[,2],area_difference=res)
+```
+
+The third window addresses late-stage accumulation, whereas the first addresses early biomass availability. Neither is automatically a better index of production. For harvested biomass, the mass at harvest and net accumulation between harvests may be more directly relevant. For pest pressure, an area of density over time can represent exposure and be an appropriate endpoint. For a rate of water consumption, the integral is total consumed water if the time unit is correct. The word cumulative is therefore insufficient; describe the exact integral and response units. If comparisons use windows of different lengths, dividing by length yields a mean response over the window, but still does not equalize the time-dependent conditions.
+
+## 7.1. Deriving threshold sensitivity
+
+A logistic response with parameters $(A,t_0,s)$ reaches a positive absolute threshold $c<A$ at $t_c=t_0+s\log[c/(A-c)]$. Differentiating with respect to the threshold yields
+
+$$\frac{dt_c}{dc}=s\left(\frac{1}{c}+\frac{1}{A-c}\right)=\frac{sA}{c(A-c)}.$$
+
+The derivative becomes large near zero and near the asymptote. In a precision-harvest study, specifying a target at 98 percent of expected capacity may make the corresponding date very unstable. A small calibration error in the measured mass can have a much larger effect on the estimated date than the same calibration error at half response. At $A=20$, $s=3$, the sensitivity is 0.6 days per gram at 10 g and about 3.16 days per gram at 19 g. The inverse sensitivity is the derivative of the response at the crossing. This relationship holds for a simple smooth crossing, not a tangential crossing at a maximum or a plateau.
+
+```{r threshold-sensitivity-r2}
+inv <- function(c) 12+3*log(c/(20-c))
+deriv <- function(c) 60/(c*(20-c))
+cs <- c(5,10,15,19)
+fd <- (inv(cs+1e-5)-inv(cs-1e-5))/(2e-5)
+stopifnot(max(abs(fd-deriv(cs)))<1e-7)
+data.frame(target=cs,day=inv(cs),days_per_g=deriv(cs))
+```
+
+Distinguish a threshold with scientific meaning from an arbitrary percentage picked after fitting. If a regulatory or physiological limit is known, use that value and state its source. If a threshold has uncertainty, propagate this uncertainty as well as uncertainty in the response function. If the estimate of the asymptote falls below the target in some fits, the corresponding crossing does not exist. A valid report can give the fraction of successful crossings and a conditional distribution of their dates, but must state that the latter excludes undefined events. A survival-type analysis of observed attainment is another possible approach when threshold times are measured directly and censoring is relevant.
+
+# 8. Integrating piecewise signals and respecting a sign change
+
+For a continuous curve that crosses zero within a time interval, the integral of absolute response is not in general the trapezoid applied to the absolute endpoints. Consider a linear flux from -2 to +2 over one hour. Its signed integral is zero. The true absolute integral consists of two triangles, each with area 0.5, yielding 1 in flux-hours. Applying a trapezoid to absolute endpoints gives 2 and overestimates the activity because the interior zero was ignored. If sampled points include the crossing, the absolute trapezoid is exact for this linear signal. This distinction is relevant to carbon fluxes, derivative contributions in hybrid models, and alternating net nutrient exchange. It explains why a sampled magnitude should be described as a numerical summary of values, not as a certified continuous integral.
+
+For a linear segment with endpoint values $a,b$ of opposite signs and width $h$, the positive and negative subinterval widths are proportional to the absolute endpoint magnitudes. The exact absolute integral of the interpolant is $h(a^2+b^2)/(2(|a|+|b|))$. For equal signs, the magnitude integral is $h(|a|+|b|)/2$. A separate procedure to integrate the interpolant at crossings can provide an audit of the package's sampled magnitude; it is not a claim that the actual unsampled process follows the interpolant.
+
+```{r signed-interpolant-r2}
+abs_piece <- function(a,b,h) {
+ if(a*b>=0) return(h*(abs(a)+abs(b))/2)
+ h*(a*a+b*b)/(2*(abs(a)+abs(b)))
+}
+stopifnot(abs_piece(-2,2,1)==1,abs_piece(-2,-2,1)==2)
+stopifnot(abs(abs_piece(-1,3,2)-2.5)<1e-12)
+```
+
+A carbon balance over light-dark transitions should retain signed fluxes for the net balance. Absolute flux may be useful as a descriptive index of total exchange but cannot replace signed net carbon assimilation. The model curve may be negative at night and positive during the day. If its response is per square metre of leaf, converting to total plant carbon requires leaf area and possibly its time variation. A plot of net flux against irradiance is not a time series; integrating over irradiance yields flux times irradiance, not carbon amount. If an observed light time series is available, evaluate the response at each time and integrate the predicted flux over time. Such a substitution assumes an instantaneous light response; the physiological induction tutorial V34 discusses when this approximation fails.
+
+## 8.1. A nonmonotone nutrient response
+
+A response can rise above a threshold and later fall below it. Take the unrestricted illustrative quadratic $m(x)=5+4x-x^2$ on $[0,5]$. For threshold 8 the roots are 1 and 3, so the above-threshold width is 2 dose units. For threshold 9 the curve touches the threshold at 2 only and the continuous width is zero. A sampled grid with a single point at 2 should not be interpreted as a positive measure of time or dose. A plateau at the threshold is different: a constant segment equal to the threshold has positive width under the greater-than-or-equal convention. A model with two separated positive intervals needs the sum of the two widths. This example uses an unrestricted quadratic as a mathematical comparison, not the registered quadratic-plateau continuation.
+
+```{r threshold-width-r2}
+q <- function(x) 5+4*x-x*x
+r <- c(1,3)
+stopifnot(all(q(r)==8),q(2)==9,q(0)<8,q(5)<8)
+stopifnot(diff(r)==2)
+```
+
+A decision based on an acceptable dose region requires more than the geometric width. If the admissible dose set contains gaps, the exact location of each component matters. For example, an allowable concentration interval near zero and another at high input may have the same combined width as a single middle interval, but they are different management alternatives. Include the crossing locations, intervals, and actual response curve rather than giving only a scalar summary. Scientific constraints on feasible dose or toxicity should be applied before computing a management recommendation. The geometry of an extrapolated portion of an empirical curve may have no agronomic validity.
+
+# 9. Numerical differentiation: testing resolution rather than trusting it
+
+For a twice differentiable curve, a central difference approximates the first derivative. Taylor expansion at $t$ gives
+
+$$\frac{m(t+h)-m(t-h)}{2h}=m'(t)+\frac{h^2}{6}m'''(t)+O(h^4)$$
+
+under sufficient smoothness. The truncation error decreases quadratically as $h$ decreases, until floating-point cancellation or a nonsmooth feature becomes important. A finite-difference grid of function predictions is not the same as a sequence of observed masses with measurement noise. Differentiating measured values directly can amplify noise by a factor proportional to inverse step length, and estimating second derivatives is even more sensitive. Use a fitted model or a scientifically appropriate smoother with uncertainty rather than assuming that a high-frequency sensor provides reliable derivatives at every instant.
+
+The following laboratory uses $m(t)=e^{-t}$ at $t=1$, where $m'=-e^{-1}$ and $m''=e^{-1}$. Halving the step should reduce the first derivative truncation error by about four in the moderate-step regime. It is not expected to continue doing so for arbitrarily small steps in floating-point arithmetic. The second derivative formula subtracts three nearby quantities, making roundoff particularly visible. Compare the errors and do not choose the step solely because it is the smallest available.
+
+```{r derivative-convergence-r2}
+f <- function(t) exp(-t)
+h <- 2^-(1:10)
+d1 <- (f(1+h)-f(1-h))/(2*h)
+d2 <- (f(1+h)-2*f(1)+f(1-h))/h^2
+err <- abs(d1+exp(-1))
+stopifnot(all(err[1:5]/err[2:6]>3.9),all(err[1:5]/err[2:6]<4.1))
+data.frame(h,first_error=err,second_error=abs(d2-exp(-1)))
+```
+
+The package audit compares a coarse grid with its interval-bisected version. An apparently small difference on this pair of grids is not an error bound: a narrow peak can fall between both grids, and a local feature may be missed if the modeled function is not evaluated at an informative coordinate. For a known growth equation, compare the sampled maximum with the analytic maximum when available, while recognizing the analytic maximum may lie outside the chosen window. For a curve with a transition, select nodes immediately to either side and avoid taking a central derivative across a kink. For integrations, compare quadrature tolerances and split the domain at known discontinuities if the mathematical method requires it. Report the actual grid rather than just a nominal count of points.
+
+## 9.1. Feature uncertainty is distinct from grid uncertainty
+
+Let the feature be $g(\hat\beta)$, calculated by a numerical algorithm on a fixed grid. Its uncertainty can arise from estimated parameters, sampling design, model discrepancy and numerical approximation. Grid refinement addresses only the last component, conditional on the current parameters. If estimates vary across bootstrap replicates, the location of the maximum can move between grid points; this does not mean that the sample size changes with the grid. In a smooth logistic model the theoretical maximum rate has a simple expression, so transforming joint parameter draws is often more efficient than independently differentiating every drawn curve. For a nonsmooth or boundary feature, local normal approximation can be inadequate. Evaluate each draw with a common feature definition and preserve cases where the feature is undefined.
+
+For a hypothetical bootstrap vector of maximum rates $1.4,1.8,2.0,1.6$ g/day, the mean is 1.7 and the sample standard deviation is about 0.258. These four draws are not adequate for a 95 percent interval; they simply illustrate summary arithmetic. If a fifth draw is missing because the fit failed, the analysis should record four successful fits of five attempted. Do not set the missing rate to zero unless zero is scientifically defined as the result of the procedure, which is not the case for a failed fit. Also distinguish uncertainty in a mean derivative from variation in the actual instantaneous growth of a new plant. The latter would require a process or hierarchical model.
+
+# 10. Field workshop: planning a destructive-harvest study
+
+A hypothetical student wants to compare rates of biomass accumulation between a drought-tolerant genotype and a reference genotype. Harvests destroy the sampled plants. The proposed schedule is days 7, 14, 21 and 28, with four independent plots per genotype at each date. A logistic fit may have too little support near the inflection if it occurs between days 14 and 21, or the late asymptote may be weakly identified if drought prolongs growth. A pilot can inform the addition of dates near the expected transition and later dates where the curve begins leveling. The true experimental units remain the independent plots; harvesting several plants within a plot provides subsamples, not independent treatment replications. Record plot effects, blocks and harvest protocol.
+
+Prespecify a common target day interval and three features: mean response at day 28, net gain from day 7 to 28, and maximal instantaneous growth rate within the interval. The first two are simple response contrasts, whereas the third is a maximum of derivatives and may require separate inference. For the rate, compare whether it is achieved inside the window or at an endpoint. A sample maximum derivative may occur at an interior grid coordinate even if the continuous maximum lies at the endpoint, because endpoints are excluded. If the fit lacks support for a theoretical maximum, do not present it as experimentally observed. A useful results table can include the point value, units, interval meaning, support flag and inference method. Numerical agreement between two grids can be an additional audit column rather than a replacement for a confidence interval.
+
+**Problem 4.** An uptake rate is 0.5 mg/h for four hours, then 1 mg/h for two hours. Solution: the integrated uptake is $0.5\cdot4+1\cdot2=4$ mg. If the measured response were instead cumulative uptake, the end minus start would be the appropriate total; integrating cumulative uptake would give mg hours.
+
+**Problem 5.** Two logistic fits have the same asymptote but one has twice the scale. Solution: its theoretical maximal absolute growth rate is half as large. Its half-response date can nevertheless be identical if the location parameter is unchanged. No statement about statistical significance follows from these stipulated inputs.
+
+**Problem 6.** A refined grid changes estimated area by 0.02 g day, while a bootstrap standard deviation for area is 3 g day. Solution: the observed numerical sensitivity is much smaller than sampling variability in this particular comparison. It does not prove that the grid error is bounded by 0.02, nor does it justify ignoring missing bootstrap fits.
+
+**Problem 7.** A smooth peak barely reaches a specified threshold. Solution: a point of tangency can produce zero measure above threshold and very unstable crossing locations when the response changes slightly. A confidence interval for the peak height and a description of crossing existence may be more informative than a single estimated duration.
+
+For a reproducibility archive, retain the exact finite window, node coordinates, response and predictor units, any threshold and its justification, and the mathematical definitions of each reported feature. For the planned figure, show response, rate and acceleration in aligned panels with independent axis units, mark extrapolated parts, and distinguish sampled and analytic maxima with a legend. Do not draw an uncertainty band for the point-only adapter. The independent numerical examples in this workshop demonstrate definitions and error checks; native execution and rendering are still pending.
+
+## 10.1. A simple exposure audit for irrigation management
+
+Suppose a soil moisture deficit is recorded at days 0, 2 and 5 as 0, 10 and 4 mm. The trapezoidal exposure is $2(0+10)/2+3(10+4)/2=31$ mm days. This quantity describes duration-weighted deficit, not the water volume required to restore the soil profile. The endpoint deficit is 4 mm; the largest sampled deficit is 10 mm. An interpolation assumption is needed to estimate time above a critical deficit between measurements. If rainfall occurs between two sampled dates, the actual trajectory may be very different from the linear interpolation. A more frequent sensor record or a dynamic water-balance model can provide information about that interval.
+
+```{r deficit-exposure-r2}
+t <- c(0,2,5); deficit <- c(0,10,4)
+auc <- sum(diff(t)*(head(deficit,-1)+tail(deficit,-1))/2)
+stopifnot(auc==31,max(deficit)==10,tail(deficit,1)==4)
+```
+
+If a treatment reduces the maximum deficit but prolongs a moderate deficit, the maximum and exposure may lead to different conclusions. Define which response feature is biologically relevant to plant stress before choosing a model. A figure should preserve the actual time intervals rather than spacing observations equally by their row numbers. A report of an above-threshold duration should include the threshold's units, interpolation convention and sampling frequency. These details matter even for a well-fitting curve because numerical and biological meaning depend on the estimand.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F05 | Growth rates and phases {#fig-f05}
+
+```{r infographic-f05-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F05. For an increasing logistic curve, maximum absolute growth coincides with zero acceleration, not maximum accumulated mass.", fig.alt="Three-panel conceptual diagram: increasing logistic mass trajectory with time in days and response in g. first derivative, positive bell-shaped rate (g/day). second derivative (g/day²), positive before inflection and negative afterwards; align vertical inflection marker across panels. Add a small horizontal response threshold and mark its crossing within the illustrated domain; never use missing endpoints as zeros.", error=FALSE}
+knitr::include_graphics("figures/F05_growth_rates_and_phases.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

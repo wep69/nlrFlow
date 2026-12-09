@@ -1,0 +1,811 @@
+case,check,error,tolerance,status
+constant_1,weighted RSS,0.0,1e-07,PASS
+constant_1,profile coefficients,1.990113422385059e-09,2e-06,PASS
+constant_1,conditional covariance,1.0061396160665481e-16,1e-07,PASS
+constant_1,Gaussian profile loglik,0.0,1e-07,PASS
+constant_1,mean prediction variance,1.5178830414797062e-17,1e-07,PASS
+constant_2,weighted RSS,0.0,1e-07,PASS
+constant_2,profile coefficients,7.489721599097269e-10,2e-06,PASS
+constant_2,conditional covariance,6.938893903907228e-17,1e-07,PASS
+constant_2,Gaussian profile loglik,0.0,1e-07,PASS
+constant_3,weighted RSS,0.0,1e-07,PASS
+constant_3,profile coefficients,7.492864485082141e-10,2e-06,PASS
+constant_3,conditional covariance,2.8449465006019636e-16,1e-07,PASS
+constant_3,Gaussian profile loglik,0.0,1e-07,PASS
+constant_4,weighted RSS,0.0,1e-07,PASS
+constant_4,profile coefficients,8.267598928520808e-10,2e-06,PASS
+constant_4,conditional covariance,4.163336342344337e-17,1e-07,PASS
+constant_4,Gaussian profile loglik,0.0,1e-07,PASS
+constant_5,weighted RSS,0.0,1e-07,PASS
+constant_5,profile coefficients,3.500810994692517e-11,2e-06,PASS
+constant_5,conditional covariance,1.0408340855860843e-17,1e-07,PASS
+constant_5,Gaussian profile loglik,0.0,1e-07,PASS
+constant_6,weighted RSS,0.0,1e-07,PASS
+constant_6,profile coefficients,3.1588159079934934e-10,2e-06,PASS
+constant_6,conditional covariance,0.0,1e-07,PASS
+constant_6,Gaussian profile loglik,0.0,1e-07,PASS
+constant_7,weighted RSS,0.0,1e-07,PASS
+constant_7,profile coefficients,6.660015196681541e-10,2e-06,PASS
+constant_7,conditional covariance,1.0755285551056204e-16,1e-07,PASS
+constant_7,Gaussian profile loglik,0.0,1e-07,PASS
+constant_8,weighted RSS,0.0,1e-07,PASS
+constant_8,profile coefficients,7.521246903901478e-11,2e-06,PASS
+constant_8,conditional covariance,2.1510571102112408e-16,1e-07,PASS
+constant_8,Gaussian profile loglik,0.0,1e-07,PASS
+constant_9,weighted RSS,0.0,1e-07,PASS
+constant_9,profile coefficients,4.085500341075206e-09,2e-06,PASS
+constant_9,conditional covariance,5.551115123125783e-17,1e-07,PASS
+constant_9,Gaussian profile loglik,0.0,1e-07,PASS
+constant_10,weighted RSS,0.0,1e-07,PASS
+constant_10,profile coefficients,4.6542402217568643e-10,2e-06,PASS
+constant_10,conditional covariance,3.8163916471489756e-17,1e-07,PASS
+constant_10,Gaussian profile loglik,0.0,1e-07,PASS
+constant_11,weighted RSS,0.0,1e-07,PASS
+constant_11,profile coefficients,3.148560840426598e-09,2e-06,PASS
+constant_11,conditional covariance,2.0816681711721685e-16,1e-07,PASS
+constant_11,Gaussian profile loglik,0.0,1e-07,PASS
+constant_12,weighted RSS,0.0,1e-07,PASS
+constant_12,profile coefficients,5.554938834828188e-10,2e-06,PASS
+constant_12,conditional covariance,4.5102810375396984e-17,1e-07,PASS
+constant_12,Gaussian profile loglik,0.0,1e-07,PASS
+constant_13,weighted RSS,0.0,1e-07,PASS
+constant_13,profile coefficients,7.037952102692004e-10,2e-06,PASS
+constant_13,conditional covariance,1.491862189340054e-16,1e-07,PASS
+constant_13,Gaussian profile loglik,0.0,1e-07,PASS
+constant_14,weighted RSS,0.0,1e-07,PASS
+constant_14,profile coefficients,2.0881015865716127e-09,2e-06,PASS
+constant_14,conditional covariance,8.673617379884035e-17,1e-07,PASS
+constant_14,Gaussian profile loglik,0.0,1e-07,PASS
+constant_15,weighted RSS,0.0,1e-07,PASS
+constant_15,profile coefficients,1.0650229042407985e-10,2e-06,PASS
+constant_15,conditional covariance,1.0408340855860843e-17,1e-07,PASS
+constant_15,Gaussian profile loglik,0.0,1e-07,PASS
+constant_16,weighted RSS,0.0,1e-07,PASS
+constant_16,profile coefficients,6.385678185607441e-10,2e-06,PASS
+constant_16,conditional covariance,7.632783294297951e-17,1e-07,PASS
+constant_16,Gaussian profile loglik,0.0,1e-07,PASS
+constant_17,weighted RSS,0.0,1e-07,PASS
+constant_17,profile coefficients,1.7881511331137931e-09,2e-06,PASS
+constant_17,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+constant_17,Gaussian profile loglik,0.0,1e-07,PASS
+constant_18,weighted RSS,0.0,1e-07,PASS
+constant_18,profile coefficients,2.6944467618928725e-09,2e-06,PASS
+constant_18,conditional covariance,2.983724378680108e-16,1e-07,PASS
+constant_18,Gaussian profile loglik,0.0,1e-07,PASS
+constant_19,weighted RSS,0.0,1e-07,PASS
+constant_19,profile coefficients,2.388161775963611e-09,2e-06,PASS
+constant_19,conditional covariance,3.122502256758253e-17,1e-07,PASS
+constant_19,Gaussian profile loglik,0.0,1e-07,PASS
+constant_20,weighted RSS,0.0,1e-07,PASS
+constant_20,profile coefficients,1.554609007889539e-09,2e-06,PASS
+constant_20,conditional covariance,6.938893903907228e-17,1e-07,PASS
+constant_20,Gaussian profile loglik,0.0,1e-07,PASS
+varFixed_1,weighted RSS,1.4499861354541843e-16,1e-07,PASS
+varFixed_1,profile coefficients,5.3612715393615695e-09,2e-06,PASS
+varFixed_1,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varFixed_1,Gaussian profile loglik,3.3804875440995676e-16,1e-07,PASS
+varFixed_1,mean prediction variance,1.734723475976807e-17,1e-07,PASS
+varFixed_2,weighted RSS,0.0,1e-07,PASS
+varFixed_2,profile coefficients,3.536431383660061e-10,2e-06,PASS
+varFixed_2,conditional covariance,2.3592239273284576e-16,1e-07,PASS
+varFixed_2,Gaussian profile loglik,2.0619002288638286e-16,1e-07,PASS
+varFixed_3,weighted RSS,0.0,1e-07,PASS
+varFixed_3,profile coefficients,2.9010393806570315e-09,2e-06,PASS
+varFixed_3,conditional covariance,2.3592239273284576e-16,1e-07,PASS
+varFixed_3,Gaussian profile loglik,1.757209533547817e-16,1e-07,PASS
+varFixed_4,weighted RSS,0.0,1e-07,PASS
+varFixed_4,profile coefficients,1.9687397836352775e-09,2e-06,PASS
+varFixed_4,conditional covariance,1.6653345369377348e-16,1e-07,PASS
+varFixed_4,Gaussian profile loglik,1.9211680388392012e-16,1e-07,PASS
+varFixed_5,weighted RSS,0.0,1e-07,PASS
+varFixed_5,profile coefficients,3.130596108623328e-11,2e-06,PASS
+varFixed_5,conditional covariance,4.440892098500626e-16,1e-07,PASS
+varFixed_5,Gaussian profile loglik,1.622768951511063e-16,1e-07,PASS
+varFixed_6,weighted RSS,0.0,1e-07,PASS
+varFixed_6,profile coefficients,2.3462607516918027e-09,2e-06,PASS
+varFixed_6,conditional covariance,2.0816681711721685e-16,1e-07,PASS
+varFixed_6,Gaussian profile loglik,2.057865309951402e-16,1e-07,PASS
+varFixed_7,weighted RSS,1.4011602431006767e-16,1e-07,PASS
+varFixed_7,profile coefficients,6.971452275457834e-10,2e-06,PASS
+varFixed_7,conditional covariance,8.604228440844963e-16,1e-07,PASS
+varFixed_7,Gaussian profile loglik,0.0,1e-07,PASS
+varFixed_8,weighted RSS,0.0,1e-07,PASS
+varFixed_8,profile coefficients,6.8014444675340976e-09,2e-06,PASS
+varFixed_8,conditional covariance,5.828670879282072e-16,1e-07,PASS
+varFixed_8,Gaussian profile loglik,1.5109161926636573e-16,1e-07,PASS
+varFixed_9,weighted RSS,2.252004854359867e-16,1e-07,PASS
+varFixed_9,profile coefficients,3.5715634342437224e-10,2e-06,PASS
+varFixed_9,conditional covariance,4.996003610813204e-16,1e-07,PASS
+varFixed_9,Gaussian profile loglik,3.386603030003674e-16,1e-07,PASS
+varFixed_10,weighted RSS,1.414099669534593e-16,1e-07,PASS
+varFixed_10,profile coefficients,6.347914683377848e-10,2e-06,PASS
+varFixed_10,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varFixed_10,Gaussian profile loglik,3.3328030235666093e-16,1e-07,PASS
+varFixed_11,weighted RSS,0.0,1e-07,PASS
+varFixed_11,profile coefficients,2.7942852766453333e-11,2e-06,PASS
+varFixed_11,conditional covariance,1.3877787807814457e-17,1e-07,PASS
+varFixed_11,Gaussian profile loglik,3.818614558737778e-16,1e-07,PASS
+varFixed_12,weighted RSS,0.0,1e-07,PASS
+varFixed_12,profile coefficients,1.6498952794445296e-10,2e-06,PASS
+varFixed_12,conditional covariance,2.498001805406602e-16,1e-07,PASS
+varFixed_12,Gaussian profile loglik,1.8801333726515622e-16,1e-07,PASS
+varFixed_13,weighted RSS,0.0,1e-07,PASS
+varFixed_13,profile coefficients,2.741706689545032e-10,2e-06,PASS
+varFixed_13,conditional covariance,2.636779683484747e-16,1e-07,PASS
+varFixed_13,Gaussian profile loglik,0.0,1e-07,PASS
+varFixed_14,weighted RSS,1.1680030752627976e-16,1e-07,PASS
+varFixed_14,profile coefficients,7.237248095577698e-09,2e-06,PASS
+varFixed_14,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varFixed_14,Gaussian profile loglik,3.0089836647930053e-16,1e-07,PASS
+varFixed_15,weighted RSS,0.0,1e-07,PASS
+varFixed_15,profile coefficients,2.531077345026154e-10,2e-06,PASS
+varFixed_15,conditional covariance,5.551115123125783e-16,1e-07,PASS
+varFixed_15,Gaussian profile loglik,3.2510382692086763e-16,1e-07,PASS
+varFixed_16,weighted RSS,1.5366081133974249e-16,1e-07,PASS
+varFixed_16,profile coefficients,1.1762973372642782e-10,2e-06,PASS
+varFixed_16,conditional covariance,5.273559366969494e-16,1e-07,PASS
+varFixed_16,Gaussian profile loglik,3.4963075822508987e-16,1e-07,PASS
+varFixed_17,weighted RSS,0.0,1e-07,PASS
+varFixed_17,profile coefficients,5.39603845636891e-09,2e-06,PASS
+varFixed_17,conditional covariance,1.6653345369377348e-16,1e-07,PASS
+varFixed_17,Gaussian profile loglik,1.7596338313337964e-16,1e-07,PASS
+varFixed_18,weighted RSS,0.0,1e-07,PASS
+varFixed_18,profile coefficients,1.947246444145022e-09,2e-06,PASS
+varFixed_18,conditional covariance,2.498001805406602e-16,1e-07,PASS
+varFixed_18,Gaussian profile loglik,1.8647960116310273e-16,1e-07,PASS
+varFixed_19,weighted RSS,0.0,1e-07,PASS
+varFixed_19,profile coefficients,2.409914771459118e-09,2e-06,PASS
+varFixed_19,conditional covariance,4.163336342344337e-16,1e-07,PASS
+varFixed_19,Gaussian profile loglik,1.6764276506461902e-16,1e-07,PASS
+varFixed_20,weighted RSS,0.0,1e-07,PASS
+varFixed_20,profile coefficients,2.1243003582245455e-09,2e-06,PASS
+varFixed_20,conditional covariance,1.3877787807814457e-16,1e-07,PASS
+varFixed_20,Gaussian profile loglik,4.3229223860495556e-16,1e-07,PASS
+varPower_1,weighted RSS,2.0252433812250707e-16,1e-07,PASS
+varPower_1,profile coefficients,1.583957900201248e-09,2e-06,PASS
+varPower_1,conditional covariance,1.457167719820518e-16,1e-07,PASS
+varPower_1,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_1,mean prediction variance,2.7755575615628914e-17,1e-07,PASS
+varPower_2,weighted RSS,1.7926902198056922e-16,1e-07,PASS
+varPower_2,profile coefficients,1.6149941863972075e-10,2e-06,PASS
+varPower_2,conditional covariance,5.551115123125783e-17,1e-07,PASS
+varPower_2,Gaussian profile loglik,4.271177818580872e-16,1e-07,PASS
+varPower_3,weighted RSS,0.0,1e-07,PASS
+varPower_3,profile coefficients,1.7931852809816144e-09,2e-06,PASS
+varPower_3,conditional covariance,1.8041124150158794e-16,1e-07,PASS
+varPower_3,Gaussian profile loglik,2.5715393981227524e-16,1e-07,PASS
+varPower_4,weighted RSS,0.0,1e-07,PASS
+varPower_4,profile coefficients,3.8828685305380455e-10,2e-06,PASS
+varPower_4,conditional covariance,3.191891195797325e-16,1e-07,PASS
+varPower_4,Gaussian profile loglik,2.6444215608925926e-16,1e-07,PASS
+varPower_5,weighted RSS,1.672703901648334e-16,1e-07,PASS
+varPower_5,profile coefficients,6.586450646567015e-10,2e-06,PASS
+varPower_5,conditional covariance,1.942890293094024e-16,1e-07,PASS
+varPower_5,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_6,weighted RSS,0.0,1e-07,PASS
+varPower_6,profile coefficients,1.1179271064330878e-09,2e-06,PASS
+varPower_6,conditional covariance,3.885780586188048e-16,1e-07,PASS
+varPower_6,Gaussian profile loglik,2.2038825732965028e-16,1e-07,PASS
+varPower_7,weighted RSS,0.0,1e-07,PASS
+varPower_7,profile coefficients,8.554043642089336e-10,2e-06,PASS
+varPower_7,conditional covariance,2.3592239273284576e-16,1e-07,PASS
+varPower_7,Gaussian profile loglik,3.1940350675786336e-16,1e-07,PASS
+varPower_8,weighted RSS,2.0177564772735375e-16,1e-07,PASS
+varPower_8,profile coefficients,1.6924826281335993e-10,2e-06,PASS
+varPower_8,conditional covariance,1.734723475976807e-16,1e-07,PASS
+varPower_8,Gaussian profile loglik,3.2129182429801926e-16,1e-07,PASS
+varPower_9,weighted RSS,0.0,1e-07,PASS
+varPower_9,profile coefficients,9.712845651404924e-12,2e-06,PASS
+varPower_9,conditional covariance,5.967448757360216e-16,1e-07,PASS
+varPower_9,Gaussian profile loglik,2.592526266411557e-16,1e-07,PASS
+varPower_10,weighted RSS,0.0,1e-07,PASS
+varPower_10,profile coefficients,2.7021777813452948e-11,2e-06,PASS
+varPower_10,conditional covariance,4.579669976578771e-16,1e-07,PASS
+varPower_10,Gaussian profile loglik,2.1664111821052741e-16,1e-07,PASS
+varPower_11,weighted RSS,0.0,1e-07,PASS
+varPower_11,profile coefficients,8.50257589000234e-11,2e-06,PASS
+varPower_11,conditional covariance,4.163336342344337e-16,1e-07,PASS
+varPower_11,Gaussian profile loglik,3.201508206650899e-16,1e-07,PASS
+varPower_12,weighted RSS,0.0,1e-07,PASS
+varPower_12,profile coefficients,1.3465726564987627e-09,2e-06,PASS
+varPower_12,conditional covariance,6.938893903907228e-17,1e-07,PASS
+varPower_12,Gaussian profile loglik,2.668203162967046e-16,1e-07,PASS
+varPower_13,weighted RSS,0.0,1e-07,PASS
+varPower_13,profile coefficients,4.1866195755086255e-09,2e-06,PASS
+varPower_13,conditional covariance,0.0,1e-07,PASS
+varPower_13,Gaussian profile loglik,1.9816853519188826e-16,1e-07,PASS
+varPower_14,weighted RSS,0.0,1e-07,PASS
+varPower_14,profile coefficients,2.678078079544604e-09,2e-06,PASS
+varPower_14,conditional covariance,2.498001805406602e-16,1e-07,PASS
+varPower_14,Gaussian profile loglik,1.9682967883213624e-16,1e-07,PASS
+varPower_15,weighted RSS,2.139281102122584e-16,1e-07,PASS
+varPower_15,profile coefficients,5.4507326718651494e-11,2e-06,PASS
+varPower_15,conditional covariance,2.636779683484747e-16,1e-07,PASS
+varPower_15,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_16,weighted RSS,0.0,1e-07,PASS
+varPower_16,profile coefficients,2.6021403840053547e-10,2e-06,PASS
+varPower_16,conditional covariance,3.885780586188048e-16,1e-07,PASS
+varPower_16,Gaussian profile loglik,2.814168377127044e-16,1e-07,PASS
+varPower_17,weighted RSS,1.1788455205381036e-16,1e-07,PASS
+varPower_17,profile coefficients,6.87477627982898e-09,2e-06,PASS
+varPower_17,conditional covariance,1.3877787807814457e-16,1e-07,PASS
+varPower_17,Gaussian profile loglik,2.029310480077358e-16,1e-07,PASS
+varPower_18,weighted RSS,0.0,1e-07,PASS
+varPower_18,profile coefficients,1.046960800672031e-11,2e-06,PASS
+varPower_18,conditional covariance,2.498001805406602e-16,1e-07,PASS
+varPower_18,Gaussian profile loglik,2.3756738505353103e-16,1e-07,PASS
+varPower_19,weighted RSS,0.0,1e-07,PASS
+varPower_19,profile coefficients,3.846918074087801e-09,2e-06,PASS
+varPower_19,conditional covariance,1.1796119636642288e-16,1e-07,PASS
+varPower_19,Gaussian profile loglik,2.925455757586109e-16,1e-07,PASS
+varPower_20,weighted RSS,0.0,1e-07,PASS
+varPower_20,profile coefficients,2.7152918923154606e-10,2e-06,PASS
+varPower_20,conditional covariance,2.220446049250313e-16,1e-07,PASS
+varPower_20,Gaussian profile loglik,2.2142617705853352e-16,1e-07,PASS
+varIdent_1,weighted RSS,1.2331800714765928e-16,1e-07,PASS
+varIdent_1,profile coefficients,8.494690076588071e-10,2e-06,PASS
+varIdent_1,conditional covariance,1.5959455978986625e-16,1e-07,PASS
+varIdent_1,Gaussian profile loglik,3.542560376852557e-16,1e-07,PASS
+varIdent_1,mean prediction variance,1.9081958235744878e-17,1e-07,PASS
+varIdent_2,weighted RSS,0.0,1e-07,PASS
+varIdent_2,profile coefficients,1.0625241684405029e-09,2e-06,PASS
+varIdent_2,conditional covariance,1.5265566588595902e-16,1e-07,PASS
+varIdent_2,Gaussian profile loglik,2.599889031604349e-16,1e-07,PASS
+varIdent_3,weighted RSS,0.0,1e-07,PASS
+varIdent_3,profile coefficients,4.02207414096752e-09,2e-06,PASS
+varIdent_3,conditional covariance,8.326672684688674e-17,1e-07,PASS
+varIdent_3,Gaussian profile loglik,3.073974794697597e-16,1e-07,PASS
+varIdent_4,weighted RSS,0.0,1e-07,PASS
+varIdent_4,profile coefficients,5.664375976602838e-10,2e-06,PASS
+varIdent_4,conditional covariance,6.245004513516506e-17,1e-07,PASS
+varIdent_4,Gaussian profile loglik,5.12514723324119e-16,1e-07,PASS
+varIdent_5,weighted RSS,1.2939588760929108e-16,1e-07,PASS
+varIdent_5,profile coefficients,1.1888933709771421e-10,2e-06,PASS
+varIdent_5,conditional covariance,1.3877787807814457e-16,1e-07,PASS
+varIdent_5,Gaussian profile loglik,5.638429125671978e-16,1e-07,PASS
+varIdent_6,weighted RSS,0.0,1e-07,PASS
+varIdent_6,profile coefficients,2.0121096080273526e-10,2e-06,PASS
+varIdent_6,conditional covariance,2.2898349882893854e-16,1e-07,PASS
+varIdent_6,Gaussian profile loglik,5.807630776087653e-16,1e-07,PASS
+varIdent_7,weighted RSS,1.4625420545680484e-16,1e-07,PASS
+varIdent_7,profile coefficients,4.028102889390892e-11,2e-06,PASS
+varIdent_7,conditional covariance,6.938893903907228e-17,1e-07,PASS
+varIdent_7,Gaussian profile loglik,0.0,1e-07,PASS
+varIdent_8,weighted RSS,1.5619696474634676e-16,1e-07,PASS
+varIdent_8,profile coefficients,1.962097161644615e-10,2e-06,PASS
+varIdent_8,conditional covariance,0.0,1e-07,PASS
+varIdent_8,Gaussian profile loglik,6.174384882299152e-16,1e-07,PASS
+varIdent_9,weighted RSS,0.0,1e-07,PASS
+varIdent_9,profile coefficients,1.0255915408921499e-09,2e-06,PASS
+varIdent_9,conditional covariance,4.163336342344337e-17,1e-07,PASS
+varIdent_9,Gaussian profile loglik,7.488265328158656e-16,1e-07,PASS
+varIdent_10,weighted RSS,0.0,1e-07,PASS
+varIdent_10,profile coefficients,6.323733704786091e-10,2e-06,PASS
+varIdent_10,conditional covariance,6.245004513516506e-17,1e-07,PASS
+varIdent_10,Gaussian profile loglik,5.107680608442171e-16,1e-07,PASS
+varIdent_11,weighted RSS,0.0,1e-07,PASS
+varIdent_11,profile coefficients,9.030767097797319e-10,2e-06,PASS
+varIdent_11,conditional covariance,4.85722573273506e-17,1e-07,PASS
+varIdent_11,Gaussian profile loglik,6.781845496581272e-16,1e-07,PASS
+varIdent_12,weighted RSS,0.0,1e-07,PASS
+varIdent_12,profile coefficients,2.275471238140554e-09,2e-06,PASS
+varIdent_12,conditional covariance,1.5959455978986625e-16,1e-07,PASS
+varIdent_12,Gaussian profile loglik,4.006811940137547e-16,1e-07,PASS
+varIdent_13,weighted RSS,0.0,1e-07,PASS
+varIdent_13,profile coefficients,3.0784963809660354e-09,2e-06,PASS
+varIdent_13,conditional covariance,2.3592239273284576e-16,1e-07,PASS
+varIdent_13,Gaussian profile loglik,6.10817909581508e-16,1e-07,PASS
+varIdent_14,weighted RSS,0.0,1e-07,PASS
+varIdent_14,profile coefficients,7.404396474967393e-11,2e-06,PASS
+varIdent_14,conditional covariance,2.2898349882893854e-16,1e-07,PASS
+varIdent_14,Gaussian profile loglik,4.338896465233898e-16,1e-07,PASS
+varIdent_15,weighted RSS,0.0,1e-07,PASS
+varIdent_15,profile coefficients,1.918651119275048e-09,2e-06,PASS
+varIdent_15,conditional covariance,4.85722573273506e-17,1e-07,PASS
+varIdent_15,Gaussian profile loglik,7.582883697253711e-16,1e-07,PASS
+varIdent_16,weighted RSS,1.1203831013687111e-16,1e-07,PASS
+varIdent_16,profile coefficients,2.2037476487364047e-09,2e-06,PASS
+varIdent_16,conditional covariance,6.938893903907228e-17,1e-07,PASS
+varIdent_16,Gaussian profile loglik,6.355612633009709e-16,1e-07,PASS
+varIdent_17,weighted RSS,0.0,1e-07,PASS
+varIdent_17,profile coefficients,9.48583822643019e-10,2e-06,PASS
+varIdent_17,conditional covariance,1.457167719820518e-16,1e-07,PASS
+varIdent_17,Gaussian profile loglik,4.828810132548968e-16,1e-07,PASS
+varIdent_18,weighted RSS,0.0,1e-07,PASS
+varIdent_18,profile coefficients,4.785202589613814e-09,2e-06,PASS
+varIdent_18,conditional covariance,2.0816681711721685e-16,1e-07,PASS
+varIdent_18,Gaussian profile loglik,4.338645849934146e-16,1e-07,PASS
+varIdent_19,weighted RSS,0.0,1e-07,PASS
+varIdent_19,profile coefficients,6.922340927960379e-10,2e-06,PASS
+varIdent_19,conditional covariance,4.440892098500626e-16,1e-07,PASS
+varIdent_19,Gaussian profile loglik,3.517064699549335e-16,1e-07,PASS
+varIdent_20,weighted RSS,0.0,1e-07,PASS
+varIdent_20,profile coefficients,4.919825033719856e-10,2e-06,PASS
+varIdent_20,conditional covariance,4.163336342344337e-17,1e-07,PASS
+varIdent_20,Gaussian profile loglik,8.643594784348362e-16,1e-07,PASS
+varExp_1,weighted RSS,1.5418505576260946e-16,1e-07,PASS
+varExp_1,profile coefficients,4.273388695056652e-09,2e-06,PASS
+varExp_1,conditional covariance,1.457167719820518e-16,1e-07,PASS
+varExp_1,Gaussian profile loglik,2.9619335883867755e-16,1e-07,PASS
+varExp_1,mean prediction variance,1.5612511283791264e-17,1e-07,PASS
+varExp_2,weighted RSS,0.0,1e-07,PASS
+varExp_2,profile coefficients,5.951301001770592e-09,2e-06,PASS
+varExp_2,conditional covariance,1.249000902703301e-16,1e-07,PASS
+varExp_2,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_3,weighted RSS,0.0,1e-07,PASS
+varExp_3,profile coefficients,9.6002857714117e-10,2e-06,PASS
+varExp_3,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varExp_3,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_4,weighted RSS,1.4470705526907235e-16,1e-07,PASS
+varExp_4,profile coefficients,5.47121845354821e-10,2e-06,PASS
+varExp_4,conditional covariance,4.718447854656915e-16,1e-07,PASS
+varExp_4,Gaussian profile loglik,1.3925786549833813e-16,1e-07,PASS
+varExp_5,weighted RSS,2.0025436905341319e-16,1e-07,PASS
+varExp_5,profile coefficients,2.1527473063529303e-09,2e-06,PASS
+varExp_5,conditional covariance,2.5673907444456745e-16,1e-07,PASS
+varExp_5,Gaussian profile loglik,4.011031186977482e-16,1e-07,PASS
+varExp_6,weighted RSS,1.5181284755701808e-16,1e-07,PASS
+varExp_6,profile coefficients,3.7137725872537896e-09,2e-06,PASS
+varExp_6,conditional covariance,2.498001805406602e-16,1e-07,PASS
+varExp_6,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_7,weighted RSS,1.3076108168514022e-16,1e-07,PASS
+varExp_7,profile coefficients,2.3948438781467857e-09,2e-06,PASS
+varExp_7,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varExp_7,Gaussian profile loglik,2.5427461113056355e-16,1e-07,PASS
+varExp_8,weighted RSS,0.0,1e-07,PASS
+varExp_8,profile coefficients,4.9482373835823395e-09,2e-06,PASS
+varExp_8,conditional covariance,1.942890293094024e-16,1e-07,PASS
+varExp_8,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_9,weighted RSS,1.6059313724742435e-16,1e-07,PASS
+varExp_9,profile coefficients,1.3869858566530917e-09,2e-06,PASS
+varExp_9,conditional covariance,1.942890293094024e-16,1e-07,PASS
+varExp_9,Gaussian profile loglik,3.087724204759168e-16,1e-07,PASS
+varExp_10,weighted RSS,1.4185440246098235e-16,1e-07,PASS
+varExp_10,profile coefficients,2.2538511977187657e-09,2e-06,PASS
+varExp_10,conditional covariance,5.412337245047638e-16,1e-07,PASS
+varExp_10,Gaussian profile loglik,1.3669747190156678e-16,1e-07,PASS
+varExp_11,weighted RSS,0.0,1e-07,PASS
+varExp_11,profile coefficients,3.8443547929406027e-11,2e-06,PASS
+varExp_11,conditional covariance,7.632783294297951e-17,1e-07,PASS
+varExp_11,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_12,weighted RSS,0.0,1e-07,PASS
+varExp_12,profile coefficients,9.520439260416828e-10,2e-06,PASS
+varExp_12,conditional covariance,6.106226635438361e-16,1e-07,PASS
+varExp_12,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_13,weighted RSS,0.0,1e-07,PASS
+varExp_13,profile coefficients,8.540048981032853e-10,2e-06,PASS
+varExp_13,conditional covariance,6.938893903907228e-17,1e-07,PASS
+varExp_13,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_14,weighted RSS,0.0,1e-07,PASS
+varExp_14,profile coefficients,1.484438473896708e-09,2e-06,PASS
+varExp_14,conditional covariance,6.661338147750939e-16,1e-07,PASS
+varExp_14,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_15,weighted RSS,1.5354206511059287e-16,1e-07,PASS
+varExp_15,profile coefficients,1.2526273124465952e-09,2e-06,PASS
+varExp_15,conditional covariance,3.3306690738754696e-16,1e-07,PASS
+varExp_15,Gaussian profile loglik,2.949601709689287e-16,1e-07,PASS
+varExp_16,weighted RSS,2.0136694143708738e-16,1e-07,PASS
+varExp_16,profile coefficients,2.515225550638398e-09,2e-06,PASS
+varExp_16,conditional covariance,6.938893903907228e-18,1e-07,PASS
+varExp_16,Gaussian profile loglik,4.041366462453547e-16,1e-07,PASS
+varExp_17,weighted RSS,0.0,1e-07,PASS
+varExp_17,profile coefficients,2.6926319112914853e-10,2e-06,PASS
+varExp_17,conditional covariance,4.718447854656915e-16,1e-07,PASS
+varExp_17,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_18,weighted RSS,0.0,1e-07,PASS
+varExp_18,profile coefficients,2.237756027355933e-09,2e-06,PASS
+varExp_18,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varExp_18,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_19,weighted RSS,0.0,1e-07,PASS
+varExp_19,profile coefficients,5.890678004096035e-09,2e-06,PASS
+varExp_19,conditional covariance,4.0245584642661925e-16,1e-07,PASS
+varExp_19,Gaussian profile loglik,0.0,1e-07,PASS
+varExp_20,weighted RSS,0.0,1e-07,PASS
+varExp_20,profile coefficients,4.478621368271151e-09,2e-06,PASS
+varExp_20,conditional covariance,6.245004513516506e-17,1e-07,PASS
+varExp_20,Gaussian profile loglik,0.0,1e-07,PASS
+varConstPower_1,weighted RSS,0.0,1e-07,PASS
+varConstPower_1,profile coefficients,1.9209876983879533e-10,2e-06,PASS
+varConstPower_1,conditional covariance,2.914335439641036e-16,1e-07,PASS
+varConstPower_1,Gaussian profile loglik,2.0509741977458957e-16,1e-07,PASS
+varConstPower_1,mean prediction variance,2.0816681711721685e-17,1e-07,PASS
+varConstPower_2,weighted RSS,0.0,1e-07,PASS
+varConstPower_2,profile coefficients,9.844220166435843e-10,2e-06,PASS
+varConstPower_2,conditional covariance,3.469446951953614e-16,1e-07,PASS
+varConstPower_2,Gaussian profile loglik,0.0,1e-07,PASS
+varConstPower_3,weighted RSS,0.0,1e-07,PASS
+varConstPower_3,profile coefficients,1.5027328115064648e-09,2e-06,PASS
+varConstPower_3,conditional covariance,4.440892098500626e-16,1e-07,PASS
+varConstPower_3,Gaussian profile loglik,1.8292896756175618e-16,1e-07,PASS
+varConstPower_4,weighted RSS,0.0,1e-07,PASS
+varConstPower_4,profile coefficients,3.823803233927623e-09,2e-06,PASS
+varConstPower_4,conditional covariance,1.6653345369377348e-16,1e-07,PASS
+varConstPower_4,Gaussian profile loglik,1.6877295947139618e-16,1e-07,PASS
+varConstPower_5,weighted RSS,0.0,1e-07,PASS
+varConstPower_5,profile coefficients,7.54006575813893e-11,2e-06,PASS
+varConstPower_5,conditional covariance,7.216449660063518e-16,1e-07,PASS
+varConstPower_5,Gaussian profile loglik,1.69027938282828e-16,1e-07,PASS
+varConstPower_6,weighted RSS,0.0,1e-07,PASS
+varConstPower_6,profile coefficients,1.7431143473321226e-09,2e-06,PASS
+varConstPower_6,conditional covariance,5.689893001203927e-16,1e-07,PASS
+varConstPower_6,Gaussian profile loglik,2.208883220348675e-16,1e-07,PASS
+varConstPower_7,weighted RSS,0.0,1e-07,PASS
+varConstPower_7,profile coefficients,2.6082105032366285e-09,2e-06,PASS
+varConstPower_7,conditional covariance,5.551115123125783e-16,1e-07,PASS
+varConstPower_7,Gaussian profile loglik,2.2390963511572495e-16,1e-07,PASS
+varConstPower_8,weighted RSS,0.0,1e-07,PASS
+varConstPower_8,profile coefficients,2.994424607418688e-09,2e-06,PASS
+varConstPower_8,conditional covariance,1.942890293094024e-16,1e-07,PASS
+varConstPower_8,Gaussian profile loglik,2.312495663528889e-16,1e-07,PASS
+varConstPower_9,weighted RSS,0.0,1e-07,PASS
+varConstPower_9,profile coefficients,1.5676888150213373e-09,2e-06,PASS
+varConstPower_9,conditional covariance,4.718447854656915e-16,1e-07,PASS
+varConstPower_9,Gaussian profile loglik,1.9177978899760001e-16,1e-07,PASS
+varConstPower_10,weighted RSS,1.210674121339713e-16,1e-07,PASS
+varConstPower_10,profile coefficients,5.649678689616702e-09,2e-06,PASS
+varConstPower_10,conditional covariance,3.885780586188048e-16,1e-07,PASS
+varConstPower_10,Gaussian profile loglik,1.6042760307303706e-16,1e-07,PASS
+varConstPower_11,weighted RSS,0.0,1e-07,PASS
+varConstPower_11,profile coefficients,8.364636939687444e-10,2e-06,PASS
+varConstPower_11,conditional covariance,4.718447854656915e-16,1e-07,PASS
+varConstPower_11,Gaussian profile loglik,1.8217170793612495e-16,1e-07,PASS
+varConstPower_12,weighted RSS,0.0,1e-07,PASS
+varConstPower_12,profile coefficients,4.840958884009624e-10,2e-06,PASS
+varConstPower_12,conditional covariance,3.608224830031759e-16,1e-07,PASS
+varConstPower_12,Gaussian profile loglik,1.9217004055612889e-16,1e-07,PASS
+varConstPower_13,weighted RSS,3.2805590630251353e-16,1e-07,PASS
+varConstPower_13,profile coefficients,1.4042914727726098e-09,2e-06,PASS
+varConstPower_13,conditional covariance,4.3021142204224816e-16,1e-07,PASS
+varConstPower_13,Gaussian profile loglik,0.0,1e-07,PASS
+varConstPower_14,weighted RSS,0.0,1e-07,PASS
+varConstPower_14,profile coefficients,3.954893215083501e-11,2e-06,PASS
+varConstPower_14,conditional covariance,6.245004513516506e-17,1e-07,PASS
+varConstPower_14,Gaussian profile loglik,3.26389044949228e-16,1e-07,PASS
+varConstPower_15,weighted RSS,0.0,1e-07,PASS
+varConstPower_15,profile coefficients,5.036027562423544e-09,2e-06,PASS
+varConstPower_15,conditional covariance,1.5265566588595902e-16,1e-07,PASS
+varConstPower_15,Gaussian profile loglik,1.8392584128077906e-16,1e-07,PASS
+varConstPower_16,weighted RSS,0.0,1e-07,PASS
+varConstPower_16,profile coefficients,6.091427189433462e-10,2e-06,PASS
+varConstPower_16,conditional covariance,1.249000902703301e-16,1e-07,PASS
+varConstPower_16,Gaussian profile loglik,1.9223922577751258e-16,1e-07,PASS
+varConstPower_17,weighted RSS,0.0,1e-07,PASS
+varConstPower_17,profile coefficients,9.194168944611639e-10,2e-06,PASS
+varConstPower_17,conditional covariance,2.220446049250313e-16,1e-07,PASS
+varConstPower_17,Gaussian profile loglik,1.5761906727914723e-16,1e-07,PASS
+varConstPower_18,weighted RSS,0.0,1e-07,PASS
+varConstPower_18,profile coefficients,3.837483460749684e-11,2e-06,PASS
+varConstPower_18,conditional covariance,0.0,1e-07,PASS
+varConstPower_18,Gaussian profile loglik,1.8347742464814289e-16,1e-07,PASS
+varConstPower_19,weighted RSS,0.0,1e-07,PASS
+varConstPower_19,profile coefficients,2.7055991694713227e-10,2e-06,PASS
+varConstPower_19,conditional covariance,1.2212453270876722e-15,1e-07,PASS
+varConstPower_19,Gaussian profile loglik,1.8111547639364176e-16,1e-07,PASS
+varConstPower_20,weighted RSS,0.0,1e-07,PASS
+varConstPower_20,profile coefficients,1.902901666807303e-09,2e-06,PASS
+varConstPower_20,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varConstPower_20,Gaussian profile loglik,1.8126598330969102e-16,1e-07,PASS
+AR1_1,weighted RSS,2.4951349029554e-16,1e-07,PASS
+AR1_1,profile coefficients,1.860999136889054e-09,2e-06,PASS
+AR1_1,conditional covariance,3.469446951953614e-16,1e-07,PASS
+AR1_1,Gaussian profile loglik,5.329070518200751e-15,1e-07,PASS
+AR1_1,mean prediction variance,4.5102810375396984e-17,1e-07,PASS
+AR1_2,weighted RSS,1.56169641930673e-16,1e-07,PASS
+AR1_2,profile coefficients,3.790926389737197e-11,2e-06,PASS
+AR1_2,conditional covariance,0.0,1e-07,PASS
+AR1_2,Gaussian profile loglik,5.674284901754639e-16,1e-07,PASS
+AR1_3,weighted RSS,1.8408307521632083e-16,1e-07,PASS
+AR1_3,profile coefficients,2.8423134385842187e-09,2e-06,PASS
+AR1_3,conditional covariance,2.42861286636753e-16,1e-07,PASS
+AR1_3,Gaussian profile loglik,2.0553807561571028e-16,1e-07,PASS
+AR1_4,weighted RSS,1.120465048418131e-16,1e-07,PASS
+AR1_4,profile coefficients,4.663782226226585e-09,2e-06,PASS
+AR1_4,conditional covariance,4.5102810375396984e-17,1e-07,PASS
+AR1_4,Gaussian profile loglik,1.329344954221483e-16,1e-07,PASS
+AR1_5,weighted RSS,1.7043195762866901e-16,1e-07,PASS
+AR1_5,profile coefficients,1.1594676873433967e-09,2e-06,PASS
+AR1_5,conditional covariance,1.5265566588595902e-16,1e-07,PASS
+AR1_5,Gaussian profile loglik,1.176698883781309e-15,1e-07,PASS
+AR1_6,weighted RSS,3.030566976367381e-16,1e-07,PASS
+AR1_6,profile coefficients,7.832421620854918e-09,2e-06,PASS
+AR1_6,conditional covariance,4.85722573273506e-17,1e-07,PASS
+AR1_6,Gaussian profile loglik,2.68350444510411e-15,1e-07,PASS
+AR1_7,weighted RSS,0.0,1e-07,PASS
+AR1_7,profile coefficients,9.204999591562376e-09,2e-06,PASS
+AR1_7,conditional covariance,3.191891195797325e-16,1e-07,PASS
+AR1_7,Gaussian profile loglik,1.133861722052759e-15,1e-07,PASS
+AR1_8,weighted RSS,0.0,1e-07,PASS
+AR1_8,profile coefficients,4.357959538210022e-09,2e-06,PASS
+AR1_8,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+AR1_8,Gaussian profile loglik,1.2168958571531537e-15,1e-07,PASS
+AR1_9,weighted RSS,1.250791888327068e-16,1e-07,PASS
+AR1_9,profile coefficients,8.773812769338747e-09,2e-06,PASS
+AR1_9,conditional covariance,3.191891195797325e-16,1e-07,PASS
+AR1_9,Gaussian profile loglik,7.993605777301127e-15,1e-07,PASS
+AR1_10,weighted RSS,0.0,1e-07,PASS
+AR1_10,profile coefficients,2.7870255199139843e-09,2e-06,PASS
+AR1_10,conditional covariance,6.591949208711867e-16,1e-07,PASS
+AR1_10,Gaussian profile loglik,3.6760962719741405e-16,1e-07,PASS
+AR1_11,weighted RSS,0.0,1e-07,PASS
+AR1_11,profile coefficients,7.46480990575033e-10,2e-06,PASS
+AR1_11,conditional covariance,2.0122792321330962e-16,1e-07,PASS
+AR1_11,Gaussian profile loglik,3.835191966187952e-16,1e-07,PASS
+AR1_12,weighted RSS,1.5071246378380716e-16,1e-07,PASS
+AR1_12,profile coefficients,4.6524109976518615e-10,2e-06,PASS
+AR1_12,conditional covariance,1.249000902703301e-16,1e-07,PASS
+AR1_12,Gaussian profile loglik,1.3870019619914227e-15,1e-07,PASS
+AR1_13,weighted RSS,1.572178784170818e-16,1e-07,PASS
+AR1_13,profile coefficients,4.081916014895657e-09,2e-06,PASS
+AR1_13,conditional covariance,6.245004513516506e-17,1e-07,PASS
+AR1_13,Gaussian profile loglik,1.097338042686995e-15,1e-07,PASS
+AR1_14,weighted RSS,1.775086042639304e-16,1e-07,PASS
+AR1_14,profile coefficients,3.455412064204228e-09,2e-06,PASS
+AR1_14,conditional covariance,6.245004513516506e-17,1e-07,PASS
+AR1_14,Gaussian profile loglik,1.028826123504336e-15,1e-07,PASS
+AR1_15,weighted RSS,0.0,1e-07,PASS
+AR1_15,profile coefficients,1.7157869673323521e-09,2e-06,PASS
+AR1_15,conditional covariance,1.5265566588595902e-16,1e-07,PASS
+AR1_15,Gaussian profile loglik,8.484201474173144e-16,1e-07,PASS
+AR1_16,weighted RSS,0.0,1e-07,PASS
+AR1_16,profile coefficients,5.246119994188769e-10,2e-06,PASS
+AR1_16,conditional covariance,3.469446951953614e-17,1e-07,PASS
+AR1_16,Gaussian profile loglik,2.989303167185622e-16,1e-07,PASS
+AR1_17,weighted RSS,0.0,1e-07,PASS
+AR1_17,profile coefficients,3.482126273714069e-09,2e-06,PASS
+AR1_17,conditional covariance,1.457167719820518e-16,1e-07,PASS
+AR1_17,Gaussian profile loglik,2.661777900177111e-16,1e-07,PASS
+AR1_18,weighted RSS,0.0,1e-07,PASS
+AR1_18,profile coefficients,1.7382116043543157e-10,2e-06,PASS
+AR1_18,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+AR1_18,Gaussian profile loglik,4.150073707513426e-16,1e-07,PASS
+AR1_19,weighted RSS,0.0,1e-07,PASS
+AR1_19,profile coefficients,6.021775192047128e-10,2e-06,PASS
+AR1_19,conditional covariance,3.191891195797325e-16,1e-07,PASS
+AR1_19,Gaussian profile loglik,5.130149993700951e-16,1e-07,PASS
+AR1_20,weighted RSS,0.0,1e-07,PASS
+AR1_20,profile coefficients,1.0907057391010984e-09,2e-06,PASS
+AR1_20,conditional covariance,1.3183898417423734e-16,1e-07,PASS
+AR1_20,Gaussian profile loglik,5.24742213481915e-16,1e-07,PASS
+CAR1_1,weighted RSS,0.0,1e-07,PASS
+CAR1_1,profile coefficients,1.405323998443464e-10,2e-06,PASS
+CAR1_1,conditional covariance,1.942890293094024e-16,1e-07,PASS
+CAR1_1,Gaussian profile loglik,4.440892098500626e-16,1e-07,PASS
+CAR1_1,mean prediction variance,2.949029909160572e-17,1e-07,PASS
+CAR1_2,weighted RSS,0.0,1e-07,PASS
+CAR1_2,profile coefficients,1.129630008841479e-10,2e-06,PASS
+CAR1_2,conditional covariance,9.71445146547012e-17,1e-07,PASS
+CAR1_2,Gaussian profile loglik,0.0,1e-07,PASS
+CAR1_3,weighted RSS,0.0,1e-07,PASS
+CAR1_3,profile coefficients,4.0818825843898e-09,2e-06,PASS
+CAR1_3,conditional covariance,3.469446951953614e-17,1e-07,PASS
+CAR1_3,Gaussian profile loglik,0.0,1e-07,PASS
+CAR1_4,weighted RSS,1.2143039532525542e-16,1e-07,PASS
+CAR1_4,profile coefficients,2.1637355609679733e-10,2e-06,PASS
+CAR1_4,conditional covariance,3.191891195797325e-16,1e-07,PASS
+CAR1_4,Gaussian profile loglik,1.8321782097425513e-15,1e-07,PASS
+CAR1_5,weighted RSS,0.0,1e-07,PASS
+CAR1_5,profile coefficients,3.713580904573952e-10,2e-06,PASS
+CAR1_5,conditional covariance,4.163336342344337e-16,1e-07,PASS
+CAR1_5,Gaussian profile loglik,0.0,1e-07,PASS
+CAR1_6,weighted RSS,1.6042318279353652e-16,1e-07,PASS
+CAR1_6,profile coefficients,1.551144337529691e-10,2e-06,PASS
+CAR1_6,conditional covariance,3.2612801348363973e-16,1e-07,PASS
+CAR1_6,Gaussian profile loglik,1.913783021345861e-16,1e-07,PASS
+CAR1_7,weighted RSS,1.4738247440107894e-16,1e-07,PASS
+CAR1_7,profile coefficients,4.07426805569556e-09,2e-06,PASS
+CAR1_7,conditional covariance,7.632783294297951e-17,1e-07,PASS
+CAR1_7,Gaussian profile loglik,7.549516567451064e-15,1e-07,PASS
+CAR1_8,weighted RSS,1.7616585353556795e-16,1e-07,PASS
+CAR1_8,profile coefficients,3.8274079699087256e-10,2e-06,PASS
+CAR1_8,conditional covariance,1.3877787807814457e-16,1e-07,PASS
+CAR1_8,Gaussian profile loglik,1.1668301351914209e-15,1e-07,PASS
+CAR1_9,weighted RSS,1.1923749601002397e-16,1e-07,PASS
+CAR1_9,profile coefficients,3.3205530812404994e-11,2e-06,PASS
+CAR1_9,conditional covariance,1.942890293094024e-16,1e-07,PASS
+CAR1_9,Gaussian profile loglik,1.1101600312424365e-15,1e-07,PASS
+CAR1_10,weighted RSS,0.0,1e-07,PASS
+CAR1_10,profile coefficients,1.1239791654569601e-10,2e-06,PASS
+CAR1_10,conditional covariance,1.457167719820518e-16,1e-07,PASS
+CAR1_10,Gaussian profile loglik,0.0,1e-07,PASS
+CAR1_11,weighted RSS,0.0,1e-07,PASS
+CAR1_11,profile coefficients,2.567384837568481e-09,2e-06,PASS
+CAR1_11,conditional covariance,2.0122792321330962e-16,1e-07,PASS
+CAR1_11,Gaussian profile loglik,4.440892098500626e-16,1e-07,PASS
+CAR1_12,weighted RSS,0.0,1e-07,PASS
+CAR1_12,profile coefficients,1.737381496742044e-09,2e-06,PASS
+CAR1_12,conditional covariance,9.020562075079397e-17,1e-07,PASS
+CAR1_12,Gaussian profile loglik,4.440892098500626e-16,1e-07,PASS
+CAR1_13,weighted RSS,0.0,1e-07,PASS
+CAR1_13,profile coefficients,5.591577313676279e-10,2e-06,PASS
+CAR1_13,conditional covariance,3.469446951953614e-16,1e-07,PASS
+CAR1_13,Gaussian profile loglik,0.0,1e-07,PASS
+CAR1_14,weighted RSS,1.4208088605792159e-16,1e-07,PASS
+CAR1_14,profile coefficients,4.760849974542161e-09,2e-06,PASS
+CAR1_14,conditional covariance,8.326672684688674e-17,1e-07,PASS
+CAR1_14,Gaussian profile loglik,5.773159728050814e-15,1e-07,PASS
+CAR1_15,weighted RSS,1.7066451987229268e-16,1e-07,PASS
+CAR1_15,profile coefficients,7.16418195447338e-10,2e-06,PASS
+CAR1_15,conditional covariance,5.551115123125783e-17,1e-07,PASS
+CAR1_15,Gaussian profile loglik,1.5169741617121714e-15,1e-07,PASS
+CAR1_16,weighted RSS,0.0,1e-07,PASS
+CAR1_16,profile coefficients,5.127592222751176e-10,2e-06,PASS
+CAR1_16,conditional covariance,1.1796119636642288e-16,1e-07,PASS
+CAR1_16,Gaussian profile loglik,0.0,1e-07,PASS
+CAR1_17,weighted RSS,1.9339434002947054e-16,1e-07,PASS
+CAR1_17,profile coefficients,2.6493626532919097e-11,2e-06,PASS
+CAR1_17,conditional covariance,1.5959455978986625e-16,1e-07,PASS
+CAR1_17,Gaussian profile loglik,7.829424944213117e-16,1e-07,PASS
+CAR1_18,weighted RSS,0.0,1e-07,PASS
+CAR1_18,profile coefficients,4.704715043962331e-09,2e-06,PASS
+CAR1_18,conditional covariance,4.163336342344337e-17,1e-07,PASS
+CAR1_18,Gaussian profile loglik,1.2785319634250288e-16,1e-07,PASS
+CAR1_19,weighted RSS,1.3753527346312245e-16,1e-07,PASS
+CAR1_19,profile coefficients,2.32421024512061e-10,2e-06,PASS
+CAR1_19,conditional covariance,1.1796119636642288e-16,1e-07,PASS
+CAR1_19,Gaussian profile loglik,4.2018495953683755e-15,1e-07,PASS
+CAR1_20,weighted RSS,0.0,1e-07,PASS
+CAR1_20,profile coefficients,7.220919662150962e-09,2e-06,PASS
+CAR1_20,conditional covariance,4.3021142204224816e-16,1e-07,PASS
+CAR1_20,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_1,weighted RSS,1.8733836202702787e-16,1e-07,PASS
+varPower_AR1_1,profile coefficients,6.647848871962315e-09,2e-06,PASS
+varPower_AR1_1,conditional covariance,3.0531133177191805e-16,1e-07,PASS
+varPower_AR1_1,Gaussian profile loglik,1.877862111356879e-16,1e-07,PASS
+varPower_AR1_1,mean prediction variance,3.469446951953614e-17,1e-07,PASS
+varPower_AR1_2,weighted RSS,1.3725111332711478e-16,1e-07,PASS
+varPower_AR1_2,profile coefficients,6.613516419364884e-09,2e-06,PASS
+varPower_AR1_2,conditional covariance,7.216449660063518e-16,1e-07,PASS
+varPower_AR1_2,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_3,weighted RSS,1.4949153644123468e-16,1e-07,PASS
+varPower_AR1_3,profile coefficients,2.547877482381515e-09,2e-06,PASS
+varPower_AR1_3,conditional covariance,2.7755575615628914e-17,1e-07,PASS
+varPower_AR1_3,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_4,weighted RSS,1.3798510021464054e-16,1e-07,PASS
+varPower_AR1_4,profile coefficients,5.349631928546066e-09,2e-06,PASS
+varPower_AR1_4,conditional covariance,9.71445146547012e-17,1e-07,PASS
+varPower_AR1_4,Gaussian profile loglik,2.7060641449282237e-16,1e-07,PASS
+varPower_AR1_5,weighted RSS,1.2511286702855262e-16,1e-07,PASS
+varPower_AR1_5,profile coefficients,4.367210766251205e-09,2e-06,PASS
+varPower_AR1_5,conditional covariance,2.220446049250313e-16,1e-07,PASS
+varPower_AR1_5,Gaussian profile loglik,2.483743799551884e-16,1e-07,PASS
+varPower_AR1_6,weighted RSS,1.3583281371951365e-16,1e-07,PASS
+varPower_AR1_6,profile coefficients,1.0406570301975486e-08,2e-06,PASS
+varPower_AR1_6,conditional covariance,2.220446049250313e-16,1e-07,PASS
+varPower_AR1_6,Gaussian profile loglik,2.6677306630360624e-16,1e-07,PASS
+varPower_AR1_7,weighted RSS,1.2912792359985765e-16,1e-07,PASS
+varPower_AR1_7,profile coefficients,3.0128677428552836e-09,2e-06,PASS
+varPower_AR1_7,conditional covariance,6.938893903907228e-17,1e-07,PASS
+varPower_AR1_7,Gaussian profile loglik,1.2756769099198679e-16,1e-07,PASS
+varPower_AR1_8,weighted RSS,0.0,1e-07,PASS
+varPower_AR1_8,profile coefficients,7.997389937122665e-09,2e-06,PASS
+varPower_AR1_8,conditional covariance,7.771561172376096e-16,1e-07,PASS
+varPower_AR1_8,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_9,weighted RSS,1.2961163459042219e-16,1e-07,PASS
+varPower_AR1_9,profile coefficients,4.17481815927475e-09,2e-06,PASS
+varPower_AR1_9,conditional covariance,8.604228440844963e-16,1e-07,PASS
+varPower_AR1_9,Gaussian profile loglik,2.5596012313285464e-16,1e-07,PASS
+varPower_AR1_10,weighted RSS,0.0,1e-07,PASS
+varPower_AR1_10,profile coefficients,1.6384537607113307e-09,2e-06,PASS
+varPower_AR1_10,conditional covariance,4.163336342344337e-16,1e-07,PASS
+varPower_AR1_10,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_11,weighted RSS,1.6093665748971068e-16,1e-07,PASS
+varPower_AR1_11,profile coefficients,2.589707112318727e-09,2e-06,PASS
+varPower_AR1_11,conditional covariance,1.0824674490095276e-15,1e-07,PASS
+varPower_AR1_11,Gaussian profile loglik,3.148918355855574e-16,1e-07,PASS
+varPower_AR1_12,weighted RSS,1.6892219637626507e-16,1e-07,PASS
+varPower_AR1_12,profile coefficients,5.7061215815037765e-09,2e-06,PASS
+varPower_AR1_12,conditional covariance,6.106226635438361e-16,1e-07,PASS
+varPower_AR1_12,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_13,weighted RSS,1.4211473521692525e-16,1e-07,PASS
+varPower_AR1_13,profile coefficients,3.687130455128787e-09,2e-06,PASS
+varPower_AR1_13,conditional covariance,1.942890293094024e-16,1e-07,PASS
+varPower_AR1_13,Gaussian profile loglik,1.3905115923834084e-16,1e-07,PASS
+varPower_AR1_14,weighted RSS,2.289269945551352e-16,1e-07,PASS
+varPower_AR1_14,profile coefficients,8.852337533420557e-10,2e-06,PASS
+varPower_AR1_14,conditional covariance,2.220446049250313e-16,1e-07,PASS
+varPower_AR1_14,Gaussian profile loglik,3.777541522090406e-16,1e-07,PASS
+varPower_AR1_15,weighted RSS,0.0,1e-07,PASS
+varPower_AR1_15,profile coefficients,2.466955068979977e-09,2e-06,PASS
+varPower_AR1_15,conditional covariance,8.326672684688674e-17,1e-07,PASS
+varPower_AR1_15,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_16,weighted RSS,1.3637465974237266e-16,1e-07,PASS
+varPower_AR1_16,profile coefficients,1.5550356490910453e-08,2e-06,PASS
+varPower_AR1_16,conditional covariance,1.3877787807814457e-16,1e-07,PASS
+varPower_AR1_16,Gaussian profile loglik,1.3386675528226396e-16,1e-07,PASS
+varPower_AR1_17,weighted RSS,0.0,1e-07,PASS
+varPower_AR1_17,profile coefficients,7.736265436955231e-10,2e-06,PASS
+varPower_AR1_17,conditional covariance,1.249000902703301e-16,1e-07,PASS
+varPower_AR1_17,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_18,weighted RSS,1.4751734849034373e-16,1e-07,PASS
+varPower_AR1_18,profile coefficients,2.232758129179456e-09,2e-06,PASS
+varPower_AR1_18,conditional covariance,1.6653345369377348e-16,1e-07,PASS
+varPower_AR1_18,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_19,weighted RSS,0.0,1e-07,PASS
+varPower_AR1_19,profile coefficients,1.3632856204903573e-09,2e-06,PASS
+varPower_AR1_19,conditional covariance,2.0816681711721685e-16,1e-07,PASS
+varPower_AR1_19,Gaussian profile loglik,0.0,1e-07,PASS
+varPower_AR1_20,weighted RSS,0.0,1e-07,PASS
+varPower_AR1_20,profile coefficients,1.2487562896156827e-09,2e-06,PASS
+varPower_AR1_20,conditional covariance,1.1102230246251565e-16,1e-07,PASS
+varPower_AR1_20,Gaussian profile loglik,0.0,1e-07,PASS
+CS_1,weighted RSS,0.0,1e-07,PASS
+CS_1,profile coefficients,6.56889713628168e-10,2e-06,PASS
+CS_1,conditional covariance,5.204170427930421e-17,1e-07,PASS
+CS_1,Gaussian profile loglik,3.7258706195725536e-16,1e-07,PASS
+CS_1,mean prediction variance,7.806255641895632e-18,1e-07,PASS
+CS_2,weighted RSS,1.2980622339113475e-16,1e-07,PASS
+CS_2,profile coefficients,1.7571292611273278e-10,2e-06,PASS
+CS_2,conditional covariance,6.938893903907228e-18,1e-07,PASS
+CS_2,Gaussian profile loglik,3.3250258631025815e-15,1e-07,PASS
+CS_3,weighted RSS,0.0,1e-07,PASS
+CS_3,profile coefficients,1.998012896778685e-10,2e-06,PASS
+CS_3,conditional covariance,1.734723475976807e-17,1e-07,PASS
+CS_3,Gaussian profile loglik,1.4248864205531723e-16,1e-07,PASS
+CS_4,weighted RSS,0.0,1e-07,PASS
+CS_4,profile coefficients,1.104076807705719e-10,2e-06,PASS
+CS_4,conditional covariance,4.5102810375396984e-17,1e-07,PASS
+CS_4,Gaussian profile loglik,4.572077300537353e-16,1e-07,PASS
+CS_5,weighted RSS,0.0,1e-07,PASS
+CS_5,profile coefficients,2.142179810273081e-10,2e-06,PASS
+CS_5,conditional covariance,1.0408340855860843e-17,1e-07,PASS
+CS_5,Gaussian profile loglik,1.3823005462991012e-16,1e-07,PASS
+CS_6,weighted RSS,1.688974870475085e-16,1e-07,PASS
+CS_6,profile coefficients,1.9806956529320966e-09,2e-06,PASS
+CS_6,conditional covariance,5.551115123125783e-17,1e-07,PASS
+CS_6,Gaussian profile loglik,2.1243069798309754e-16,1e-07,PASS
+CS_7,weighted RSS,1.1505071349733915e-16,1e-07,PASS
+CS_7,profile coefficients,6.007194186536851e-10,2e-06,PASS
+CS_7,conditional covariance,3.469446951953614e-17,1e-07,PASS
+CS_7,Gaussian profile loglik,1.7647000929538454e-16,1e-07,PASS
+CS_8,weighted RSS,0.0,1e-07,PASS
+CS_8,profile coefficients,1.916904558978365e-10,2e-06,PASS
+CS_8,conditional covariance,3.469446951953614e-17,1e-07,PASS
+CS_8,Gaussian profile loglik,1.3357098231347252e-16,1e-07,PASS
+CS_9,weighted RSS,0.0,1e-07,PASS
+CS_9,profile coefficients,6.592954237644689e-10,2e-06,PASS
+CS_9,conditional covariance,1.734723475976807e-17,1e-07,PASS
+CS_9,Gaussian profile loglik,1.1908939753862018e-16,1e-07,PASS
+CS_10,weighted RSS,0.0,1e-07,PASS
+CS_10,profile coefficients,1.5862303735615053e-10,2e-06,PASS
+CS_10,conditional covariance,1.3877787807814457e-17,1e-07,PASS
+CS_10,Gaussian profile loglik,4.26810460964955e-16,1e-07,PASS
+CS_11,weighted RSS,1.6635136275574593e-16,1e-07,PASS
+CS_11,profile coefficients,1.7117070707672647e-11,2e-06,PASS
+CS_11,conditional covariance,3.469446951953614e-17,1e-07,PASS
+CS_11,Gaussian profile loglik,2.327223314957061e-16,1e-07,PASS
+CS_12,weighted RSS,1.4666850144084327e-16,1e-07,PASS
+CS_12,profile coefficients,4.947712706640138e-09,2e-06,PASS
+CS_12,conditional covariance,1.0408340855860843e-17,1e-07,PASS
+CS_12,Gaussian profile loglik,8.881784197001252e-15,1e-07,PASS
+CS_13,weighted RSS,0.0,1e-07,PASS
+CS_13,profile coefficients,3.8918380105954006e-10,2e-06,PASS
+CS_13,conditional covariance,1.3877787807814457e-17,1e-07,PASS
+CS_13,Gaussian profile loglik,2.0280969436471546e-16,1e-07,PASS
+CS_14,weighted RSS,1.6758322911871735e-16,1e-07,PASS
+CS_14,profile coefficients,6.946938148928028e-10,2e-06,PASS
+CS_14,conditional covariance,2.7755575615628914e-17,1e-07,PASS
+CS_14,Gaussian profile loglik,1.5568254005863405e-15,1e-07,PASS
+CS_15,weighted RSS,0.0,1e-07,PASS
+CS_15,profile coefficients,2.0336875222202867e-09,2e-06,PASS
+CS_15,conditional covariance,4.5102810375396984e-17,1e-07,PASS
+CS_15,Gaussian profile loglik,2.0861628427826002e-16,1e-07,PASS
+CS_16,weighted RSS,2.091811015747983e-16,1e-07,PASS
+CS_16,profile coefficients,1.052594586870996e-09,2e-06,PASS
+CS_16,conditional covariance,1.3877787807814457e-17,1e-07,PASS
+CS_16,Gaussian profile loglik,3.8140405202598783e-16,1e-07,PASS
+CS_17,weighted RSS,2.0418688770928797e-16,1e-07,PASS
+CS_17,profile coefficients,1.4781775581620777e-10,2e-06,PASS
+CS_17,conditional covariance,1.3877787807814457e-17,1e-07,PASS
+CS_17,Gaussian profile loglik,6.100911061425428e-16,1e-07,PASS
+CS_18,weighted RSS,2.3132192708554483e-16,1e-07,PASS
+CS_18,profile coefficients,1.5065576221432296e-10,2e-06,PASS
+CS_18,conditional covariance,3.469446951953614e-17,1e-07,PASS
+CS_18,Gaussian profile loglik,1.9914056238080633e-15,1e-07,PASS
+CS_19,weighted RSS,0.0,1e-07,PASS
+CS_19,profile coefficients,3.492180481504909e-11,2e-06,PASS
+CS_19,conditional covariance,1.0408340855860843e-17,1e-07,PASS
+CS_19,Gaussian profile loglik,1.8872141914729284e-16,1e-07,PASS
+CS_20,weighted RSS,0.0,1e-07,PASS
+CS_20,profile coefficients,4.0881808463764427e-10,2e-06,PASS
+CS_20,conditional covariance,1.734723475976807e-17,1e-07,PASS
+CS_20,Gaussian profile loglik,2.3338449345757926e-16,1e-07,PASS

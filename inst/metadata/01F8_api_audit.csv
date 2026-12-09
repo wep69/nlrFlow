@@ -1,0 +1,520 @@
+﻿function,source,formals,rd_usage,signature_status,rd_value,rd_mentions,rd_uncommented_mentions,runtime
+%>%,NAMESPACE,"lhs, rhs",lhs \%>\% rhs,REEXPORT,True,0,0,NOT RUN
+nl_abc,R/phase-d-computation.R:224,"observed, simulator, prior_sampler, summary_fun,
+                   n_sim = 10000, tolerance = 0.01, seed = 20260817,
+                   scale = NULL","nl_abc(
+  observed,
+  simulator,
+  prior_sampler,
+  summary_fun,
+  n_sim = 10000,
+  tolerance = 0.01,
+  seed = 20260817,
+  scale = NULL
+)",MATCH,True,3,3,NOT RUN
+nl_ad,R/phase-d-computation.R:76,"objective, parameters, at = NULL, hessian = TRUE, ...","nl_ad(objective, parameters, at = NULL, hessian = TRUE, ...)",MATCH,True,3,3,NOT RUN
+nl_audit,R/core.R:49,"data, response, predictor, group = NULL","nl_audit(data, response, predictor, group = NULL)",MATCH,True,3,3,NOT RUN
+nl_bayes,R/advanced.R:142,"formula,data,prior,family=stats::gaussian(),backend=""cmdstanr"",require_prior=TRUE,...","nl_bayes(
+  formula,
+  data,
+  prior,
+  family = stats::gaussian(),
+  backend = ""cmdstanr"",
+  require_prior = TRUE,
+  ...
+)",MATCH,True,3,0,NOT RUN
+nl_bayes_approx,R/phase-d-computation.R:139,"model, method = c(""laplace"", ""advi""), ...","nl_bayes_approx(model, method = c(""laplace"", ""advi""), ...)",MATCH,True,3,0,NOT RUN
+nl_bayes_compare,R/advanced.R:212,"fits,method=c(""stacking"",""pseudobma""),moment_match=FALSE,reloo=FALSE,...","nl_bayes_compare(
+  fits,
+  method = c(""stacking"", ""pseudobma""),
+  moment_match = FALSE,
+  reloo = FALSE,
+  ...
+)",MATCH,True,3,0,NOT RUN
+nl_bayes_diagnose,R/advanced.R:176,"object,rhat_threshold=1.01","nl_bayes_diagnose(object, rhat_threshold = 1.01)",MATCH,True,3,0,NOT RUN
+nl_bayes_rtmb,R/phase-d-computation.R:109,"model, method = c(""optimize"", ""sample"", ""variational"", ""classic""), ...","nl_bayes_rtmb(
+  model,
+  method = c(""optimize"", ""sample"", ""variational"", ""classic""),
+  ...
+)",MATCH,True,3,0,NOT RUN
+nl_boot,R/bootstrap-diagnostics.R:17,"object,R=999,type=c(""case"",""residual"",""parametric"",""cluster"",""wild""),cluster=NULL,seed=20260817,error_model=c(""auto"",""inverse_variance"")","nl_boot(
+  object,
+  R = 999,
+  type = c(""case"", ""residual"", ""parametric"", ""cluster"", ""wild""),
+  cluster = NULL,
+  seed = 20260817,
+  error_model = c(""auto"", ""inverse_variance"")
+)",MATCH,True,3,3,NOT RUN
+nl_cache_clear,R/cache.R:46,,nl_cache_clear(),MATCH,True,0,0,NOT RUN
+nl_cache_info,R/cache.R:61,,nl_cache_info(),MATCH,True,0,0,NOT RUN
+nl_capabilities,R/core.R:150,,nl_capabilities(),MATCH,True,3,3,NOT RUN
+nl_censored,R/phase-d-inference.R:404,"formula,data,start,status,lower=-Inf,upper=Inf,sigma_start=NULL,
+                        control=list(maxit=5000)","nl_censored(
+  formula,
+  data,
+  start,
+  status,
+  lower = -Inf,
+  upper = Inf,
+  sigma_start = NULL,
+  control = list(maxit = 5000)
+)",MATCH,True,3,3,NOT RUN
+nl_compare,R/inference.R:40,"fits, ..., cv=FALSE, k=5, group=NULL, seed=20260817, fold_id=NULL","nl_compare(fits, ..., cv=FALSE, k=5, group=NULL, seed=20260817, fold_id=NULL)",MATCH,True,3,3,NOT RUN
+nl_confint,R/inference.R:152,"object,method=c(""wald"",""profile"",""bootstrap"",""posterior""),level=.95,boot=NULL,bootstrap_interval=c(""percentile"",""bca"")","nl_confint(
+  object,
+  method = c(""wald"", ""profile"", ""bootstrap"", ""posterior""),
+  level = 0.95,
+  boot = NULL,
+  bootstrap_interval = c(""percentile"", ""bca"")
+)",MATCH,True,3,3,NOT RUN
+nl_conformal,R/phase-d-inference.R:136,"object, newdata = NULL, alpha = 0.05,
+                         calibration_fraction = 0.25, seed = 20260817,
+                         indices = NULL, prespecified = FALSE","nl_conformal(object, newdata = NULL, alpha = 0.05, calibration_fraction = 0.25, seed = 20260817, indices = NULL, prespecified = FALSE)",MATCH,True,3,3,NOT RUN
+nl_conformal_group,R/phase-d-inference.R:192,"object, cluster, newdata = NULL, strata = NULL,
+                               alpha = 0.05, calibration_fraction = 0.25,
+                               min_scores = 5L, seed = 20260817, prespecified = FALSE","nl_conformal_group(object, cluster, newdata = NULL, strata = NULL, alpha = 0.05, calibration_fraction = 0.25, min_scores = 5L, seed = 20260817, prespecified = FALSE)",MATCH,True,3,3,NOT RUN
+nl_confregion,R/inference.R:221,"object,n=1000,expansion=1.5","nl_confregion(object, n = 1000, expansion = 1.5)",MATCH,True,3,3,NOT RUN
+nl_contrast,R/contrasts-derived.R:15,"object,L,level=.95","nl_contrast(object, L, level = 0.95)",MATCH,True,3,3,NOT RUN
+nl_control,R/phase-e-sciml.R:476,"object,control_covariate,control_times,lower,upper,target_state,input_penalty=.01,initial=NULL,maxiters=300,julia=NULL,output_dir=NULL,dry_run=FALSE","nl_control(
+  object,
+  control_covariate,
+  control_times,
+  lower,
+  upper,
+  target_state,
+  input_penalty = 0.01,
+  initial = NULL,
+  maxiters = 300,
+  julia = NULL,
+  output_dir = NULL,
+  dry_run = FALSE
+)",MATCH,True,3,3,NOT RUN
+nl_curvature,R/bootstrap-diagnostics.R:211,"object,predictor=NULL,level=.95,...","nl_curvature(object, predictor = NULL, level = 0.95, ...)",MATCH,True,3,3,NOT RUN
+nl_curve_test,R/contrasts-derived.R:63,"reduced,full,nested=FALSE","nl_curve_test(reduced, full, nested = FALSE)",MATCH,True,3,3,NOT RUN
+nl_cv,R/inference.R:116,"object,k=5,seed=20260817,group=NULL,fold_id=NULL","nl_cv(object,k=5,seed=20260817,group=NULL,fold_id=NULL)",MATCH,True,3,3,NOT RUN
+nl_data,R/core.R:208,name,nl_data(name),MATCH,True,3,3,NOT RUN
+nl_derive,R/contrasts-derived.R:86,"object,predictor=NULL,grid=NULL,quantities=c(""AGR"",""RGR"",""inflection"",""AGRmax"",""t50"",""AUC""),boot=NULL,level=.95,nsim=1000,...","nl_derive(
+  object,
+  predictor = NULL,
+  grid = NULL,
+  quantities = c(""AGR"", ""RGR"", ""inflection"", ""AGRmax"", ""t50"", ""AUC""),
+  boot = NULL,
+  level = 0.95,
+  nsim = 1000,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_design,R/phase-d-design-dynamics.R:42,"formula,data_template,parameters,predictor,candidates,n_points,
+                      criterion=c(""D"",""A"",""E"",""c""),sigma=1,c_vector=NULL,existing=NULL","nl_design(
+  formula,
+  data_template,
+  parameters,
+  predictor,
+  candidates,
+  n_points,
+  criterion = c(""D"", ""A"", ""E"", ""c""),
+  sigma = 1,
+  c_vector = NULL,
+  existing = NULL
+)",MATCH,True,3,3,NOT RUN
+nl_diagnose,R/bootstrap-diagnostics.R:140,"object,lag=5","nl_diagnose(object, lag = 5)",MATCH,True,3,3,NOT RUN
+nl_discover,R/phase-d-discovery.R:148,"data,response,predictor,models=character(),candidate_formulas=list(),
+                        candidate_starts=list(),constraints=list(),engine=""nlsLM"",k=5,...","nl_discover(
+  data,
+  response,
+  predictor,
+  models = character(),
+  candidate_formulas = list(),
+  candidate_starts = list(),
+  constraints = list(),
+  engine = ""nlsLM"",
+  k = 5,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_discriminate,R/phase-d-discovery.R:186,"fits,predictor,constraints=list(),grid_n=200,extrapolation=.1,k=5","nl_discriminate(
+  fits,
+  predictor,
+  constraints = list(),
+  grid_n = 200,
+  extrapolation = 0.1,
+  k = 5
+)",MATCH,True,3,3,NOT RUN
+nl_doctor,R/reporting-teaching.R:250,,nl_doctor(),MATCH,True,3,3,NOT RUN
+nl_dynamic,R/dynamic.R:85,"model,data,est=""saem"",control=list(),...","nl_dynamic(model, data, est = ""saem"", control = list(), ...)",MATCH,True,3,3,NOT RUN
+nl_dynamic_design,R/phase-e-sciml.R:426,"object,candidates,n_points=3,criterion=c(""curvature"",""discrimination"",""uncertainty""),min_distance=0,dimension=c(""time"",""depth"")","nl_dynamic_design(
+  object,
+  candidates,
+  n_points = 3,
+  criterion = c(""curvature"", ""discrimination"", ""uncertainty""),
+  min_distance = 0,
+  dimension = c(""time"", ""depth"")
+)",MATCH,True,3,3,NOT RUN
+nl_error_decompose,R/phase-d-design-dynamics.R:132,"object,process_parameters=NULL,observation_parameters=NULL","nl_error_decompose(
+  object,
+  process_parameters = NULL,
+  observation_parameters = NULL
+)",MATCH,True,3,0,NOT RUN
+nl_fit,R/fit.R:176,"formula = NULL, data, start = NULL, engine = c(""nlsLM"",""nls"",""multistart"",""gnls"",""robust"",""quantile""),
+                   model = NULL, response = NULL, predictor = NULL, lower = -Inf, upper = Inf,
+                   weights = NULL, correlation = NULL, params = NULL, tau = 0.5, ...","nl_fit(
+  formula = NULL,
+  data,
+  start = NULL,
+  engine = c(""nlsLM"", ""nls"", ""multistart"", ""gnls"", ""robust"", ""quantile""),
+  model = NULL,
+  response = NULL,
+  predictor = NULL,
+  lower = -Inf,
+  upper = Inf,
+  weights = NULL,
+  correlation = NULL,
+  params = NULL,
+  tau = 0.5,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_fit_many,R/fit.R:269,"data, response, predictor, models, engine=""nlsLM"", ...","nl_fit_many(data, response, predictor, models, engine = ""nlsLM"", ...)",MATCH,True,3,3,NOT RUN
+nl_global_start,R/fit.R:133,"formula,data,lower,upper,pop_size=100,maxiter=1000,run=100,seed=20260817,local_search=TRUE,...","nl_global_start(
+  formula,
+  data,
+  lower,
+  upper,
+  pop_size = 100,
+  maxiter = 1000,
+  run = 100,
+  seed = 20260817,
+  local_search = TRUE,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_gp_discrepancy,R/phase-d-design-dynamics.R:156,"object,predictors,newdata=NULL,covtype=""matern5_2"",...","nl_gp_discrepancy(
+  object,
+  predictors,
+  newdata = NULL,
+  covtype = ""matern5_2"",
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_identify,R/bootstrap-diagnostics.R:178,"object,eps=1e-6","nl_identify(object, eps = 1e-06)",MATCH,True,3,3,NOT RUN
+nl_influence,R/bootstrap-diagnostics.R:160,"object,max_cases=Inf","nl_influence(object, max_cases = Inf)",MATCH,True,3,3,NOT RUN
+nl_list_engines,R/engines.R:38,,nl_list_engines(),MATCH,True,0,0,NOT RUN
+nl_lrt,R/inference.R:83,"reduced, full, nested=FALSE, test=c(""F"",""LRT"")","nl_lrt(reduced, full, nested=FALSE, test=c(""F"",""LRT""))",MATCH,True,3,3,NOT RUN
+nl_mean_variance,R/phase-d-inference.R:345,"mean_formula, variance_formula, data, start_mean,
+                             start_variance, method=""BFGS"", control=list(maxit=5000)","nl_mean_variance(
+  mean_formula,
+  variance_formula,
+  data,
+  start_mean,
+  start_variance,
+  method = ""BFGS"",
+  control = list(maxit = 5000)
+)",MATCH,True,3,3,NOT RUN
+nl_measurement_error,R/phase-d-inference.R:288,"formula, data, start, predictor, sd_x, sd_y,
+                                 lower = -Inf, upper = Inf, control = list(maxit=5000)","nl_measurement_error(
+  formula,
+  data,
+  start,
+  predictor,
+  sd_x,
+  sd_y,
+  lower = -Inf,
+  upper = Inf,
+  control = list(maxit = 5000)
+)",MATCH,True,3,3,NOT RUN
+nl_missing_physics,R/phase-e-sciml.R:325,"object,state=NULL,threshold=.25","nl_missing_physics(object, state = NULL, threshold = 0.25)",MATCH,True,3,3,NOT RUN
+nl_mixed,R/advanced.R:95,"model,data,fixed,random,groups=NULL,start,correlation=NULL,weights=NULL,method=""ML"",...","nl_mixed(
+  model,
+  data,
+  fixed,
+  random,
+  groups = NULL,
+  start,
+  correlation = NULL,
+  weights = NULL,
+  method = ""ML"",
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_model_info,R/core.R:119,model,nl_model_info(model),MATCH,True,3,3,NOT RUN
+nl_models,R/core.R:100,,nl_models(),MATCH,True,3,3,NOT RUN
+nl_multistart,R/fit.R:96,"formula,data,start_lower,start_upper,iter=250,lhstype=c(""shotgun"",""random"",""improved"",""maximin"",""genetic""),convergence_count=100,seed=20260817,...","nl_multistart(
+  formula,
+  data,
+  start_lower,
+  start_upper,
+  iter = 250,
+  lhstype = c(""shotgun"", ""random"", ""improved"", ""maximin"", ""genetic""),
+  convergence_count = 100,
+  seed = 20260817,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_neural_ode,R/phase-e-sciml.R:178,"data,time,states,covariates=character(),hidden=c(16,16),activation=""tanh"",
+                          maxiters=500,learning_rate=.01,weight_decay=0,refine=TRUE,seed=20260817,
+                          julia=NULL,output_dir=NULL,dry_run=FALSE","nl_neural_ode(
+  data,
+  time,
+  states,
+  covariates = character(),
+  hidden = c(16, 16),
+  activation = ""tanh"",
+  maxiters = 500,
+  learning_rate = 0.01,
+  weight_decay = 0,
+  refine = TRUE,
+  seed = 20260817,
+  julia = NULL,
+  output_dir = NULL,
+  dry_run = FALSE
+)",MATCH,True,3,3,NOT RUN
+nl_next_measurement,R/phase-d-design-dynamics.R:75,"formula,data_template,parameters,predictor,candidates,existing,
+                                criterion=c(""D"",""A"",""E"",""c""),sigma=1,c_vector=NULL","nl_next_measurement(
+  formula,
+  data_template,
+  parameters,
+  predictor,
+  candidates,
+  existing,
+  criterion = c(""D"", ""A"", ""E"", ""c""),
+  sigma = 1,
+  c_vector = NULL
+)",MATCH,True,3,3,NOT RUN
+nl_ode_solve,R/dynamic.R:31,"state,times,func,parms,method=""lsoda"",...","nl_ode_solve(state, times, func, parms, method = ""lsoda"", ...)",MATCH,True,3,3,NOT RUN
+nl_pinn,R/phase-e-sciml.R:285,"data,problem=c(""richards_1d"",""logistic_growth"",""first_order_nutrient""),time,response,depth=NULL,
+                    covariates=character(),parameters=numeric(),estimate_parameters=FALSE,hidden=c(24,24),maxiters=1500,
+                    strategy=c(""weighted_interval"",""grid""),collocation_points=500,seed=20260817,julia=NULL,output_dir=NULL,dry_run=FALSE","nl_pinn(
+  data,
+  problem = c(""richards_1d"", ""logistic_growth"", ""first_order_nutrient""),
+  time,
+  response,
+  depth = NULL,
+  covariates = character(),
+  parameters = numeric(),
+  estimate_parameters = FALSE,
+  hidden = c(24, 24),
+  maxiters = 1500,
+  strategy = c(""weighted_interval"", ""grid""),
+  collocation_points = 500,
+  seed = 20260817,
+  julia = NULL,
+  output_dir = NULL,
+  dry_run = FALSE
+)",MATCH,True,3,3,NOT RUN
+nl_plot,R/reporting-teaching.R:27,"object,newdata=NULL,interval=""confidence"",level=.95,x=NULL,y=NULL,xlab=NULL,ylab=NULL,group=NULL,boot=NULL,raw_data=NULL,point_alpha=.65,point_size=1.8,...","nl_plot(
+  object,
+  newdata = NULL,
+  interval = ""confidence"",
+  level = 0.95,
+  x = NULL,
+  y = NULL,
+  xlab = NULL,
+  ylab = NULL,
+  group = NULL,
+  boot = NULL,
+  raw_data = NULL,
+  point_alpha = 0.65,
+  point_size = 1.8,
+  ...
+)",MATCH,True,4,4,NOT RUN
+nl_plot_diagnostics,R/reporting-teaching.R:82,object,nl_plot_diagnostics(object),MATCH,True,3,3,NOT RUN
+nl_ppcheck,R/advanced.R:156,"object,...","nl_ppcheck(object, ...)",MATCH,True,3,0,NOT RUN
+nl_predict,R/bootstrap-diagnostics.R:72,"object,newdata=NULL,interval=c(""none"",""confidence"",""prediction""),level=.95,nsim=1000,boot=NULL,seed=20260817,...,band=c(""pointwise"",""simultaneous""),error_model=c(""auto"",""inverse_variance""),prediction_weights=NULL","nl_predict(
+  object,
+  newdata = NULL,
+  interval = c(""none"", ""confidence"", ""prediction""),
+  level = 0.95,
+  nsim = 1000,
+  boot = NULL,
+  seed = 20260817,
+  ...,
+  band = c(""pointwise"", ""simultaneous""),
+  error_model = c(""auto"", ""inverse_variance""),
+  prediction_weights = NULL
+)",MATCH,True,3,3,NOT RUN
+nl_propagate,R/phase-d-computation.R:173,"estimate, vcov, fun, level = 0.95, jitter = 1e-10","nl_propagate(estimate, vcov, fun, level = 0.95, jitter = 1e-10)",MATCH,True,3,3,NOT RUN
+nl_quantile,R/advanced.R:70,"formula,data,start,tau=.5,...","nl_quantile(formula, data, start, tau = 0.5, ...)",MATCH,True,3,3,NOT RUN
+nl_quantile_mixed,R/phase-d-inference.R:26,"y, x, groups, initial, exprNL, covar = NA, tau = 0.5, ...","nl_quantile_mixed(y, x, groups, initial, exprNL, covar = NA, tau = 0.5, ...)",MATCH,True,3,0,NOT RUN
+nl_quantile_mixed_robust,R/phase-d-inference.R:70,"formula, data, start, group, random_params = names(start),
+                                     tau = 0.5, lambda = 1, smooth = 0.05,
+                                     method = ""BFGS"", control = list()","nl_quantile_mixed_robust(
+  formula,
+  data,
+  start,
+  group,
+  random_params = names(start),
+  tau = 0.5,
+  lambda = 1,
+  smooth = 0.05,
+  method = ""BFGS"",
+  control = list()
+)",MATCH,True,3,3,NOT RUN
+nl_register_engine,R/engines.R:18,"name, fit_fn, predict_fn, validate_fn = NULL, version = ""unspecified""","nl_register_engine(name, fit_fn, predict_fn, validate_fn = NULL, version = ""unspecified"")",MATCH,True,0,0,NOT RUN
+nl_report,R/reporting-teaching.R:164,"object,file=""nlrFlow_report.md"",title=""nlrFlow nonlinear regression report"",include_session=TRUE","nl_report(
+  object,
+  file = ""nlrFlow_report.md"",
+  title = ""nlrFlow nonlinear regression report"",
+  include_session = TRUE
+)",MATCH,True,3,3,NOT RUN
+nl_robust,R/advanced.R:29,"formula,data,start,method=""M"",lower=-Inf,upper=Inf,...","nl_robust(formula, data, start, method = ""M"", lower = -Inf, upper = Inf, ...)",MATCH,True,4,4,NOT RUN
+nl_rtmb,R/phase-d-computation.R:36,"objective, parameters, random = NULL, optimize = TRUE,
+                    control = list(), silent = TRUE, ...","nl_rtmb(
+  objective,
+  parameters,
+  random = NULL,
+  optimize = TRUE,
+  control = list(),
+  silent = TRUE,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_saemix,R/advanced.R:120,"model_function,data,psi0,id,predictor,response,parameter_names,covariate_model=NULL,transform_par=rep(0,length(parameter_names)),...","nl_saemix(
+  model_function,
+  data,
+  psi0,
+  id,
+  predictor,
+  response,
+  parameter_names,
+  covariate_model = NULL,
+  transform_par = rep(0, length(parameter_names)),
+  ...
+)",MATCH,True,3,0,NOT RUN
+nl_save_plot,R/reporting-teaching.R:148,"plot,file,width=180,height=120,units=""mm"",dpi=600","nl_save_plot(plot, file, width = 180, height = 120, units = ""mm"", dpi = 600)",MATCH,True,3,3,NOT RUN
+nl_sciml_available,R/phase-e-sciml.R:71,"julia = NULL, check_packages = FALSE","nl_sciml_available(julia = NULL, check_packages = FALSE)",MATCH,True,3,3,NOT RUN
+nl_sciml_diagnose,R/phase-e-sciml.R:390,"object,thresholds=c(rmse_ratio=.20,physics_loss=.05,neural_fraction=.50),seed_fits=NULL","nl_sciml_diagnose(
+  object,
+  thresholds = c(rmse_ratio = 0.2, physics_loss = 0.05, neural_fraction = 0.5),
+  seed_fits = NULL
+)",MATCH,True,3,3,NOT RUN
+nl_sciml_info,R/phase-e-sciml.R:96,,nl_sciml_info(),MATCH,True,3,3,NOT RUN
+nl_sciml_setup,R/phase-e-sciml.R:123,"install = FALSE, julia = NULL,
+                           env_dir = path.expand(""~/.nlrFlow/julia"")","nl_sciml_setup(
+  install = FALSE,
+  julia = NULL,
+  env_dir = path.expand(""~/.nlrFlow/julia"")
+)",MATCH,True,3,3,NOT RUN
+nl_select,R/inference.R:16,"fits, criterion=c(""AICc"",""AIC"",""BIC"",""RMSE"",""CV_RMSE""), k=5, group=NULL, seed=20260817, fold_id=NULL","nl_select(fits, criterion=c(""AICc"",""AIC"",""BIC"",""RMSE"",""CV_RMSE""), k=5, group=NULL, seed=20260817, fold_id=NULL)",MATCH,True,3,3,NOT RUN
+nl_sensitivity,R/phase-d-inference.R:533,"model_fun,ranges,method=c(""local"",""morris"",""sobol""),summary_fun=mean,n=500,delta=.05,seed=20260817","nl_sensitivity(
+  model_fun,
+  ranges,
+  method = c(""local"", ""morris"", ""sobol""),
+  summary_fun = mean,
+  n = 500,
+  delta = 0.05,
+  seed = 20260817
+)",MATCH,True,3,3,NOT RUN
+nl_sequential_discovery,R/phase-d-discovery.R:219,"fits,data_template,predictor,candidates,model_weights=NULL,
+                                    existing=NULL,min_distance=0,n_points=1,noise_adjust=TRUE","nl_sequential_discovery(
+  fits,
+  data_template,
+  predictor,
+  candidates,
+  model_weights = NULL,
+  existing = NULL,
+  min_distance = 0,
+  n_points = 1,
+  noise_adjust = TRUE
+)",MATCH,True,3,3,NOT RUN
+nl_simulate,R/simulation.R:21,"model,x,parameters,sigma=1,distribution=c(""gaussian"",""student""),hetero_power=0,group=NULL,group_effects=NULL,seed=20260817","nl_simulate(
+  model,
+  x,
+  parameters,
+  sigma = 1,
+  distribution = c(""gaussian"", ""student""),
+  hetero_power = 0,
+  group = NULL,
+  group_effects = NULL,
+  seed = 20260817
+)",MATCH,True,4,4,NOT RUN
+nl_start,R/fit.R:15,"data, response, predictor, model","nl_start(data, response, predictor, model)",MATCH,True,3,3,NOT RUN
+nl_state_space,R/phase-d-design-dynamics.R:100,"model,data,method=""ekf"",...","nl_state_space(model, data, method = ""ekf"", ...)",MATCH,True,3,0,NOT RUN
+nl_structural_identify,R/phase-d-inference.R:505,"formula,data,parameters,rel_step=sqrt(.Machine$double.eps),tol=1e-8","nl_structural_identify(
+  formula,
+  data,
+  parameters,
+  rel_step = sqrt(.Machine$double.eps),
+  tol = 1e-08
+)",MATCH,True,3,3,NOT RUN
+nl_surrogate,R/phase-d-design-dynamics.R:178,"parameters,response,method=c(""gp"",""quadratic""),...","nl_surrogate(parameters, response, method = c(""gp"", ""quadratic""), ...)",MATCH,True,3,3,NOT RUN
+nl_surrogate_validate,R/phase-d-design-dynamics.R:202,"object,parameters,response,level=.95","nl_surrogate_validate(object, parameters, response, level = 0.95)",MATCH,True,3,3,NOT RUN
+nl_symbolic,R/phase-d-discovery.R:31,"data,response,predictors,niterations=200,
+                        binary_operators=c(""+"",""-"",""*"",""/""),
+                        unary_operators=c(""exp"",""log"",""sqrt""),maxsize=20,
+                        model_selection=c(""best"",""accuracy"",""score""),
+                        python_env=NULL,seed=20260817,...","nl_symbolic(
+  data,
+  response,
+  predictors,
+  niterations = 200,
+  binary_operators = c(""+"", ""-"", ""*"", ""/""),
+  unary_operators = c(""exp"", ""log"", ""sqrt""),
+  maxsize = 20,
+  model_selection = c(""best"", ""accuracy"", ""score""),
+  python_env = NULL,
+  seed = 20260817,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_table,R/reporting-teaching.R:97,"object,type=c(""parameters"",""fit"",""diagnostics"",""derived"",""native""),render=c(""data.frame"",""gt"",""csv"",""xlsx"",""html"",""pdf"",""png"",""latex"",""rtf"",""docx""),file=NULL,...","nl_table(
+  object,
+  type = c(""parameters"", ""fit"", ""diagnostics"", ""derived"", ""native""),
+  render = c(""data.frame"", ""gt"", ""csv"", ""xlsx"", ""html"", ""pdf"", ""png"", ""latex"", ""rtf"",
+    ""docx""),
+  file = NULL,
+  ...
+)",MATCH,True,3,3,NOT RUN
+nl_teach,R/reporting-teaching.R:193,model,nl_teach(model),MATCH,True,3,3,NOT RUN
+nl_truncated,R/phase-d-inference.R:478,"formula,data,start,lower=-Inf,upper=Inf,sigma_start=1,control=list(maxit=5000)","nl_truncated(
+  formula,
+  data,
+  start,
+  lower = -Inf,
+  upper = Inf,
+  sigma_start = 1,
+  control = list(maxit = 5000)
+)",MATCH,True,3,3,NOT RUN
+nl_tutor,R/reporting-teaching.R:204,interactive=FALSE,nl_tutor(interactive = FALSE),MATCH,True,3,3,NOT RUN
+nl_ude,R/phase-e-sciml.R:240,"data,time,states,covariates=character(),template=c(""generic"",""crop_growth_rue"",""fruit_growth"",""nitrogen_uptake"",""soil_carbon""),
+                   known_parameters=numeric(),known_rhs=NULL,neural_scale=1,hidden=c(16,16),maxiters=600,
+                   learning_rate=.01,weight_decay=1e-6,refine=TRUE,seed=20260817,julia=NULL,output_dir=NULL,dry_run=FALSE","nl_ude(
+  data,
+  time,
+  states,
+  covariates = character(),
+  template = c(""generic"", ""crop_growth_rue"", ""fruit_growth"", ""nitrogen_uptake"",
+    ""soil_carbon""),
+  known_parameters = numeric(),
+  known_rhs = NULL,
+  neural_scale = 1,
+  hidden = c(16, 16),
+  maxiters = 600,
+  learning_rate = 0.01,
+  weight_decay = 1e-06,
+  refine = TRUE,
+  seed = 20260817,
+  julia = NULL,
+  output_dir = NULL,
+  dry_run = FALSE
+)",MATCH,True,3,3,NOT RUN
+nl_ude_discover,R/phase-e-sciml.R:359,"object,predictors,state=NULL,niterations=200,binary_operators=c(""+"",""-"",""*"",""/""),
+                            unary_operators=c(""exp"",""log"",""sqrt""),maxsize=18,seed=20260817,
+                            parallelism=c(""serial"",""multithreading""),deterministic=TRUE,
+                            julia=NULL,output_dir=NULL,dry_run=FALSE","nl_ude_discover(
+  object,
+  predictors,
+  state = NULL,
+  niterations = 200,
+  binary_operators = c(""+"", ""-"", ""*"", ""/""),
+  unary_operators = c(""exp"", ""log"", ""sqrt""),
+  maxsize = 18,
+  seed = 20260817,
+  parallelism = c(""serial"", ""multithreading""),
+  deterministic = TRUE,
+  julia = NULL,
+  output_dir = NULL,
+  dry_run = FALSE
+)",MATCH,True,3,3,NOT RUN
+nl_validate_candidate,R/phase-d-discovery.R:107,"object,predictor,constraints=list(),grid_n=200,
+                                  extrapolation=.1,k=5,template=NULL,tolerance=1e-8","nl_validate_candidate(
+  object,
+  predictor,
+  constraints = list(),
+  grid_n = 200,
+  extrapolation = 0.1,
+  k = 5,
+  template = NULL,
+  tolerance = 1e-08
+)",MATCH,True,3,3,NOT RUN
+nl_wizard,R/wizard.R:32,"data = NULL, response = NULL, predictor = NULL","nl_wizard(data = NULL, response = NULL, predictor = NULL)",MATCH,True,2,2,NOT RUN

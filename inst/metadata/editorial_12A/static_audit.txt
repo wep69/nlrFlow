@@ -1,0 +1,19 @@
+PASS: input manifest matches files and hashes
+PASS: no deleted baseline files
+PASS: R and Julia source unchanged
+PASS: NAMESPACE unchanged
+PASS: Rd and Rmd unchanged
+PASS: 74-block map unchanged
+PASS: 38-row historical backlog unchanged
+PASS: 100 export rows unique and documented
+PASS: 93 scientific entries with >=3 lexical calls
+PASS: 43 assigned existing vignettes
+PASS: five new vignette proposals
+PASS: 40 individual infographic briefs
+PASS: 10 cheatsheet briefs
+PASS: 15 roadmap stages
+PASS: 28 synchronized citation keys
+PASS: 14 datasets match
+PASS: version synchronized
+PASS: native status retained
+18/18 static checks passed. Native NOT RUN.

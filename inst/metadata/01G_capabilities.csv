@@ -1,0 +1,13 @@
+﻿capability,source_status,restriction,target_phase,runtime,scientific_acceptance
+Core NLS/NLS-LM,"Implemented, conditional","Convergence, alignment, domain; optional minpack.lm",03–05,NOT RUN,PENDING
+Model registry,24 registered; 8 prioritized domain revisions,"Remaining 16 model contracts, optimization constraints",04,NOT RUN,PENDING
+Bootstrap/BCa,Implemented for compatible NLS,Independent units; explicit inverse-variance error model; no complex-design certification,06,NOT RUN,PENDING
+Prediction,Conditional pointwise and grid-simultaneous mean bands,No universal interval adapter; cluster predictive intervals blocked,05–06,NOT RUN,PENDING
+Grouped CV/conformal,Implemented conditionally,Exchangeability and pre-specification; prospective time CV/nested selection pending,09,NOT RUN,PENDING
+Model comparison,Restricted Gaussian NLS,Identical response/sample/weights; mathematical nesting declared,05/09,NOT RUN,PENDING
+Mixed models and SAEM,Interfaces present; refits restricted,Convergence and variance/correlation adapters incomplete,07,NOT RUN,PENDING
+Bayesian and approximations,Interfaces present; not accepted for comparative inference,"Observation identity, priors, MCMC, calibration and PSIS-LOO pending",08,NOT RUN,PENDING
+Sensitivity/cubature/identifiability,Numerical corrections implemented,Local rank is not structural proof; Monte Carlo uncertainty pending,06/09/10,NOT RUN,PENDING
+Julia/SciML,Bridge and manifests implemented; execution not validated,Generic UDE and inverse PINN blocked; physical/gradient tests pending,10,NOT RUN,PENDING
+PySR,Portable candidate tables implemented; execution not validated,External environment and equation validation pending,10,NOT RUN,PENDING
+Tables/graphics/documentation,Existing interfaces and 43 vignettes preserved,"Interpretation, three contrasting executed examples, rendering pending",11–12,NOT RUN,PENDING

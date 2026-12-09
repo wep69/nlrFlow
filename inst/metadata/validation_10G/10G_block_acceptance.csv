@@ -1,0 +1,8 @@
+block,capability,source_scope,open_scientific_gate,native_runtime,scientific_acceptance
+68,Neural ODE,Training-only scaling and temporal holdout,"Independent trajectories, repeated seeds, native AD and optimizer",NOT RUN,PENDING
+69,UDE,Mechanistic baseline and neural correction,Native AD; unknown mechanism recovery; generic UDE disabled,NOT RUN,PENDING
+70,PINN,Fixed parameter ODE NNODE and semidiscrete Richards,Inverse PINN disabled; PDE spatial convergence and adaptive loss pending,NOT RUN,PENDING
+71,Missing physics,Known/neural/total decomposition checks,"Physical units, identifiability and external mechanism validation",NOT RUN,PENDING
+72,Symbolic discovery,Single-state search with held-out fidelity,"Native SymbolicRegression/PySR; dimensional constraints, stability, reintegration",NOT RUN,PENDING
+73,SciML diagnostics,"Provenance, sampled-grid residuals and holdout diagnostics",Native execution; adjoint/AD comparisons and calibrated diagnostic thresholds,NOT RUN,PENDING
+74,Design/control,Local D-optimal and deterministic bounded control,"Global design, stochastic control, path constraints, cumulative budgets",NOT RUN,PENDING

@@ -1,4 +1,7 @@
 ---
+resource_files:
+  - figures/F29_global_sensitivity.png
+  - figures/F30_optimal_sampling.png
 title: "Global Sensitivity and Optimal Nonlinear Experimental Design"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +13,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Local, Morris and Sobol sensitivity
@@ -48,3 +52,246 @@ nl_next_measurement(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umo
 ## Method references
 
 Global sensitivity is compared with `GlobalSensitivity.jl` [@Dixit2022]. Nonlinear optimal and sequential design context follows @BubelDesign2025 and @Ghosh2026PICS.
+
+## Monte Carlo precision and local design rank (09D)
+
+Set `B` to resample complete Morris trajectories or paired Sobol rows. `monte_carlo$mcse` gives the bootstrap standard deviation of the computed indices, conditional on the deterministic model and specified independent uniform inputs. It is not uncertainty in fitted parameters or a guarantee of small estimator bias. Check valid/attempted resamples, increase both `n` and `B`, and do not clip negative finite-sample Sobol estimates. Local derivatives report a half-step comparison rather than a stochastic error.
+
+```{r mc-09d, eval=FALSE}
+r <- rbind(a=c(0,1),b=c(0,1))
+z <- nl_sensitivity(function(p) p[1]*p[2],r,"sobol",n=10000,B=200)
+z$indices # theoretical first-order 3/7 and total 4/7 for each input
+z$monte_carlo
+```
+
+For local optimal design, `design_geometry` reports rank on the sensitivity matrix before forming its cross-product. The greedy score still uses a ridge and depends on nominal parameters and units. A full-rank result does not certify a globally optimal design.
+
+## Sensitivity, uncertainty and information are different objects
+
+### Learning objectives
+
+Interpret local derivatives, elementary effects and variance-based indices, select a scalar scientific output, and connect sensitivity matrices to local experimental design. Recognize when an apparently optimal design depends strongly on unverified nominal coefficients.
+
+A local derivative measures how a model output changes for an infinitesimal perturbation at a specified input. For a yield response at a particular dose, the derivative with respect to a rate parameter may be large even if the rate is known precisely. A parameter standard error instead describes uncertainty under a sampling or posterior model. A global sensitivity measure describes the variation induced when inputs vary according to specified ranges and distributions. The ranking of parameters can change if the ranges or the output are changed from yield at harvest to cumulative biomass over a season. A useful sensitivity study starts by choosing an output and specifying a scientifically defensible input distribution.
+
+For a deterministic response $Y=f(X)$ with independent inputs and finite positive output variance, the first-order Sobol index is $S_i=\operatorname{Var}(E[Y\mid X_i])/\operatorname{Var}(Y)$. The total index is $T_i=E[\operatorname{Var}(Y\mid X_{-i})]/\operatorname{Var}(Y)$. The difference contains interactions involving that input. Independent-input formulas cannot be used uncritically with correlated posterior draws. In the present implementation, uniform ranges define the reference inputs; the researcher must justify them. If output variance is zero the normalized indices are undefined. Negative finite-sample estimates should be retained for diagnostic inspection, not clipped to create a more attractive plot.
+
+Morris elementary effects compare the change in output to a finite input displacement within a designed trajectory. The mean absolute effect can screen for influential parameters, while dispersion across trajectories may indicate nonlinearity or interaction. It is not an exact Sobol index or an additive variance decomposition. Large effects can reflect a chosen wide parameter range rather than intrinsic biological importance. Resampling whole trajectories avoids treating the elementary effects calculated within one trajectory as independently sampled designs.
+
+### Laboratory: analytical Sobol reference
+
+For independent uniform $U,V$ on $[0,1]$ and $Y=UV$, $E(Y)=1/4$ and $E(Y^2)=1/9$. Thus $\operatorname{Var}(Y)=7/144$. Since $E(Y\mid U)=U/2$, the first-order numerator is $1/48$, giving $S_U=S_V=3/7$. Conditioning on $V$, the conditional variance is $V^2/12$; its expectation is $1/36$, so $T_U=T_V=4/7$. The remaining variance fraction $1/7$ is an interaction. This calculation supplies a known reference rather than an empirical estimate for an agronomic system.
+
+```{r lab23-sobol}
+v <- 1/9-1/16
+S <- (1/48)/v; T <- (1/36)/v
+stopifnot(abs(S-3/7)<1e-12,abs(T-4/7)<1e-12)
+c(first=S,total=T,interaction=1-2*S)
+```
+
+### Problem 1: additive and interactive models
+
+For $Y=U+2V$, independent uniform inputs contribute variances $1/12$ and $4/12$. Thus the first-order and total fractions are 0.2 and 0.8. Compare with the product model: each first-order index is smaller than the corresponding total index for the product, because the influence of one input depends on the other. In soil sorption, a capacity and an affinity parameter may have an analogous interaction over a chosen concentration range. The numerical values here are only mathematical examples. Do not transport them to Langmuir coefficients without calculating the appropriate output distribution.
+
+## Designing a measurement, rather than just measuring sensitivity
+
+For independent Gaussian observations with known SDs, let $j(x)$ be the sensitivity row at a candidate dose. The local information is $I=I_0+\sum_x j(x)^Tj(x)/\sigma_x^2$. D-optimality maximizes the log determinant of a positive-definite information matrix, A-optimality minimizes the trace of its inverse, E-optimality targets the smallest eigenvalue, and c-optimality focuses on a declared linear parameter contrast. They do not necessarily choose the same experimental doses. Parameter units and contrast scaling matter, especially for trace or eigenvalue criteria. A ridge may permit stable numerical scoring of an initially rank-deficient design but does not create observed information.
+
+### Laboratory: exhaustive reference on a small design
+
+```{r lab23-design}
+x <- c(.2,1,3,6,12,25)
+J <- cbind(-expm1(-.3*x),8*x*exp(-.3*x))
+I0 <- diag(.01,2)
+pairs <- combn(seq_along(x),2)
+ld <- apply(pairs,2,function(i) as.numeric(determinant(I0+crossprod(J[i,,drop=FALSE]),logarithm=TRUE)$modulus))
+chosen <- pairs[,which.max(ld)]
+list(dose=x[chosen], log_det=max(ld))
+stopifnot(length(chosen)==2,all(is.finite(ld)))
+```
+
+### Problem 2: changing the precision of a measurement
+
+If an observation at a candidate dose has SD twice that at another dose with identical gradient, its information contribution is one quarter as large. A design based on unweighted sensitivities can select expensive or noisy measurements inefficiently. Use precision weights only when their meaning and source are justified. For repeated measurements sharing a random plot effect, the independent-row information formula does not apply directly; the covariance must be represented at the correct unit. The package's local design should not be described as solving the general correlated-design problem.
+
+### Problem 3: nominal parameter uncertainty
+
+Imagine an early-rate parameter that may be 0.05 or 0.5 per day. The time at which a response begins to flatten can differ by an order of magnitude. Optimizing at one nominal value can concentrate samples too early or too late for the other scenario. Compare plans at both values, impose feasible time windows, and retain some early and late observations for scientific interpretation. An ensemble of nominal plans is a sensitivity analysis of the design, not automatically a Bayesian optimal design. A greedy search may be compared with exhaustive search for a small candidate set; it has no general global optimality guarantee.
+
+## Documentation of the design
+
+Report the independent measurement unit, candidate grid, feasible range, nominal parameters, scale, precision model, initial information, ridge, criterion and chosen points. Recalculate rank on the sensitivity matrix before forming the cross-product. Repeat the global sensitivity calculation with larger Monte Carlo samples and report the estimator precision separately from parameter-estimation uncertainty. Planned F29 and F30 illustrations will show local and global sensitivity and the selection of informative times; neither should imply automatic optimality beyond the assumed model.
+
+## Local derivative, screening and variance decomposition
+
+### State the quantity being perturbed
+
+A parameter sensitivity is the response of a specified output to a perturbation of an input. The output might be biomass at a fixed day, total water uptake over a season, time to attain a target, or profit at an optimal dose. Sensitivity indices for these quantities can differ even when they use the same mechanistic model. An input can be a fitted parameter, a measured soil property or a management variable. Their distributions and their scientific interpretations are not interchangeable. A range of feasible irrigation doses is not a posterior distribution of a parameter. Define the input space and output before calculating a sensitivity index.
+
+For a differentiable response $f(x;\theta)$, a local derivative $\partial f/\partial\theta_j$ has units of response per unit of the parameter. A dimensionless elasticity, when both the response and parameter are nonzero, is $\theta_j(\partial f/\partial\theta_j)/f$. Near zero response, elasticity can be undefined or numerically huge despite a modest raw derivative. In a signed net photosynthetic response, the compensation point makes relative sensitivities especially problematic. Report derivatives in physical units or use a declared reference scale rather than automatically dividing by the response. Local derivatives describe a neighborhood, not an entire range of plausible input values.
+
+For $f(x)=A x/(K+x)$, the derivative with respect to $A$ is $x/(K+x)$ and with respect to $K$ is $-Ax/(K+x)^2$. The elasticities are one and $-K/(K+x)$ for positive inputs. At high concentrations, the response is relatively insensitive to the half-saturation parameter and still sensitive to the asymptote. At low concentrations, both parameters matter but their effects can compensate. Choosing a high-concentration measurement solely because its sensitivity to the asymptote is large may leave the half-saturation parameter unresolved. To estimate both, information across several distinct concentrations is required.
+
+```{r lab23-elasticity-r2}
+x <- c(.1,1,5,20); A <- 8; K <- 3
+f <- A*x/(K+x)
+J <- cbind(A=x/(K+x),K=-A*x/(K+x)^2)
+E <- sweep(sweep(J,2,c(A,K),"*"),1,f,"/")
+stopifnot(max(abs(E[,1]-1))<1e-12,max(abs(E[,2]+K/(K+x)))<1e-12)
+cbind(x,f,E)
+```
+
+### Morris screening as a collection of finite changes
+
+On normalized inputs in $[0,1]^p$, the elementary effect for a step $\Delta$ in coordinate $j$ is $[f(u+\Delta e_j)-f(u)]/\Delta$. Repeating this calculation across multiple trajectories gives a distribution of elementary effects. The mean of signed effects can be small because positive and negative effects cancel. The mean absolute effect, commonly denoted $\mu^*$, avoids that cancellation. Their standard deviation can reflect nonlinearity, interaction or both, so it does not isolate an interaction term. A variable whose effects have a large dispersion may merit further study even when its mean effect is close to zero.
+
+Consider $f(u,v)=u(2v-1)$ on the unit square. The elementary effect of $u$ equals $2v-1$ regardless of the step, provided the trajectory stays in the domain. For two levels $v=0.25$ and $0.75$, the signed effects are minus and plus one half. The signed mean is zero while the absolute mean is one half. A screening based on the signed mean would incorrectly conclude that the first input has no influence. If the sign is scientifically relevant, preserve the individual effects and examine how they depend on the other inputs. Reversing an input scale or altering its feasible range changes the elementary effect. Document the normalization and transformation used.
+
+```{r lab23-morris-r2}
+f <- function(u,v) u*(2*v-1)
+v <- c(.25,.75); h <- .2; u <- .4
+ee <- (f(u+h,v)-f(u,v))/h
+stopifnot(abs(mean(ee))<1e-12,abs(mean(abs(ee))-.5)<1e-12)
+c(mu=mean(ee),mu_star=mean(abs(ee)),sd=sd(ee))
+```
+
+For a Monte Carlo uncertainty assessment, resample the entire trajectories, not individual elementary effects independently when the trajectory is the randomization unit. A resampling interval for $\mu^*$ quantifies numerical sampling variability conditional on the chosen input law. It is not an interval for the scientific parameter or a guarantee that the variable is causal. The Morris algorithm is useful for screening large input spaces before more expensive variance-based analyses. Screening should not remove a scientifically necessary variable solely because a chosen output has low sensitivity over a narrow range.
+
+### Deriving first-order and total-effect indices
+
+For independent inputs and finite nonzero output variance $V=\mathrm{Var}(Y)$, the first-order index is $S_j=\mathrm{Var}(E[Y\mid X_j])/V$. The total-effect index is $T_j=E[\mathrm{Var}(Y\mid X_{-j})]/V$. In a functional ANOVA decomposition, the latter contains all variance components involving input $j$. For an additive function the first-order and total-effect indices coincide, whereas interactions can separate them. If a model is constant, variance is zero and the indices are undefined. A normalized estimate outside the unit interval can arise from finite Monte Carlo error; do not silently truncate it and hide that evidence.
+
+A pick-freeze construction uses independent matrices $A$ and $B$ drawn from the input distribution, and a hybrid matrix $C_j$ equal to $A$ except for column $j$ taken from $B$. Then the squared difference of outputs from $A$ and $C_j$, divided by twice the output variance, estimates $T_j$. The corresponding difference of outputs from $B$ and $C_j$ estimates the complement of $S_j$. The interpretation depends on the orientation of the hybrid matrix. Reversing the roles of $A$ and $B$ without changing the formulas can swap or corrupt the estimates. Jansen (1999) discusses variance-based designs and estimators: [article](https://www.sciencedirect.com/science/article/pii/S0010465598001544).
+
+```{r lab23-jansen-r2}
+set.seed(231202)
+N <- 20000; A <- matrix(runif(2*N),N,2); B <- matrix(runif(2*N),N,2)
+f <- function(X) X[,1]*X[,2]
+fa <- f(A); fb <- f(B); V <- var(c(fa,fb))
+ans <- sapply(1:2,function(j) {
+  C <- A; C[,j] <- B[,j]; fc <- f(C)
+  c(first=1-mean((fb-fc)^2)/(2*V),total=mean((fa-fc)^2)/(2*V))
+})
+ans
+```
+
+For the independent uniform product example, the analytical indices are $3/7$ and $4/7$. The numerical exercise approximates these quantities; its estimates are not fixed to exact values. Repeat the calculation with a larger sample and inspect changes relative to the Monte Carlo precision. Preserve the paired structure in resampling because each hybrid uses the same base rows. Standard Sobol decomposition does not apply unchanged when inputs are correlated, such as fitted nonlinear parameters with a strong posterior dependence. Independent artificial draws can generate combinations excluded by the fitted likelihood or physical constraints. A joint uncertainty propagation study may be more relevant than conventional independent-input Sobol indices in that setting.
+
+## Optimal experiment design targets precision, not merely large slopes
+
+### Information increments and the determinant lemma
+
+Consider a local information matrix $M$ based on previously chosen measurements, and a candidate scalar measurement with sensitivity vector $j$ and known variance $s^2$. Its information increment is $j j^T/s^2$. When $M$ is positive definite, the determinant lemma gives
+
+$$\log\det(M+j j^T/s^2)-\log\det M=\log(1+j^TM^{-1}j/s^2).$$
+
+This formula shows why a measurement whose sensitivity lies along a previously weak direction can be valuable even if its raw derivative is modest. It also provides a stable reference for a greedy D-optimal selection. An initial positive definite matrix can represent prior information or a numerical regularizer; these interpretations are not equivalent. A ridge inserted only for computation must not be reported as measured experimental information. A final design can remain deficient in experimental rank even when the total matrix including the ridge is full rank.
+
+```{r lab23-determinant-r2}
+M <- matrix(c(2,.5,.5,1),2,2); j <- c(1,2); s <- .8
+ld <- function(X) as.numeric(determinant(X,logarithm=TRUE)$modulus)
+direct <- ld(M+tcrossprod(j)/s^2)-ld(M)
+lemma <- log1p(drop(t(j)%*%solve(M,j))/s^2)
+stopifnot(abs(direct-lemma)<1e-12)
+c(direct=direct,lemma=lemma)
+```
+
+D-optimality reduces the local volume of the joint parameter uncertainty ellipsoid, under the assumptions linking inverse information to covariance. A-optimality instead targets a trace of covariance and is sensitive to parameter scaling. A c-optimal design targets the variance of a particular linear combination, or a smooth nonlinear estimand after local linearization. A choice of design should reflect the scientific question. For example, a design aiming to estimate the asymptote and half-saturation simultaneously may be different from one aiming only to estimate a response at an operational dose. Define which coefficients or functions are relevant before comparing determinants.
+
+### Worked precision comparison
+
+Suppose two independent observations have sensitivity vectors $(1,0)$ and $(0,1)$. If they have unit variances, the information matrix is the identity. If the second observation is measured with SD two, its information contribution is divided by four and the variance of its corresponding estimated coefficient is four times as large in the local linear reference. An additional measurement at the first point increases the already strong direction; a measurement at the second point may give a larger increase in determinant if its precision is sufficient. Instrument selection and measurement location therefore jointly affect a design. In a soil experiment, samples at extreme suction may be more difficult to measure and more variable. The most discriminating or sensitive nominal pressure is not automatically the most informative once noise is considered.
+
+### Parameter uncertainty and feasible designs
+
+Nonlinear optimal design is usually local because the sensitivity matrix depends on unknown parameters. An initial pilot study can supply nominal values. Evaluate several plausible parameter settings and inspect whether the proposed sampling schedule changes. A design that is excellent at one growth rate can miss the transition entirely at another. A conservative strategy might select points covering a broader interval or optimize an explicitly weighted average of the criterion across parameter scenarios. That extension is a design exercise, not a claim of automatic Bayesian or minimax optimality in `nl_design()`. If scenario weights are arbitrary, report the scenario comparison rather than a single supposedly optimal schedule.
+
+Feasibility is a separate constraint. A destructive biomass measurement consumes a plant. Repeated nondestructive measurements may be correlated and require a block covariance rather than a sum of independent scalar contributions. Sampling all selected times on one plant does not create independent experimental units. Minimum spacing may be appropriate when measurements are operationally expensive, while replicating a time can be desirable for precision. Incorporate labor, instrument availability, destructive sampling and randomization into the candidate design before optimization. For a small feasible grid, compare the greedy design with exhaustive search; for a large grid, report the criterion achieved and the heuristic's limitations instead of asserting global optimality.
+
+## Applied design assignment
+
+A soil fertility researcher plans a dose-response experiment with eight independent plots and can choose four distinct dose levels. Compare a design intended to estimate the two saturation parameters with one intended to predict response near a declared economic threshold. For the first, inspect the rank and determinant of the information matrix; for the second, use the gradient of the target response and inverse information to compare local prediction variance. Reserve at least some capacity for replication and estimate measurement precision from independent pilot plots. Evaluate the design at two plausible half-saturation values and explain whether the decision is sensitive to that choice. Do not treat repeated measurements within a plot as additional independent dose replicates. A planned infographic should separate a parameter perturbation, the distribution of global sensitivity effects and the geometric information gain of a new measurement. All example axes and input ranges must be labeled; the visual should not imply that sensitivity, uncertainty and identifiability are the same quantity.
+
+## Case conference: choosing concentrations for a soil sorption experiment
+
+Suppose a laboratory can perform six independent equilibrium measurements and wishes to estimate a finite sorption capacity and a half-saturation concentration. A preliminary experiment suggests a Langmuir-like mean $f(x)=Qx/(K+x)$, with $Q=100$ milligrams per kilogram and $K=4$ milligrams per liter. These values are hypothetical, not estimates from the teaching dataset. The available concentrations range from 0.1 to 40 milligrams per liter. The laboratory may wish to estimate both coefficients, but the agronomist primarily cares about sorption at a concentration of 2 milligrams per liter. These two objectives need not lead to the same design.
+
+In the local independent-error approximation, a candidate design consists of a set of concentrations and their measurement precisions. Each row contributes an outer product of its derivative vector divided by its observation variance. For a given target $g(\theta)=f(2;\theta)$, the local target variance is $\nabla g^TM^{-1}\nabla g$. A design minimizing that quantity can concentrate information on the particular direction that determines the response at concentration two. A design maximizing the determinant aims to resolve the joint parameter vector. Neither criterion universally dominates the other. If the main scientific goal changes from capacity estimation to predicting sorption under a specified field condition, the design objective should be revised and declared rather than selected after examining the data.
+
+### Laboratory: compare objectives on the same feasible grid
+
+The following calculation enumerates all pairs of distinct concentrations for a deliberately small design. It is an independent local linearization of the nonlinear model, not an execution of the package's design algorithm. Assume known unit observation variance and independent measurements. For a real experiment, replicate plots or samples and allow estimation of the residual variance. A two-point design with two mean parameters has no residual degrees of freedom if its variance is unknown.
+
+```{r lab23-c-opt-r2}
+grad <- function(x,Q=100,K=4) cbind(Q=x/(K+x),K=-Q*x/(K+x)^2)
+x <- c(.1,.5,2,4,10,40)
+sets <- combn(seq_along(x),2)
+cvec <- drop(grad(2))
+result <- t(apply(sets,2,function(i) {
+  M <- crossprod(grad(x[i]))
+  c(logD=as.numeric(determinant(M,logarithm=TRUE)$modulus),
+    target_variance=drop(t(cvec)%*%solve(M,cvec)))
+}))
+tab <- data.frame(first=x[sets[1,]],second=x[sets[2,]],result)
+tab[which.max(tab$logD),]; tab[which.min(tab$target_variance),]
+```
+
+The two selected pairs should be interpreted according to their stated criteria. The independent Python calculation gives a minimum target variance of approximately 0.902669, compared with variance one for a design that directly measures the target and exactly estimates both coefficients. This lower value is possible because the linearized target can be estimated using both measurements. The minimum was cross-checked using squared interpolation weights rather than assumed to be one. A small target variance at concentration two does not imply precision for the asymptote, and a large determinant does not automatically minimize variance at that concentration. Because the design contains only two independent observations, this is a geometric example rather than a complete practical experiment. A field design must also accommodate randomization, replication, error estimation and feasible measurement ranges. Add the remaining four measurements using a prespecified rule, for example by evaluating the incremental criterion and imposing independent replication, and compare the resulting design with a balanced alternative.
+
+### Worked problem: what if the preliminary half-saturation estimate is wrong?
+
+Suppose the plausible range for $K$ includes 2, 4 and 8 milligrams per liter. Sensitivities change across that range. If all measurements are far below the true $K$, the two derivative columns become nearly proportional and the ratio $Q/K$ may be much better estimated than either parameter separately. If all measurements are far above it, response is close to $Q$ and the experiment supplies little information about $K$. A design spanning low, intermediate and high concentrations can protect against some of this uncertainty. Evaluate each candidate pair at all three nominal values before committing to one. A maximin comparison of log determinants would optimize the worst of these values; a weighted-average comparison requires explicit scenario weights. Neither is the same as integrating the information matrix and then taking its determinant, because the logarithm of the determinant is nonlinear.
+
+```{r lab23-nominal-r2}
+Kgrid <- c(2,4,8)
+score <- sapply(Kgrid,function(K) apply(sets,2,function(i) {
+  M <- crossprod(grad(x[i],K=K))
+  as.numeric(determinant(M,logarithm=TRUE)$modulus)
+}))
+worst <- apply(score,1,min); average <- rowMeans(score)
+choice <- c(maximin=which.max(worst),average=which.max(average))
+data.frame(rule=names(choice),first=x[sets[1,choice]],second=x[sets[2,choice]])
+```
+
+This calculation extends the teaching reference beyond a single nominal parameter setting. It does not claim that `nl_design()` automatically performs maximin or Bayesian optimal design. For actual fitted parameter draws, check their scientific admissibility and dependence. Sampling marginal parameter intervals independently can generate unrealistic combinations. A pilot likelihood or posterior may supply a joint distribution, but uncertainty in the observation law may still require separate scenarios. Repeat the design after a pilot measurement if the initial nominal uncertainty is large.
+
+### Interactions and the interpretation of global sensitivity
+
+Imagine that nitrogen availability and soil water jointly determine growth through a product of two normalized stress factors. Each factor can have a modest average effect over the chosen input range, yet their interaction can matter for the prediction of biomass. The earlier uniform-product example has first-order indices that sum to six sevenths, leaving one seventh of the variance attributable to interaction. Total-effect indices sum to eight sevenths because the interaction is counted in both. The total sum exceeding one is not an error. If the inputs are sampled from a narrow wet-season range, the water index may be small; expanding the study to dry seasons can increase it. The index characterizes the chosen input law, not an intrinsic universal importance score of water in plant biology. Report the input ranges and distributions along with the indices, and avoid interpreting the output variance decomposition as a causal partition of observed field variation.
+
+### Report the uncertainty and the decision together
+
+A sensitivity report should describe the model, units, output quantity, input distributions, estimator, random seed, numerical sample size and uncertainty of the computed indices. A design report should additionally describe the nominal coefficients, information from earlier measurements, candidate grid, error variances, feasibility constraints, criterion and optimization strategy. A chosen measurement that violates the design protocol is not scientifically optimal, even if it has the best numerical score. Include a comparison with a simple reference design and identify whether the reported optimum is exact for a small enumerated grid or merely heuristic. This exercise links local design precision to the global uncertainty of the scientific scenario. It also provides a reproducible basis for explaining why a particular concentration, time or instrument was selected.
+
+### Worked problem: correlated measurements change information
+
+Two measurements on one soil column have the same sensitivity to a single coefficient, equal to one, and marginal variances one. If their correlation is $\rho$, their joint information is $\mathbf 1^T\Sigma^{-1}\mathbf 1=2/(1+\rho)$. At zero correlation it equals two. At correlation 0.8 it is approximately 1.111, much less than the contribution from two independent columns. The formula follows by inverting the two-by-two covariance matrix; it is valid for $-1<\rho<1$. This example is not a correction implemented automatically by the scalar independent-observation design helper. It explains why a measurement schedule that maximizes an independence-based determinant can overstate information if all readings come from one experimental unit.
+
+```{r lab23-correlated-r2}
+rho <- .8; S <- matrix(c(1,rho,rho,1),2,2)
+I <- sum(solve(S,rep(1,2)))
+stopifnot(abs(I-2/(1+rho))<1e-12)
+I
+```
+
+A design intended to estimate parameters of a mixed-effects growth model must also consider between-plant variability, covariance parameters and the intended population-level inference. A conditional mean sensitivity alone is insufficient for that general problem. For a preliminary design, compare several plausible covariance scenarios, and report the independent-row approximation if it is used. If several candidate pairs tie to numerical precision in the c-optimal example, retain all tied pairs for scientific comparison. Operational constraints or the precision of other estimands can then justify choosing among them. The numerical ranking is evidence about a declared objective, not an instruction to ignore the remainder of the experimental design.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F29 | Global sensitivity {#fig-f29}
+
+```{r infographic-f29-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F29. Morris screening and Sobol variance decomposition answer complementary questions about input influence under specified input distributions.", fig.alt="Three-panel conceptual diagram: Morris elementary effects from trajectories through parameter space. conceptual µ* vs σ diagram, no numbers. Sobol first-order and total-order indices as different variance contributions.", error=FALSE}
+knitr::include_graphics("figures/F29_global_sensitivity.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F30 | Optimal sampling {#fig-f30}
+
+```{r infographic-f30-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F30. Local optimal sampling uses model sensitivities and observation precision to choose informative measurements within a specified design space.", fig.alt="Three-panel conceptual diagram: candidate observation times and two distinct sensitivity curves. candidate rows build information matrix JᵀWJ. selected time set after local greedy optimization and feasibility check.", error=FALSE}
+knitr::include_graphics("figures/F30_optimal_sampling.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

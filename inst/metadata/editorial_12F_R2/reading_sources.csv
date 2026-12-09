@@ -1,0 +1,7 @@
+vignette,source,url,scope
+v13,Raue et al. (2009),https://doi.org/10.1093/bioinformatics/btp358,Profile likelihood
+v16,Varma and Simon (2006),https://doi.org/10.1186/1471-2105-7-91,Nested assessment
+v22,"Dunn, Wasserman and Ramdas (2023)",https://robinmdunn.github.io/publication/conformal/,Hierarchical calibration
+v23,Jansen (1999),https://www.sciencedirect.com/science/article/pii/S0010465598001544,Variance-based designs
+v28,La Cava et al. (2021),https://cavalab.org/srbench/,Benchmark protocols
+v29,Optimal Experimental Design for Model Discrimination,https://pmc.ncbi.nlm.nih.gov/articles/PMC2743521/,Discrimination objectives

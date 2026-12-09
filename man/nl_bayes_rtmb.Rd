@@ -7,7 +7,8 @@
 nl_bayes_rtmb(
   model,
   method = c("optimize", "sample", "variational", "classic"),
-  ...
+  ...,
+  backend_args = list()
 )
 }
 \arguments{
@@ -16,6 +17,8 @@ nl_bayes_rtmb(
 \item{method}{One of \code{optimize}, \code{sample}, \code{variational}, or \code{classic}.}
 
 \item{...}{Arguments passed to the selected model method.}
+
+\item{backend_args}{Optional named list of native arguments, including native \code{method}.}
 }
 \value{
 An \code{nlr_bayesrtmb_fit} object.
@@ -24,14 +27,44 @@ An \code{nlr_bayesrtmb_fit} object.
 Routes a pre-built \code{BayesRTMB} model to MAP/Laplace optimization, NUTS,
 automatic-differentiation variational inference, or the package's classical
 route. Model construction remains explicit so priors, constraints and latent
-variables are visible and reproducible.
+variables are visible and reproducible. Native optimization or variational diagnostics are retained without automatic interpretation.
 }
 \examples{
 \dontrun{
-# Agronomy: mdl <- BayesRTMB::rtmb_model(code, data=list(...)); nl_bayes_rtmb(mdl,"optimize")
-# Soil: the same RTMB model definition can be checked rapidly with MAP/Laplace.
-# nl_bayes_rtmb(soil_mdl,"optimize",laplace=TRUE)
-# Physiology: use ADVI as a fast sensitivity analysis before NUTS.
-# nl_bayes_rtmb(phys_mdl,"variational")
+# Synthetic crop growth: optimize.
+set.seed(610)
+x <- 1:20; y <- 12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25)
+code <- BayesRTMB::rtmb_code(
+  setup={X <- .data$x; Y <- .data$y},
+  parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
+  transform={x <- X; mu <- exp(a)/(1+exp(-exp(b)*(x-8)))},
+  model={Y ~ normal(mu,sigma); a ~ normal(2.5,0.5);
+          b ~ normal(-1,0.6); sigma ~ exponential(1)})
+mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
+nl_bayes_rtmb(mdl,method="optimize")
+
+# Synthetic soil saturation: variational.
+set.seed(611)
+x <- 1:20; y <- 9*x/(4+x)+rnorm(length(x),0,.25)
+code <- BayesRTMB::rtmb_code(
+  setup={X <- .data$x; Y <- .data$y},
+  parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
+  transform={x <- X; mu <- exp(a)*x/(exp(b)+x)},
+  model={Y ~ normal(mu,sigma); a ~ normal(2,0.5);
+          b ~ normal(1.4,0.6); sigma ~ exponential(1)})
+mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
+nl_bayes_rtmb(mdl,method="variational")
+
+# Synthetic physiological recovery: optimize.
+set.seed(612)
+x <- 1:20; y <- 7*(1-exp(-.2*x))+rnorm(length(x),0,.25)
+code <- BayesRTMB::rtmb_code(
+  setup={X <- .data$x; Y <- .data$y},
+  parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
+  transform={x <- X; mu <- exp(a)*(1-exp(-exp(b)*x))},
+  model={Y ~ normal(mu,sigma); a ~ normal(2,0.5);
+          b ~ normal(-1.6,0.6); sigma ~ exponential(1)})
+mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
+nl_bayes_rtmb(mdl,method="optimize")
 }
 }

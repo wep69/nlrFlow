@@ -31,7 +31,7 @@ Evaluates the noise-free sensitivity/Jacobian matrix of the nonlinear mean on
 a supplied design and uses singular values to detect locally aliased parameter
 directions. This is a \emph{local structural screen}, not a proof of global
 structural identifiability. ODE models requiring formal differential-algebraic
-identifiability should be checked with specialized symbolic software.
+identifiability should be checked with specialized symbolic software. The two-step diagnostic compares numerical ranks and relative column changes; even a stable result does not establish global uniqueness.
 }
 \examples{
 o<-nl_data("okra_growth_means"); nl_structural_identify(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o,c(Asym=18,k=.4,xmid=4))

@@ -7,7 +7,7 @@
 nl_sciml_setup(
   install = FALSE,
   julia = NULL,
-  env_dir = path.expand("~/.nlrFlow/julia")
+  env_dir = .nl_sciml_project()
 )
 }
 \arguments{
@@ -29,4 +29,8 @@ Julia itself.
 nl_sciml_setup(install = FALSE)
 nl_sciml_setup(FALSE)$packages
 nl_sciml_setup(FALSE)$environment
+}
+
+\details{
+The default environment respects NLRFLOW_JULIA_PROJECT. First installation resolves dependencies together. Existing Project.toml and Manifest.toml are instantiated, not deliberately updated, with hashes checked. Use the Julia version recorded in the manifest; incomplete environments are rejected. No certified lock is bundled.
 }

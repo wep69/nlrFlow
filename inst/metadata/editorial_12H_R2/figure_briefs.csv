@@ -1,0 +1,8 @@
+id,vignette,brief,scientific_caution,status
+F04,v43,"Logistic, Gompertz and Richards with marked inflection and half-response on common time axes",Explicit parameter conventions; hypothetical values,PLANNED
+F05,v44,"Response, AGR and acceleration aligned on common support; threshold segment highlighted",Distinct physical units; unavailable endpoints not zeros,PLANNED
+F09,v43,Water retention curve vs suction magnitude with characteristic scale,Do not label characteristic scale as measured air entry,PLANNED
+F11,v43,Gross and net photosynthetic response with compensation and half-gross landmark,Gross vs net asymptotes and units,PLANNED
+F38,v45,Reference and target at three common doses; additive and ratio panels,Shared covariance; no continuous confidence band,PLANNED
+F39,v46,"Precise small, imprecise small and large effects plus posterior boundary masses",Label unadjusted intervals and adjusted claims separately,PLANNED
+F40,v47,"Signed derivative terms, absolute magnitudes, cancellation, evidence-to-report workflow",No causal interpretation or confidence interval for seed spread,PLANNED

@@ -15,7 +15,7 @@ Update date: 2026-08-17. Version 0.3.0.9000.
 | Bayesian nonlinear/multilevel | `nl_bayes()` | `brms`/Stan | Optional adapter |
 | PSIS-LOO/stacking | `nl_bayes_compare()` | `loo` | Optional adapter |
 | Automatic differentiation | `nl_rtmb()`, `nl_ad()` | `RTMB` | Optional adapter |
-| MAP/NUTS/Laplace/ADVI routing | `nl_bayes_rtmb()`, `nl_bayes_approx()` | `BayesRTMB` | Optional adapter; method availability checked at runtime |
+| MAP/NUTS/Laplace/ADVI routing | `nl_bayes_rtmb()`, `nl_bayes_approx()` | `BayesRTMB`; base R local Gaussian option | 08D: native integration versus local posterior; diagnostics not certification |
 | Nonlinear mixed quantiles | `nl_quantile_mixed()` | `qrNLMM::QRNLMM` | Optional adapter |
 | Resistant mixed-quantile sensitivity | `nl_quantile_mixed_robust()` | internal smoothed pinball + penalized group deviations | Experimental sensitivity estimator; **not cGAL** |
 | Split conformal | `nl_conformal()` | internal finite-sample calibration | Core implementation; marginal coverage relies on exchangeability/calibration design |
@@ -33,7 +33,7 @@ Update date: 2026-08-17. Version 0.3.0.9000.
 | GP discrepancy | `nl_gp_discrepancy()` | `DiceKriging::km` on residuals | Sequential discrepancy diagnostic, not full joint calibration |
 | Surrogate | `nl_surrogate()` | quadratic response surface or `DiceKriging` GP | Must be checked with `nl_surrogate_validate()` |
 | Deterministic propagation | `nl_propagate()` | spherical-radial sigma-point/cubature-like rule | Transparent approximation, not claimed as the 2025 sparse cubature method |
-| ABC | `nl_abc()` | rejection ABC | Transparent baseline |
+| ABC | `nl_abc()` | rejection ABC | 08D: fixed epsilon or adaptive fraction; failure ledger |
 | Symbolic regression | `nl_symbolic()` | PySR via `reticulate` | Optional hypothesis generator |
 | Candidate validation | `nl_validate_candidate()` | internal constraints + extrapolation + K-fold CV | Core validation layer |
 | Equation discovery workflow | `nl_discover()` | registry/candidate fitting + validation | Does not promote an equation automatically |

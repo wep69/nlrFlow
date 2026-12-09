@@ -23,6 +23,9 @@ An \code{nlrfit} with engine \code{quantile}.
 \description{
 Fits nonlinear conditional quantiles through \code{quantreg::nlrq}, useful when nonlinear effects differ across the response distribution.
 }
+\details{
+Fit one quantile per call. Use complete explicitly selected rows and finite named starts. Only control, trace and method are accepted in additional arguments. Point predictions retain the conditional quantile target; nl_predict attaches descriptive pinball and tie-aware calibration scores when a response is supplied. No Gaussian uncertainty or likelihood substitution.
+}
 \examples{
 \dontrun{
 okra <- nl_data("okra_growth_raw"); nl_quantile(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4),tau=.5)

@@ -44,6 +44,9 @@ Fits the same nonlinear formula from many starting-value combinations through
 a vector \code{iter} requests a parameter grid. The winning fit is selected by the
 backend's AIC rule and is returned in the common \code{nlrfit} class.
 }
+\details{
+Automatic refitting repeats the original multistart search with its recorded seed and options rather than switching to a single local fit. This may be computationally expensive.
+}
 \examples{
 \dontrun{
 d <- nl_data("okra_growth_means"); nl_multistart(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),d,c(Asym=12,k=.05,xmid=0),c(Asym=25,k=2,xmid=12),iter=100,lhstype="maximin")

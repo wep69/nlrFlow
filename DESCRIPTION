@@ -1,7 +1,7 @@
 Package: nlrFlow
 Type: Package
 Title: Integrated Scientific Workflows for Nonlinear Regression
-Version: 0.3.0.9000
+Version: 1.0.0
 Authors@R: c(
     person("Walter Esfrain", "Pereira", role = c("aut", "cre", "cph"),
            email = "walterufpb@yahoo.com.br",
@@ -39,6 +39,7 @@ Imports:
     magrittr,
     digest
 Suggests:
+    MASS,
     minpack.lm,
     nls.multstart,
     GA,
@@ -46,6 +47,7 @@ Suggests:
     robustbase,
     quantreg,
     brms,
+    posterior,
     loo,
     saemix,
     deSolve,

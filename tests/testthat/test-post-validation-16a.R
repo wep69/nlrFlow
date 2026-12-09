@@ -1,0 +1,37 @@
+# Prepared for the next native validation. No native result is asserted here.
+test_that("16A integer and double curve covariates interoperate without relaxing support", {
+  d <- data.frame(x=1:25); d$y <- 12/(1+exp(-.3*(d$x-10)))+.05*sin(d$x)
+  f <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
+  guard <- nlrFlow:::.nl_curve_pair_data
+  a <- data.frame(x=c(10,15)); r <- data.frame(x=c(5L,10L))
+  expect_true(guard(f,a,r))
+  expect_true(guard(f,data.frame(x=c(10.5,15)),r))
+  expect_error(guard(f,data.frame(x=c(0,15)),r),"support")
+  expect_error(guard(f,data.frame(x=c(Inf,15)),r),"support")
+  expect_error(guard(f,data.frame(x=c(NA_real_,15)),r),"incompatible")
+  expect_error(guard(f,data.frame(x=c("10","15")),r),"incompatible")
+  expect_error(guard(f,data.frame(x=as.Date(c(10,15),origin="1970-01-01")),r),"incompatible")
+  expect_error(guard(f,data.frame(x=c(TRUE,FALSE)),r),"incompatible")
+  d$x <- as.double(d$x)
+  f2 <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
+  expect_true(guard(f2,r,a))
+})
+test_that("16A the previously failing documented curve example is executable", {
+  d <- data.frame(x=1:25); d$y <- 12/(1+exp(-.3*(d$x-10)))+.05*sin(d$x)
+  f <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
+  a <- data.frame(x=c(10,15)); r <- data.frame(x=c(5,10))
+  z <- nl_curve_test(f,newdata=a,reference=r)
+  expect_equal(z$contrasts$estimate,as.numeric(predict(f,newdata=a)-predict(f,newdata=r)),tolerance=1e-8)
+  expect_identical(z$grid_target,a)
+})
+test_that("16A the noiseless symbolic vignette retains the original error criterion", {
+  x <- seq(.1,20,length.out=80); y <- 8*x/(3+x)
+  train <- x<=8; test <- !train; D <- data.frame(x=x,y=y)
+  linear <- lm(y~x,D,subset=train)
+  rational <- nls(y~a*x/(b+x),D[train,],start=list(a=7,b=2),
+                  control=nls.control(scaleOffset=1,tol=1e-10,maxiter=100))
+  e <- sqrt(mean((predict(rational,D[test,])-y[test])^2))
+  expect_true(isTRUE(rational$convInfo$isConv))
+  expect_true(is.finite(e) && e<1e-6)
+  expect_gt(sqrt(mean((predict(linear,D[test,])-y[test])^2)),e)
+})

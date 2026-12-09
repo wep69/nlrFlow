@@ -1,0 +1,8 @@
+phase,scope,independent_replayed_checks,remaining_gate,native_R,scientific_acceptance
+11A,Scalar parameter interpretation,48,"Parameter covariance propagation, hierarchical/posterior parameters, unit conversion",NOT RUN,PENDING
+11B,Curve geometry,107,"Uncertainty of rates, areas, phases and threshold crossings",NOT RUN,PENDING
+11C,Curve contrasts,78,"Mixed and Bayesian contrast adapters; critical doses, inflections, peak rates",NOT RUN,PENDING
+11D,Practical relevance,64,Calibration of Wald decisions and posterior Monte Carlo error; justified margins,NOT RUN,PENDING
+11E,SciML interpretation,60,"Covariate attribution, dimensional consistency, symbolic stability and causal identification",NOT RUN,PENDING
+11F,Reporting,0,Runtime verification of native exports and evidence consistency,NOT RUN,PENDING
+11G,Typed contrast handoff,0,Run native integration tests; verify margins and row identity from original data,NOT RUN,PENDING

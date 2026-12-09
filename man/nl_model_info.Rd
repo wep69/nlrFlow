@@ -13,7 +13,7 @@ nl_model_info(model)
 A structured list of model information.
 }
 \description{
-Provides equation, parameter names, category, starting-value suggestions, and teaching notes for a registered model.
+Provides equation, parameter names, category, starting-value suggestions, and teaching notes for a registered model. The domain field describes model-specific checks when implemented. The model_contract field distinguishes recommended scientific support from implemented checks and gives algebraic alternative parameterizations where available. The parameter_table includes dimensional units (X predictor, Y response, 1 dimensionless). Alternatives are descriptive, not automatically fitted or used to transform covariance. The parameter_bounds field describes separable scientific bounds and lists coupled restrictions; gradient_method describes the local diagnostic, not an optimizer gradient.
 }
 \examples{
 # Example 1: growth curve

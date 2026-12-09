@@ -7,8 +7,8 @@
 nl_list_engines()
 }
 \value{
-Character vector of engine names
+Named list of character vectors, \code{builtin} and \code{custom}.
 }
 \description{
-Returns the names of all registered custom engines.
+Returns built-in and registered custom engine names separately.
 }

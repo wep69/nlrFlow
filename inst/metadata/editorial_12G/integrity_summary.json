@@ -1,0 +1,17 @@
+{
+  "base_files": 1027,
+  "modified_including_source_manifest": 21,
+  "added_including_summary_and_change_manifest": 14,
+  "removed": 0,
+  "static_checks": 63,
+  "reference_checks": 102,
+  "replayed_checks": 263,
+  "words_before": 4613,
+  "words_after": 10769,
+  "r_chunks_before": 55,
+  "r_chunks_after": 78,
+  "within_guide": 0,
+  "native_status": "NOT RUN",
+  "note": "change manifest excludes itself, summary and source file manifest",
+  "total": 1041
+}

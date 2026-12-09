@@ -1,0 +1,8 @@
+file,12D_approx,12D_R2_approx,new_r_chunks,r_status,length_guide
+v01-foundations.Rmd,1340,4130,3,NOT RUN,MET (lexical estimate)
+v02-starting-values-convergence.Rmd,862,4038,5,NOT RUN,MET (lexical estimate)
+v03-okra-case-study.Rmd,1383,4086,5,NOT RUN,MET (lexical estimate)
+v04-agronomy-general.Rmd,1218,4067,4,NOT RUN,MET (lexical estimate)
+v05-soils.Rmd,1197,4083,5,NOT RUN,MET (lexical estimate)
+v06-soil-fertility.Rmd,1397,4064,5,NOT RUN,MET (lexical estimate)
+v07-plant-physiology.Rmd,1196,4076,5,NOT RUN,MET (lexical estimate)

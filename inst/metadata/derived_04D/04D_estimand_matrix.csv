@@ -1,0 +1,25 @@
+model,ED,critical,growth_exact,plateau,AUC_integral,agronomic_economic,peak
+logistic,False,True,True,False,True,False,False
+gompertz,False,True,True,False,True,False,False
+richards,False,True,True,False,True,False,False
+chapman_richards,False,True,True,False,True,False,False
+mitscherlich,False,True,False,False,True,True,False
+michaelis_menten,False,True,False,False,True,True,False
+hill,True,True,False,False,True,False,False
+monomolecular,False,True,False,False,True,True,False
+power,False,True,False,False,True,False,False
+linear_plateau,False,True,False,True,True,True,False
+quadratic_plateau,False,True,False,True,True,True,True
+rectangular_hyperbola,False,True,False,False,True,True,False
+nonrectangular_hyperbola,False,True,False,False,True,False,False
+gaussian_peak,False,True,False,False,True,False,True
+weibull_growth,False,True,True,False,True,False,False
+von_bertalanffy,False,True,True,False,True,False,False
+emax,True,True,False,False,True,positive Emax only,False
+exponential_decay,False,True,False,False,True,False,False
+langmuir,False,True,False,False,True,True,False
+freundlich,False,True,False,False,True,False,False
+van_genuchten,False,True,False,False,True,False,False
+log_logistic4,True,True,False,False,True,False,False
+substrate_inhibition,False,True,False,False,True,False,True
+brain_cousens,True,True,False,False,True,False,True

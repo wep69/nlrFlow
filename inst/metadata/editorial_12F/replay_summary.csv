@@ -1,0 +1,6 @@
+phase,script,passed,total
+09A,reference_validation_09a.py,100,100
+09B,reference_conformal_09b.py,66,66
+09C,reference_combination_09c.py,58,58
+09D,reference_identifiability_09d.py,40,40
+09E,reference_decision_09e.py,56,56

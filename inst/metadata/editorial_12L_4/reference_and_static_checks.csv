@@ -1,0 +1,147 @@
+group,check,status
+SVG,F21 ratio 3:2,PASS
+SVG,F21 vector paths and no raster,PASS
+SVG,F21 title and accessible description,PASS
+SVG,F21 text and footer,PASS
+SVG,F21 no scripts or external href,PASS
+SVG,F22 ratio 3:2,PASS
+SVG,F22 vector paths and no raster,PASS
+SVG,F22 title and accessible description,PASS
+SVG,F22 text and footer,PASS
+SVG,F22 no scripts or external href,PASS
+SVG,F23 ratio 3:2,PASS
+SVG,F23 vector paths and no raster,PASS
+SVG,F23 title and accessible description,PASS
+SVG,F23 text and footer,PASS
+SVG,F23 no scripts or external href,PASS
+SVG,F24 ratio 3:2,PASS
+SVG,F24 vector paths and no raster,PASS
+SVG,F24 title and accessible description,PASS
+SVG,F24 text and footer,PASS
+SVG,F24 no scripts or external href,PASS
+SVG,F25 ratio 3:2,PASS
+SVG,F25 vector paths and no raster,PASS
+SVG,F25 title and accessible description,PASS
+SVG,F25 text and footer,PASS
+SVG,F25 no scripts or external href,PASS
+SVG,F26 ratio 3:2,PASS
+SVG,F26 vector paths and no raster,PASS
+SVG,F26 title and accessible description,PASS
+SVG,F26 text and footer,PASS
+SVG,F26 no scripts or external href,PASS
+SVG,F27 ratio 3:2,PASS
+SVG,F27 vector paths and no raster,PASS
+SVG,F27 title and accessible description,PASS
+SVG,F27 text and footer,PASS
+SVG,F27 no scripts or external href,PASS
+SVG,F28 ratio 3:2,PASS
+SVG,F28 vector paths and no raster,PASS
+SVG,F28 title and accessible description,PASS
+SVG,F28 text and footer,PASS
+SVG,F28 no scripts or external href,PASS
+SVG,F29 ratio 3:2,PASS
+SVG,F29 vector paths and no raster,PASS
+SVG,F29 title and accessible description,PASS
+SVG,F29 text and footer,PASS
+SVG,F29 no scripts or external href,PASS
+SVG,F30 ratio 3:2,PASS
+SVG,F30 vector paths and no raster,PASS
+SVG,F30 title and accessible description,PASS
+SVG,F30 text and footer,PASS
+SVG,F30 no scripts or external href,PASS
+STATIC,30 distinct SVG files,PASS
+STATIC,100 exports,PASS
+STATIC,48 vignettes,PASS
+STATIC,124 Rd files,PASS
+STATIC,all mapped source files exist,PASS
+STATIC,F01 prior SVG unchanged,PASS
+STATIC,F02 prior SVG unchanged,PASS
+STATIC,F03 prior SVG unchanged,PASS
+STATIC,F04 prior SVG unchanged,PASS
+STATIC,F05 prior SVG unchanged,PASS
+STATIC,F06 prior SVG unchanged,PASS
+STATIC,F07 prior SVG unchanged,PASS
+STATIC,F08 prior SVG unchanged,PASS
+STATIC,F09 prior SVG unchanged,PASS
+STATIC,F10 prior SVG unchanged,PASS
+STATIC,F11 prior SVG unchanged,PASS
+STATIC,F12 prior SVG unchanged,PASS
+STATIC,F13 prior SVG unchanged,PASS
+STATIC,F14 prior SVG unchanged,PASS
+STATIC,F15 prior SVG unchanged,PASS
+STATIC,F16 prior SVG unchanged,PASS
+STATIC,F17 prior SVG unchanged,PASS
+STATIC,F18 prior SVG unchanged,PASS
+STATIC,F19 prior SVG unchanged,PASS
+STATIC,F20 prior SVG unchanged,PASS
+F21,prior predictive density,PASS
+F21,Bayes identity theta=-1,PASS
+F21,Bayes identity theta=0,PASS
+F21,Bayes identity theta=1,PASS
+F21,Bayes identity theta=2,PASS
+F21,Bayes identity theta=3,PASS
+F21,prior and posterior predictive variances differ,PASS
+F22,mixing sketch ranges overlap,PASS
+F22,separated sketch ranges disjoint,PASS
+F22,equal trace lengths,PASS
+F23,exchangeable rank support M=1,PASS
+F23,equal rank probabilities M=1,PASS
+F23,exchangeable rank support M=2,PASS
+F23,equal rank probabilities M=2,PASS
+F23,exchangeable rank support M=3,PASS
+F23,equal rank probabilities M=3,PASS
+F23,exchangeable rank support M=4,PASS
+F23,equal rank probabilities M=4,PASS
+F23,exchangeable rank support M=5,PASS
+F23,equal rank probabilities M=5,PASS
+F24,raw LOO weights recover prior in one-observation case,PASS
+F24,held-out predictive harmonic identity,PASS
+F24,raw LOO weights recover prior in one-observation case,PASS
+F24,held-out predictive harmonic identity,PASS
+F25,row partition nonempty and disjoint,PASS
+F25,group partition nonempty and disjoint,PASS
+F25,time partition nonempty and disjoint,PASS
+F25,group split intact,PASS
+F25,future strictly after train,PASS
+F25,independent row test count,PASS
+F26,order statistic n=4 alpha=0.1,PASS
+F26,unbounded iff k>n: 4,PASS
+F26,order statistic n=9 alpha=0.1,PASS
+F26,unbounded iff k>n: 9,PASS
+F26,order statistic n=19 alpha=0.05,PASS
+F26,unbounded iff k>n: 19,PASS
+F26,order statistic n=3 alpha=0.2,PASS
+F26,unbounded iff k>n: 3,PASS
+F26,max score index matches illustration,PASS
+F26,max score dominates every row,PASS
+F26,uniform row probabilities sum to one,PASS
+F27,weights sum one,PASS
+F27,nonnegative weights,PASS
+F27,weighted sum by scalar loop,PASS
+F27,mixture bounded by candidate envelope,PASS
+F28,A analytic sensitivity,PASS
+F28,k analytic sensitivity,PASS
+F28,near collinearity,PASS
+F28,positive definite but poorly conditioned,PASS
+F28,quadratic loss identity,PASS
+F28,quadratic loss identity,PASS
+F28,quadratic loss identity,PASS
+F28,new measurement improves minimum information eigenvalue,PASS
+F29,Morris one-coordinate step,PASS
+F29,Morris one-coordinate step,PASS
+F29,Morris one-coordinate step,PASS
+F29,variance decomposition sum,PASS
+F29,total index >= first order,PASS
+F29,analytic variance by double integration,PASS
+F30,"determinant by minors (2, 7)",PASS
+F30,"determinant by minors (2, 7, 6)",PASS
+F30,"determinant by minors (2, 7, 0)",PASS
+F30,"determinant by minors (2, 7, 1)",PASS
+F30,"determinant by minors (2, 7, 3)",PASS
+F30,"determinant by minors (2, 7, 4)",PASS
+F30,"determinant by minors (2, 7, 5)",PASS
+F30,"determinant by minors (2, 7, 6)",PASS
+F30,selected distinct and on grid,PASS
+F30,greedy gain positive,PASS
+F30,best pair matches independent score,PASS
+F30,greedy extension matches independent score,PASS

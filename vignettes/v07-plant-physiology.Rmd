@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F11_photosynthetic_light_response.png
 title: "Plant physiology: photosynthetic light response, water regimes, and nonlinear hierarchy"
 output: rmarkdown::html_vignette
 vignette: >
@@ -11,6 +13,12 @@ vignette: >
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Interpret light-response curves, distinguish gross and net assimilation, and respect repeated measurements within plants. Prerequisites: photosynthesis, nonlinear regression and basic experimental design. The bounded fits require minpack.lm; the optional hierarchical routes require nlme or brms.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
 
 ## Light-response data
 
@@ -110,15 +118,244 @@ nl_table(f_nonrect, "parameters", "gt")
 ```{r eval=FALSE}
 nl_bayes_diagnose(b)
 # Compare Bayesian light-response specifications after fitting both:
-# nl_bayes_compare(list(Rectangular=b_rect, Nonrectangular=b), method="stacking")
+# nl_bayes_compare(list(Rectangular=b_rect, Nonrectangular=b), method="stacking", independent_rows=TRUE) # only if rows are independent; not repeated measures
 ```
 
 ```{r, eval=FALSE}
+set.seed(20260817)
 # Grid-start search when the light-response model is sensitive to initialization
 nl_multistart(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd, ww, c(Amax=5,alpha=.005,Rd=0), c(Amax=60,alpha=.3,Rd=6), iter=c(4,4,4))
 ```
 
 ```{r, eval=FALSE}
+set.seed(20260817)
 # Global-search fallback if the light-response fit remains initialization-sensitive
 nl_global_start(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd, ww, c(Amax=1,alpha=.001,Rd=0), c(Amax=80,alpha=.5,Rd=10), pop_size=60, maxiter=300, run=50)
 ```
+
+## Gross versus net saturation (11A)
+
+For the registered light-response hyperbolae, `Amax` denotes the gross saturation scale and the net asymptote is `Amax - Rd`. The predictor at half gross saturation of the nonrectangular hyperbola is $A_{\max}(1-\theta/2)/\alpha$. This is not half of the net asymptote. The following hypothetical parameters illustrate the distinction.
+
+```{r}
+nl_interpret_parameters("nonrectangular_hyperbola",
+  c(Amax=20,alpha=.05,theta=.8,Rd=2),
+  x_unit="umol photons/m2/s",y_unit="umol CO2/m2/s",support=c(0,800))
+```
+
+The interpretation is conditional on the model equation and measurement protocol. See the light-response model in <https://pmc.ncbi.nlm.nih.gov/articles/PMC7308256/>. An estimated initial slope does not itself establish a physiological mechanism.
+
+## Rate, compensation threshold and area (11B)
+
+For a hypothetical light-response curve, the predictor is irradiance rather
+than time. The signed area and width above zero are therefore not accumulated
+carbon over time or time above compensation. The response may be negative;
+relative rate is undefined for nonpositive responses.
+
+```{r}
+light_geom <- nl_curve_features("rectangular_hyperbola",c(Amax=20,alpha=.05,Rd=2),
+  seq(0,800,length.out=101), threshold=0,
+  x_unit="umol photons/m2/s", y_unit="umol CO2/m2/s")
+light_geom$units
+light_geom$audit
+light_geom$refined_integrals
+```
+
+A plateau transition (including the theta=1 limiting nonrectangular
+hyperbola) is excluded from every derivative stencil touching the transition.
+This conservative choice prevents a secant across a kink being interpreted as
+an instantaneous physiological rate. Use `nl_derive()` for the supported
+fitted-model uncertainty procedures; no uncertainty is propagated here.
+## Measurement protocol and independent units
+
+The file contains 162 simulated gas-exchange measurements: three water regimes, six plants per regime and nine PAR levels per plant. PAR ranges from zero to 1800 micromol photons per square meter per second. Net assimilation is recorded as micromol CO2 per square meter per second. Measurements along one plant's light response share its physiological characteristics; they should not be described as independent biological replicates. The number of independent plants is 18 in this teaching construction. In an actual experiment, chamber order, acclimation time, leaf temperature, CO2 concentration, leaf age and measurement conditions may affect the curve and must be documented.
+
+```{r physiology-design}
+print(xtabs(~water_regime+PAR_umol_m2_s,p))
+print(table(p$plant_id))
+plot(A_umol_CO2_m2_s~PAR_umol_m2_s,p,type="n",
+     xlab="PAR (umol photons/m2/s)",ylab="Net assimilation (umol CO2/m2/s)")
+for (id in unique(p$plant_id)) {
+  z <- p[p$plant_id==id,]; z <- z[order(z$PAR_umol_m2_s),]
+  lines(z$PAR_umol_m2_s,z$A_umol_CO2_m2_s,col=as.integer(factor(z$water_regime,levels=levels(factor(p$water_regime))))[1])
+}
+legend("bottomright",legend=levels(factor(p$water_regime)),col=1:3,lty=1,bty="n")
+```
+
+At zero light, net assimilation can be negative because respiration continues. The frozen file contains negative values, so applying a log response transformation would discard or alter meaningful observations. A variance model involving fitted values must handle their sign; the optional gnls example uses a positive magnitude floor for that reason. A variance function should nonetheless be justified by the measurement process and diagnosed, not adopted only to avoid an error.
+
+## Rectangular and non-rectangular response
+
+For the registered rectangular hyperbola with irradiance $I$,
+
+$$A(I)=\frac{A_{\max}\alpha I}{A_{\max}+\alpha I}-R_d.$$
+
+At zero irradiance the response is $-R_d$; the initial slope is $\alpha$ and net saturation is $A_{\max}-R_d$. The derivative describes a change in assimilation flux per change in irradiance. It is not a temporal growth rate. If $A_{\max}>R_d\geq0$ and $\alpha>0$, the compensation irradiance follows by solving $A(I)=0$: $I_c=R_d A_{\max}/[\alpha(A_{\max}-R_d)]$. If the net saturation is nonpositive, there is no finite positive compensation point under the increasing model (except boundary degeneracies). A numerical root outside the measured light range must be reported as extrapolation.
+
+The non-rectangular hyperbola adds curvature $\theta$. In its usual form, the gross term is the smaller root of a quadratic involving $A_{\max}$ and $\alpha I$. As the curvature approaches one, the response approaches a piecewise-linear saturation limit. Low irradiance alone mostly informs the initial slope and respiration; high irradiance is needed to inform saturation; intermediate values inform curvature. A flexible fitted response can exhibit weak identifiability when these regions are not sampled. Compare models on the same response observations and error model, with attention to boundary effects rather than automatically interpreting an extra curvature parameter as evidence of a physiological mechanism.
+
+## Worked compensation calculation
+
+```{r physiology-compensation}
+# Hypothetical point parameters, separate from the simulated dataset fit.
+Amax <- 20; alpha <- .05; Rd <- 2
+Ic <- Rd*Amax/(alpha*(Amax-Rd))
+net <- function(I) Amax*alpha*I/(Amax+alpha*I)-Rd
+stopifnot(abs(net(Ic))<1e-10)
+print(c(compensation=Ic,net_saturation=Amax-Rd,initial_slope=alpha))
+```
+
+For these values, the compensation irradiance is approximately 44.44 in the stated PAR units and the net asymptote is 18 assimilation units. A finite observation at high irradiance may remain below that asymptote. The half-saturation predictor of the gross response is $A_{\max}/\alpha$ for the rectangular model; the predictor at half the net asymptote solves a different equation. When comparing water regimes, name the target explicitly instead of referring to a generic half-response.
+
+## Comparing water regimes and generalization
+
+A lower estimated saturation scale in a deficit treatment might be consistent with physiological limitation, but the simulated file cannot establish a real effect of drought. An estimated change in initial slope could be accompanied by a change in respiration, curvature or measurement variability. Fit joint parameter models to answer specific questions, account for plants as biological units, and report the uncertainty of derived differences on the appropriate scale. A plant-level random effect on saturation captures only one possible form of heterogeneity. The repeated light measurements may also exhibit order or carryover effects; a random intercept alone does not establish conditional independence.
+
+The gnls, mixed and Bayesian examples above are optional and disabled in the ordinary build. For a real multilevel analysis, check factor coding, the prior or initial values for the actual coefficient order, and whether all implied physiological parameters remain admissible. Prior distributions on a parameter-model intercept and deviations are not automatically priors on every plant-specific positive parameter. The existing example is a starting specification for teaching, not a certified prior design. Validate the full posterior and its predicted curves before interpreting it. Avoid independent-row predictive criteria for plant-clustered observations.
+
+If the scientific goal is predicting the light response of a new plant, hold out whole plants. If predicting future conditions or a new water regime, an additional external validation design is necessary. Predictions at irradiance beyond the observed range depend on the chosen form. A confidence interval at a known irradiance does not describe the full variation among new plants. See the prediction and specialized-model vignettes for available target and covariance contracts.
+
+**Exercises.** Explain why zero-irradiance observations are informative for respiration. Compute the compensation point for a different hypothetical respiration rate and verify its domain. Discuss why an assimilation-versus-irradiance AUC is not total carbon gain over time, and identify the additional information required to estimate such gain. Finally design a validation split that preserves plant identity.
+
+Consult `?nl_model_info`, `?nl_interpret_parameters`, `?nl_curve_features`, `?nl_mixed` and `?nl_predict`. The later SciML physiology vignette deals with temporal responses and should not be conflated with the static irradiance-response model here.
+
+## A second lesson: compare physiological landmarks without confusing scales
+
+A light-response curve describes net assimilation as a function of irradiance under a specified chamber protocol. It does not measure daily carbon gain unless the time course of irradiance and other environmental conditions is known. It also does not establish whether the observed response arises from biochemical limitation, stomatal regulation or another mechanism. Net gas exchange combines several processes. A fitted respiration term is a parameter of the selected model and may not equal a separately measured dark-respiration flux if the experimental protocol or model assumptions differ. In particular, observations near zero light are useful for the intercept, while observations at high light inform saturation; neither region alone is sufficient to estimate all curvature parameters.
+
+### Derive landmarks of the rectangular response
+
+For $A(I)=A_{\max}\alpha I/(A_{\max}+\alpha I)-R_d$, the first derivative is $A_{\max}^2\alpha/(A_{\max}+\alpha I)^2$. At zero light it is $\alpha$, and the derivative declines as irradiance increases. The gross response at $I=A_{\max}/\alpha$ is $A_{\max}/2$. Net response there is $A_{\max}/2-R_d$. Half of the net asymptote is $(A_{\max}-R_d)/2$, so the target gross response for that landmark is $(A_{\max}+R_d)/2$. Solving the equation for irradiance yields $I_{50,net}=A_{\max}(A_{\max}+R_d)/[\alpha(A_{\max}-R_d)]$ when $A_{\max}>R_d\geq0$ and $\alpha>0$. If respiration is zero the gross and net half-saturation locations coincide. At positive respiration, the net half-saturation landmark occurs at a higher irradiance. Distinguish both of these from the compensation point at which net exchange is zero.
+
+```{r r2-light-landmarks}
+A7 <- 20; a7 <- .05; R7 <- 2
+net7 <- function(I) A7*a7*I/(A7+a7*I)-R7
+Icomp7 <- R7*A7/(a7*(A7-R7))
+Igross7 <- A7/a7
+Inet7 <- A7*(A7+R7)/(a7*(A7-R7))
+print(data.frame(landmark=c('compensation','half gross','half net'),
+                 PAR=c(Icomp7,Igross7,Inet7),net=net7(c(Icomp7,Igross7,Inet7))))
+stopifnot(abs(net7(Icomp7))<1e-10,
+          abs(net7(Igross7)+R7-A7/2)<1e-10,
+          abs(net7(Inet7)-(A7-R7)/2)<1e-10)
+```
+
+In these hypothetical units the initial slope is 0.05 assimilation units per irradiance unit, the gross scale is 20 assimilation units and net saturation is 18. The compensation irradiance is about 44.44, the gross half-saturation irradiance is 400 and the net half-saturation irradiance is about 488.89. None of these point values was estimated from the supplied dataset. Their purpose is to establish definitions and serve as analytic references. If a fitted compensation irradiance lies below the smallest positive measured light value, its precision may depend heavily on the dark measurement and initial-slope estimate. If a fitted saturation landmark lies above the observed range, any reported comparison inherits the uncertainty and assumptions of extrapolation.
+
+### Curvature and numerically stable evaluation
+
+A common nonrectangular gross response $G$ satisfies $\theta G^2-(A_{\max}+\alpha I)G+A_{\max}\alpha I=0$, with the smaller root representing the increasing saturation curve. For $0<\theta\leq1$ one may rationalize the quadratic formula to avoid subtracting nearly equal numbers at low light:
+
+$$G(I)=\frac{2A_{\max}\alpha I}{A_{\max}+\alpha I+\sqrt{(A_{\max}-\alpha I)^2+4(1-\theta)A_{\max}\alpha I}}.$$
+
+For $\theta=0$ the formula reduces to the rectangular response, while at $\theta=1$ it reduces to the minimum of $A_{\max}$ and $\alpha I$. The latter has a nondifferentiable transition in gross response. This algebraic reference is not a new implementation of the package solver, and the admissible domain of the registered model must still be checked. A fit near a boundary may require special inference rather than an ordinary interior normal approximation. The classic nonrectangular light-response formulation is discussed by Marshall and Biscoe (1980), [Journal of Experimental Botany](https://doi.org/10.1093/jxb/31.1.29). Their notation for saturation is not necessarily identical to the registered parameterization, so compare equations before comparing values.
+
+```{r r2-curvature}
+gross7 <- function(I,theta) {
+  q <- a7*I
+  2*A7*q/(A7+q+sqrt((A7-q)^2+4*(1-theta)*A7*q))
+}
+light7 <- c(0,1e-8,50,400,800,1800)
+stopifnot(max(abs(gross7(light7,0)-(net7(light7)+R7)))<1e-10,
+          max(abs(gross7(light7,1)-pmin(A7,a7*light7)))<1e-10)
+print(data.frame(PAR=light7,rectangular=gross7(light7,0)-R7,
+                 nonrectangular=gross7(light7,.8)-R7))
+```
+
+### From an irradiance response to a time integral
+
+An integral with respect to irradiance has assimilation-flux times irradiance units. It summarizes the curve over the light domain but is not the total amount of carbon assimilated during a day. If an irradiance history $I(t)$ is available and the static response is valid throughout, a conditional carbon-gain estimate per unit leaf area is $\int A(I(t))\,dt$. Time must be in seconds when assimilation is expressed per second. For a hypothetical sequence of three two-hour periods with irradiance 100, 500 and 1000, multiply the predicted assimilation flux by 7200 seconds and sum. This estimates net exchange over six hours only; it does not represent a 24-hour carbon budget, changing leaf area or photosynthetic induction. If dark respiration or temperature changes during the day, the constant parameters may be inappropriate.
+
+```{r r2-carbon}
+period7 <- c(100,500,1000)
+carbon7 <- sum(net7(period7)*7200)
+print(c(net_umol_CO2_per_m2=carbon7,net_mol_CO2_per_m2=carbon7/1e6))
+stopifnot(carbon7>0)
+```
+
+### Solved exercises and planned figure
+
+Why should negative net exchange values near darkness be retained? They are compatible with respiration in the model and removing them changes information about the intercept. Why might a high estimated gross scale fail to identify a higher net rate than another treatment? A simultaneous increase in respiration could offset the change. Compare the actual net response and its joint uncertainty. Why should the training-validation split preserve plant identities when predicting new plants? Repeated irradiance measurements from the same plant carry shared information; a row-level split may evaluate a much easier prediction problem than generalization to another plant. Finally, a parameter change between water regimes is not automatically mechanistic evidence for a particular biochemical limitation. Additional physiological measurements and a design that supports the intended causal claim are needed.
+
+**F11 (planned): Photosynthetic light response.** Draw net and gross rectangular and nonrectangular curves with separate labels for dark respiration, compensation, gross half-saturation, net half-saturation and net asymptote. Include units on both axes. The curves are hypothetical and not fitted to the distributed gas-exchange data.
+
+## Laboratory: connect gas-exchange curves to the sampling protocol
+
+A typical light-response experiment records net assimilation at several irradiance levels on each plant or leaf. The same leaf may be measured repeatedly while light is changed in a chamber. A measurement sequence can contain order effects, acclimation delays, leaf-temperature changes or stomatal responses. These factors mean that a static curve may not be sufficient even if the fitted relation between light and assimilation is close to the recorded observations. The distributed teaching file contains a plant identifier and water regime but does not include every aspect of a real gas-exchange protocol. In an actual study, record chamber settings, CO2 concentration, temperature, leaf area correction, order of irradiance steps and equilibration criteria. A nonlinear regression coefficient should be interpreted in the context of these conditions.
+
+### Inspect the measurement design and negative responses
+
+The recorded net assimilation includes measurements at zero and positive light. Negative net assimilation near zero light is compatible with respiration and must not be treated as a numerical failure merely because a logarithmic transformation is inconvenient. A log response model cannot be applied directly to negative or zero values. Adding an arbitrary constant changes the scale and interpretation of the fitted distribution. If a heavy-tailed error model is useful, an additive Student-t specification may preserve the sign of observations, but it changes the likelihood and requires suitable diagnostics. A variance function can depend on irradiance, a positive magnitude of fitted response or measurement conditions, if supported by the method and justified by the protocol. A variance model involving a power of a signed fitted response needs special care near zero.
+
+```{r r2-physiology-observed}
+p7 <- nl_data('plant_physiology_light')
+print(xtabs(~water_regime+PAR_umol_m2_s,p7))
+print(tapply(p7$A_umol_CO2_m2_s<0,p7$water_regime,sum))
+print(tapply(p7$PAR_umol_m2_s,p7$plant_id,function(z) length(unique(z))))
+```
+
+The table provides descriptive information about the simulated file. It is not a test of a water-regime effect. Measurements along one plant's response are correlated through plant-specific physiology. If water regime is assigned to plants, plants rather than irradiance readings are the independent treatment units under that assignment. If plants share trays or irrigation systems, the randomization unit may be higher still. Inspect the actual treatment design before estimating treatment-level uncertainty. Replicating a light step on the same leaf is not the same as replicating the water treatment independently.
+
+### Which light levels inform which parameters?
+
+For the rectangular response, at low irradiance the gross term is approximately $\alpha I$. Thus low-light measurements mainly inform the initial slope and respiration. When irradiance is large, the gross term approaches $A_{\max}$, so high-light measurements help separate the gross scale from the slope. For the nonrectangular response, intermediate irradiance can inform the curvature parameter. If the curve is observed only in the nearly linear region, a wide range of saturation scales may give almost identical predicted assimilation. A design with all observations near saturation can likewise provide little information about the initial slope. Increasing the number of measurements in an uninformative region may reduce measurement noise there without separating all parameters. Use sensitivity calculations or a carefully designed pilot study to identify regions useful for the intended physiological quantity.
+
+Consider three hypothetical curves with identical gross scale but different respiration values. Their net asymptotes differ even though their gross capacities are equal. Alternatively, two curves can share a net asymptote while differing in both gross scale and respiration. Measurements only at high light cannot separate these two components reliably. Observations at zero light help identify the model intercept and therefore distinguish them, conditional on the static model. A dark-respiration parameter inferred from a light-response model is not automatically equivalent to a direct independent respiration measurement. The latter may provide external information, but its conditions and definition must be compatible before it is used as a fixed parameter or prior.
+
+### Compare treatment responses rather than isolated coefficients
+
+A water-deficit treatment may change several parameters simultaneously. If the scientific question concerns net assimilation at irradiance 500, evaluate the two curves at that irradiance and compare the difference with uncertainty. If the question concerns the compensation irradiance, propagate the uncertainty of the nonlinear function of gross scale, initial slope and respiration. A large compensation estimate can become undefined or extremely unstable if the estimated net saturation is close to zero. This is a scientific domain issue, not simply a numerical problem. Do not discard undefined draws without reporting the proportion of draws for which the quantity is defined. A confidence interval for a derived landmark can be conditional on admissible draws; the qualification is particularly important near such a boundary.
+
+For two hypothetical parameter vectors, the following point calculation illustrates that the treatment with the higher net asymptote need not have higher assimilation at every irradiance. The example is not fitted to the distributed plant dataset. It represents different initial slopes and gross capacities while retaining positive parameters. Compare the curves at several irradiances and note the range of the resulting differences.
+
+```{r r2-physiology-comparison}
+light_curve7 <- function(I,A,alpha,R) A*alpha*I/(A+alpha*I)-R
+levels7 <- c(0,50,200,500,1000,1800)
+ref7 <- light_curve7(levels7,20,.06,2)
+alt7 <- light_curve7(levels7,25,.03,2)
+print(data.frame(PAR=levels7,reference=ref7,alternative=alt7,difference=alt7-ref7))
+```
+
+A larger gross scale for the alternative does not mean that it assimilates more at low light. At zero light the values coincide because respiration is the same. At positive low light, the initial slope determines much of the contrast. At high light, the larger saturation scale can eventually dominate. The curves may cross outside the measured support; a modeled crossing should be labeled accordingly. For an actual comparison, retain the shared covariance when the curves arise from one joint fit, and respect the plant-level design. The package's fixed-effect curve-contrast routine does not automatically support every mixed-effects or Bayesian estimand. Use a supported method and verify the prediction target before interpreting an interval.
+
+### Solved synthesis exercise: assess generalization to a new plant
+
+Suppose a student uses a random split of individual irradiance readings from every plant and obtains a small prediction error. The intended application is predicting the light-response curve of a new plant. The split does not match that target because the training set contains information from the same plants represented in validation. A plant-level holdout is more appropriate when the plants are independent at that level. If the goal is a new growing environment, an independent environmental trial is needed. A temporal prediction of assimilation after a sudden change in irradiance is another task altogether; it may require a dynamic model and measurements of the response over time. A static light-response curve cannot describe induction kinetics merely because its predictor can be expressed as a function of time.
+
+A physiological report should give the exact curve parameterization, the measurement conditions, the independent sampling units and the observed light range. Distinguish gross scale, net asymptote, dark respiration and compensation explicitly. When discussing water regimes, report the relevant contrasts and their uncertainty, not only differences in estimated coefficients. Show observed plant trajectories or their appropriately grouped summaries alongside model predictions. Avoid converting a light-domain integral into a daily carbon budget without a valid time profile and the assumptions needed for that conversion. The mechanistic SciML tutorials address dynamic questions separately; their complexity does not remove the need for careful measurements and a valid comparison design.
+
+## Final review: physiological interpretation under changing measurement conditions
+
+A light-response curve fitted under one chamber temperature and CO2 concentration describes a particular conditional relationship. If another measurement is made under different environmental conditions, the parameter values and the shape may change. An observed change in net assimilation could reflect differences in light, water status, temperature, carbon dioxide, leaf development or the sequence of measurements. A nonlinear equation alone cannot distinguish these causes. The study design must identify the comparisons of interest and control or record relevant conditions. If the intended question concerns a treatment effect under a standardized environment, measurements should be comparable at that environment. If the intended question concerns performance across a range of environments, model and validation data must represent those conditions.
+
+A static response to irradiance also does not distinguish photosynthetic induction from a steady-state response. Following a transition from shade to bright light, assimilation may change over time even at fixed irradiance. A static mean equation predicts the same value whenever irradiance is the same, conditional on its parameters. It cannot represent a memory of preceding light levels unless the model includes additional states or covariates that describe the relevant dynamics. A sequence of readings taken during a rapidly changing protocol may therefore deviate systematically from the expected steady-state curve. An appropriate dynamic experiment would record time since the transition and relevant state variables. The later SciML tutorials provide tools for dynamic modeling, but an added neural component does not identify a specific biochemical process without further evidence and validation.
+
+### A measurement-design exercise
+
+Imagine that the main research objective is to estimate the compensation irradiance in three water regimes. The most informative observations for this target may lie near darkness and around the expected zero crossing. Nevertheless, measurements at higher irradiance can help distinguish the initial slope from saturation parameters that also enter the compensation formula. A design concentrated exclusively at the expected crossing may identify the local response while leaving the full curve poorly determined. The design should balance the desired landmark with the information needed for its model-based uncertainty. Replicate independently assigned plants and maintain comparable chamber conditions. If repeated measurements are taken on each plant, the analysis must preserve their membership and account for relevant dependence. A larger number of light levels on one plant cannot substitute for replication of the treatment at the biological unit.
+
+If the objective is to compare gross saturation capacities, include enough high irradiance observations to inform that scale, provided they are physiologically safe and the measurement protocol is appropriate. If high irradiance causes photoinhibition, an increasing saturation equation may be misspecified at those levels. Inspect the data and consider an alternative scientific mean function rather than forcing monotonicity for convenience. If the objective is to compare the initial slope, low irradiance observations are particularly relevant, but dark respiration and measurement precision also matter. A design can be optimized for several quantities, although there may be trade-offs. Local sensitivity or information criteria depend on the assumed parameters and error covariance; they should be interpreted conditionally and constrained to scientifically feasible measurement levels.
+
+### Interpret uncertainty when the denominator approaches zero
+
+In the rectangular model the compensation irradiance contains $A_{\max}-R_d$ in the denominator. If net saturation is close to zero, even small parameter changes can have a large effect on the estimated landmark. When the net saturation is nonpositive, the positive finite compensation point may be undefined under the assumed curve. A standard error based on a local derivative may be unstable in that region, and a symmetric interval may include impossible values. A joint propagation procedure should respect the model domain, report the fraction of undefined outcomes and distinguish conditional summaries of defined values from unconditional statements. If the data do not identify a positive net saturation, an exact-looking compensation estimate should not be used as evidence of physiological adaptation.
+
+### Solved final review
+
+Suppose treatment A has a higher estimated gross scale but also a higher respiration term than treatment B. It is not possible to decide which has the larger net asymptote from the gross scales alone. Subtract the modeled respiration term for each treatment and compare the resulting net limits with appropriate joint uncertainty. At a specified finite irradiance, use the full equations because the initial slopes and curvature can also differ. If the target is net carbon exchange over a day, integrate the conditional time trajectory under the actual light and environmental conditions rather than compare areas under the irradiance curves. If those conditions are unavailable, report the limitation instead of converting a static curve area into daily carbon gain. Each answer follows directly from the definition of the physiological target.
+
+**Completion criterion.** The reader should reproduce the light-response landmarks, distinguish gross and net quantities, explain the role of the measurement protocol and independent plants, and specify a defensible contrast or prediction task without confusing a static irradiance-response curve with a dynamic physiological mechanism.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F11 | Photosynthetic light response {#fig-f11}
+
+```{r infographic-f11-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F11. Gross and net photosynthesis differ by dark respiration in this model; compensation occurs where net assimilation is zero.", fig.alt="Three-panel conceptual diagram: gross rectangular-hyperbola response rises from zero to Amax. net curve is gross minus Rd, starts at −Rd and tends to Amax−Rd. mark compensation irradiance where net crosses zero and initial slope α.", error=FALSE}
+knitr::include_graphics("figures/F11_photosynthetic_light_response.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

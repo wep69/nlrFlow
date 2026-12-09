@@ -1,0 +1,11 @@
+id,title_en,vignettes,scope,format_target,status
+CS01,Core workflow and model registry,v01;v02;v42,"Data audit, model choice, starts, fit, diagnostics",2-page A4 landscape PDF; English first,PLANNED
+CS02,Agronomic and soil model families,v03;v05;v06;v07,"Parameters, domain, units, examples",2-page A4 landscape PDF; English first,PLANNED
+CS03,Inference and resampling,v08;v13,"Covariance, profiles, intervals, bootstrap",2-page A4 landscape PDF; English first,PLANNED
+CS04,Specialized and hierarchical models,v09;v10;v11;v24;v25,Error structures and backend limits,2-page A4 landscape PDF; English first,PLANNED
+CS05,Bayesian inference,v12;v21;v26,"Prior, MCMC, PPC, LOO, SBC, approximation",2-page A4 landscape PDF; English first,PLANNED
+CS06,Prediction and decisions,v22;v23;v42,"Validation units, conformal, combination, optimal design, decision",2-page A4 landscape PDF; English first,PLANNED
+CS07,ODE and SciML,v20;v31;v32;v33;v37,"Setup, ODE, sensitivity, neural, PINN, provenance",2-page A4 landscape PDF; English first,PLANNED
+CS08,Discovery and control,v28;v29;v36;v38;v39;v40,"Symbolic search, discrimination, control",2-page A4 landscape PDF; English first,PLANNED
+CS09,Scientific interpretation,v43;v44;v45;v46;v47,"Parameters, rates, contrasts, practical relevance",2-page A4 landscape PDF; English first,PLANNED
+CS10,Reports and reproducibility,v14;v16;v47,"Tables, reports, export, evidence status",2-page A4 landscape PDF; English first,PLANNED

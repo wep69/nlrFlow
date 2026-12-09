@@ -1,0 +1,41 @@
+id,title_en,vignettes,visual_brief,scientific_guardrail,format_target,status
+F01,Nonlinear workflow,v01;v42,"Study design to fit, diagnosis, prediction and interpretation",Conceptual flow; no universal acceptance claim,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F02,Linear versus nonlinear parameters,v01,Curves with linear versus nonlinear parameter dependence,Distinguish predictor curvature from parameter nonlinearity,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F03,Starting values and convergence,v02,"Objective surface, multiple starts and local optima",Illustrative surface; convergence is not validity,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F04,Growth model families,v03;v43,"Logistic, Gompertz, Richards curves",Use comparable scales; label inflections,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F05,Growth rates and phases,v44,"Response, first and second derivatives",Identify domain and units,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F06,Okra data hierarchy,v03,"Raw observations, means and experimental units",Use recorded provenance; no invented observations,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F07,Dose response and plateaus,v06,"Mitscherlich, linear- and quadratic-plateau",Label knots and domain,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F08,Soil infiltration,v05,Infiltration rate and cumulative infiltration,Separate units and estimands,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F09,Soil water retention,v05;v43,Water retention and suction scale,Explicit sign convention,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F10,Phosphorus sorption,v05;v06,Langmuir and Freundlich,Units and valid concentration range,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F11,Photosynthetic light response,v07;v43,Gross/net response and compensation,Distinguish asymptotic net and gross parameters,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F12,Residual diagnostics,v13,"Residuals vs fitted, QQ and influence",Illustrations; no diagnostic guarantees,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F13,Heteroscedastic errors,v10,Constant and varying residual variance,Conditional means and variance models,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F14,Experimental dependence,v04;v11,Blocks and repeated measurements,Different targets for new groups,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F15,Nonlinear mixed effects,v11,Population and individual predictions,Conditional vs marginal distinction,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F16,Resistant and quantile regression,v09,"Mean, median and conditional quantile",Not interchangeable estimands,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F17,Censoring and truncation,v24,Observed vs latent response,Do not imply censoring is missing at random,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F18,Measurement error,v22,Latent predictor and measured predictor,Known error scales in current contract,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F19,Bootstrap units,v08,Row and cluster resampling,Respect independence and design,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F20,Confidence versus prediction,v08;v22,Mean uncertainty and future observation,Specify method and assumptions,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F21,Bayesian workflow,v12,"Prior, likelihood, posterior and PPC",Prior predictive distinct from posterior predictive,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F22,MCMC diagnostic signals,v12,"Chains, R-hat, ESS, divergence",Diagnostics are not certification,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F23,SBC ranks,v12,Uniform and nonuniform rank patterns,Conceptual; exchangeability conditions,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F24,PSIS-LOO,v12,Pointwise likelihood and Pareto-k checks,Independent units only under current adapter,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F25,Predictive validation,v16;v22,"Row, group and forward temporal split",No leakage across splits,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F26,Hierarchical conformal,v22,Calibration by independent group,Joint and random-row marginal coverage,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F27,Model combination,v13;v42,Information weights vs predictive stacking,No independent validation claim,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F28,Parameter identifiability,v13;v25,Sensitivity collinearity and likelihood ridge,Local not structural proof,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F29,Global sensitivity,v23,Morris and Sobol,Independent-input assumption,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F30,Optimal sampling,v23;v38,Sensitivity and information across time,Local greedy selection,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F31,Agronomic economic decision,v06;v42,"MET, MEE and risk tradeoffs",Illustrative prices only,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F32,ODE states and flows,v20,Compartments and conservation,State/flux units,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F33,Dynamic parameter estimation,v20;v21,"States, sensitivities and observations",Known SD deterministic reference,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F34,Neural ODE and UDE,v31;v32,Pure neural versus mechanistic plus correction,Prediction not mechanism proof,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F35,PINN and water balance,v33;v34,"Residual, initial state and boundary flux","Semidiscretized Richards, not arbitrary PDE",individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F36,Symbolic discovery,v28;v36,"Complexity, loss and held-out validation",Candidate equations not proven mechanisms,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F37,Dynamic control,v39,Interventions over a finite horizon,"Deterministic control, explicit limits",individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F38,Treatment contrasts,v45,"Curves, difference and ratio",Shared covariance and scale,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F39,Practical relevance,v46,"Equivalence, benefit and uncertainty",Separate TOST and posterior ROPE,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED
+F40,Interpretable hybrid reports,v37;v47,Component cancellation and provenance,No causal claim or seed-based CI,individual SVG if genuinely vector; otherwise approved raster with explicit format,PLANNED

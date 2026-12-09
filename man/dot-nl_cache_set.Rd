@@ -15,3 +15,4 @@
 Set cached result
 }
 \keyword{internal}
+\value{Invisibly TRUE on successful storage or existing valid entry, FALSE on lock contention or write failure. Invalid inputs raise an error.}

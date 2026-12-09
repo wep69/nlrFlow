@@ -1,0 +1,6 @@
+vignette,source,url,scope
+v20,SciMLSensitivity mathematical notes,https://docs.sciml.ai/SciMLSensitivity/stable/sensitivity_math/,Background for differential-equation sensitivities; no native capability claim
+v32;v35;v36;v40,Rackauckas et al. (2020) UDE preprint,https://arxiv.org/abs/2001.04385,Background for hybrid modeling; hypothetical examples are original
+v33,Celia et al. (1990),https://doi.org/10.1029/WR026i007p01483,Mass conservation in unsaturated flow
+v33,openRE (2023),https://gmd.copernicus.org/articles/16/659/2023/,Independent teaching approach to mass-conservative Richards solutions
+v34,Raissi et al. (2019),https://doi.org/10.1016/j.jcp.2018.10.045,General PINN methodology; not a physiological model

@@ -1,4 +1,8 @@
 ---
+resource_files:
+  - figures/F12_residual_diagnostics.png
+  - figures/F27_model_combination.png
+  - figures/F28_parameter_identifiability.png
 title: "Diagnostics and identifiability"
 output: rmarkdown::html_vignette
 vignette: >
@@ -18,3 +22,235 @@ nl_diagnose(f)
 nl_identify(f)
 nl_influence(f)
 ```
+
+## Bayesian models (08B)
+
+Use `nl_bayes_diagnose()` rather than frequentist residual tests for sampling diagnostics, and `nl_ppcheck()` for native replicated-observation checks. Inspect the parameter and chain tables, including missing values. A pass is a configured screening result, not certification. An efficiency warning (tree depth or fewer than four chains) differs from a validity failure (divergences, high R-hat, low ESS or low E-BFMI). See the Bayesian vignette for the worked workflow. MCSE is parameter-specific; no common aggregate across different units is meaningful.
+
+## Predictive diagnostics by scientific target (09A)
+
+In-sample residuals do not establish predictive performance. `nl_cv()` separates held-out rows (`target="new_row"`), intact independent units (`target="new_group", group=...`) and strictly later time blocks (`target="future", time=...`). Inspect `splits`, `folds`, `oof`, `metrics` and `scope` before interpreting RMSE. An incomplete fold prevents pooling. Compare row and equal-unit metrics in unbalanced experiments. Numeric marginal predictor range flags may indicate extrapolation; they do not establish joint support or parameter identifiability. A future target requires available future covariates and does not automatically validate a stochastic dynamic forecasting model. See the simulation and validation vignette for runnable examples.
+
+
+## Candidate uncertainty and predictive combinations
+
+A candidate with a failed optimizer is not interchangeable with a poor but valid candidate. `nl_fit_many()` records failures; `nl_compare()` preserves that ledger, and selection and combination are blocked by default when candidates failed. Allowing retained-set ranking is a declared change to the candidate set. AICc requires a common likelihood and enough independent observations; examine design, residuals and identifiability before choosing a curve. `nl_model_average()` combines conditional mean predictions rather than biologically incompatible coefficients. The optional `delta_mixture` moments describe a plug-in mixture at fixed weights; they do not estimate the covariance of the weighted estimator or provide prediction intervals. Report between-model dispersion separately and evaluate the ensemble on independent data.
+
+## Local rank, information and practical identifiability (09D)
+
+A rank-complete Jacobian is not evidence of precise coefficients or global structural identifiability. Inspect scaled singular values, raw column norms, null directions, the weakest scaled direction and `step_check`. A relative column change above 0.001 or a rank change is a numerical warning. For independent Gaussian rows with fixed relative precision weights, `nl_identify(f, sigma=0.2)` reports conditional mean information at a **supplied** SD; omit sigma for the unit-variance Gram matrix. Neither is an observed Hessian or a covariance estimate. Inspect optional likelihood profiles with `profile_grid`; a finite grid and local nuisance optimizations cannot prove unboundedness or global uniqueness. See Raue et al. (2009), https://doi.org/10.1093/bioinformatics/btp358.
+
+```{r rank-09d, eval=FALSE}
+d <- data.frame(x=seq(.01,.1,length.out=20),y=0)
+b <- c(A=8,k=.3)
+low <- nl_structural_identify(y~A*(1-exp(-k*x)),d,b,rel_step=1e-6)
+d$x <- seq(.1,30,length.out=20)
+wide <- nl_structural_identify(y~A*(1-exp(-k*x)),d,b,rel_step=1e-6)
+c(low=low$condition_number,wide=wide$condition_number)
+```
+
+## A diagnostic is an answer to a particular question
+
+### Learning objectives
+
+Distinguish numerical convergence, residual adequacy, parameter identifiability and predictive validation. Learn to construct a diagnostic sequence that uses the experimental unit rather than treating repeated readings as independent replicates. Use a physical explanation and an observed pattern jointly when deciding whether a model needs revision.
+
+For observations $y_i$ and conditional means $f(x_i,\theta)$, define the residual $e_i=y_i-f(x_i,\widehat\theta)$. A residual is a discrepancy from the fitted mean, not a direct observation of measurement error. Its distribution depends on parameter fitting and the sampling design. A systematic residual pattern might be due to a misspecified mean curve, omitted treatment, drift of an instrument, or a mistaken predictor scale. A fan-shaped plot may instead reflect a changing conditional variance. Inspect the design and the raw measurements before changing the mean function. For correlated observations, marginal residuals and residuals whitened using the fitted covariance answer different questions. Even a visually satisfactory residual plot cannot certify that the model generalizes to a new season.
+
+A useful audit separates four decisions. First, inspect optimizer status, starting values, feasible parameter bounds and objective values. Second, inspect residuals against fitted means, predictor values, treatments and sampling order. Third, evaluate whether the data distinguish the scientific parameters. Fourth, evaluate predictions on data held out according to their eventual use. A failure at an earlier stage is not corrected by a small validation RMSE. Conversely, a curve may be useful for interpolation despite poorly resolved individual coefficients. This is a reason to narrow the reported estimand, not to claim precise mechanistic inference.
+
+### Laboratory: a growth response with a weak information direction
+
+Consider the hypothetical saturating biomass response $f(x)=A(1-\exp(-kx))$, with biomass in grams and time in days. At short times the first-order Taylor expansion is $f(x)\approx Akx$. The data mostly inform the product $Ak$. A large estimated asymptote and a small rate can compensate for one another. The analytical sensitivities are
+
+$$\frac{\partial f}{\partial A}=1-e^{-kx},\qquad \frac{\partial f}{\partial k}=Ax e^{-kx}.$$
+
+For independent Gaussian observations with known common SD $\sigma$, conditional mean information is $I=J^TJ/\sigma^2$. For specified positive relative precision weights, replace the cross-product by $J^TWJ/\sigma^2$. Singular values of the column-scaled $J$ reveal relative collinearity without merely reflecting the units of the coefficients. They do not replace the information matrix, whose absolute magnitudes also matter. A zero column cannot be normalized into an informative direction. Rank is numerical and depends on the tolerance.
+
+```{r lab13-information}
+J <- function(x, A=8, k=.3) cbind(A=-expm1(-k*x), k=A*x*exp(-k*x))
+scaled_condition <- function(M) {
+  Z <- sweep(M, 2, sqrt(colSums(M^2)), "/")
+  d <- svd(Z, nu=0, nv=0)$d
+  if (min(d) <= 1e-8*max(d)) Inf else max(d)/min(d)
+}
+a <- J(seq(.01,.1,length.out=20))
+b <- J(seq(.1,30,length.out=20))
+c(short=scaled_condition(a), broad=scaled_condition(b), single=scaled_condition(J(rep(1,20))))
+stopifnot(scaled_condition(a)>scaled_condition(b), is.infinite(scaled_condition(J(rep(1,20)))))
+```
+
+### Problem 1: equal rank, unequal information
+
+Suppose two designs both have two nonzero singular values after scaling, but the ratios are 700 and 2. Which one resolves the two coefficient directions more evenly? The second, because the weakest direction is much less suppressed relative to the strongest. This is a local geometry statement at the nominal parameters. A comparison of coefficient precision additionally requires the residual variance, number of independent observations, physical units and covariance assumptions. Doubling the number of identical observations multiplies information but cannot repair an exactly missing direction.
+
+### Problem 2: residual leverage versus an unusual response
+
+A plant measured at day 70 is the only plant observed after day 40. Its residual is small, but removing the observation changes the asymptote markedly. Should it be removed? Not on this evidence. Its location supplies information missing elsewhere; a small residual may reflect its leverage. Inspect measurement provenance and repeat the analysis with and without the observation, reporting both estimates and the scientific consequence. If it is a repeated observation, a leave-unit sensitivity is more relevant than a leave-row deletion. Seek independent late measurements rather than automatically deleting the informative plant.
+
+### Problem 3: practical versus structural identifiability
+
+If $f(x)=a b x$ with positive unknown $a,b$, changing $(a,b)$ to $(ca,b/c)$ for any positive $c$ leaves all predictions unchanged. This algebraic invariance demonstrates structural non-identifiability for the specified observation function. In contrast, the short-time saturation example above has a weak local direction but is not proven structurally non-identifiable. A wider range can help. A finite numerical likelihood profile or a local rank calculation alone cannot establish global uniqueness. An optimizer reaching the same solution repeatedly provides numerical evidence only.
+
+## Reporting decisions
+
+Record the data range, model formula, error structure, starts, criterion used for rank, scaling convention and evidence for the selected prediction target. A profile should retain failed nuisance optimizations; a grid that stops before reaching the threshold is inconclusive, not an infinite confidence bound. For a nonlinear model, a delta approximation may become unreliable near a boundary or on an asymmetric likelihood ridge. The choice between a profile, a bootstrap and posterior inference requires the relevant assumptions, not a ranking by interval width.
+
+In the okra example at the beginning of this vignette, the stored observations are means; the original independent units and the length measurement unit are not confirmed. Treat the residual diagnostics as diagnostics of the tabulated curve, not a test of between-fruit variation. For field measurements of repeated plants, use a grouping-aware validation target when predicting a new plant; do not infer independence from residual plots alone. For Bayesian fits inspect the chain-level diagnostics before discussing posterior accuracy. The package's screening thresholds are not a biological acceptance test.
+
+### Planned illustrations
+
+F12: residual patterns contrasted with a raw curve and influence diagnostics. F27: two weighting criteria applied to the same candidate predictions. F28: a weak Jacobian direction versus a broader experimental range. These are planned figures, not assets or fitted results in this snapshot.
+
+## From a fitted equation to an identifiable scientific claim
+
+### The observation model is part of the mechanism
+
+An agronomic response curve rarely describes all quantities involved in the experiment. A mechanistic equation can represent a physiological state, while the instrument records a function of that state. For example, dry biomass can be measured directly after harvesting a plant, whereas optical reflectance is a surrogate for canopy development. The unknown calibration slope belongs to the observation model, not necessarily to the growth mechanism. If a growth trajectory is multiplied by an unknown calibration constant, and the asymptote of the growth model is also unknown, the two factors may only be observable through their product. Collecting more measurements from the same optical instrument will improve precision for that product but will not identify the factors separately. A subset of direct biomass measurements can supply the missing calibration information.
+
+Write the mean and observation variance separately. Suppose a soil water model predicts a volumetric content $f(x;\theta)$ and the device measures $a+b f(x;\theta)$. Treating $a=0$ and $b=1$ as exact is a scientific assumption. If laboratory calibration provides independent observations of $a$ and $b$, a joint likelihood or a sensitivity analysis can reflect that information. A numerical warning about a nearly singular matrix might be resolved by designing an independent calibration experiment rather than by switching from Gauss–Newton to a more aggressive optimizer. The choice of measurement process is therefore inseparable from identifiability.
+
+### Deriving local information and its uncertainty
+
+For an independent Gaussian observation with known variance $s_i^2$, the log likelihood, up to terms independent of the mean parameters, is
+
+$$\ell(\theta)=-\frac12\sum_i\frac{(y_i-f_i(\theta))^2}{s_i^2}.$$
+
+Its score is $J^TW(y-f)$, where $W=\mathrm{diag}(s_i^{-2})$. Differentiation gives an observed negative Hessian containing both the cross-product of sensitivities and terms involving residuals times second derivatives of the mean. Under the specified observation model, the latter terms have expectation zero. Thus the expected information is $J^TWJ$. Replacing the observed Hessian by this matrix is a local approximation, not a universal identity for every nonlinear likelihood. If the observation covariance itself depends on the mean parameters, its derivative contributes additional information. In a weighted least-squares analysis with unknown residual scale, replacing that scale by a fitted value introduces estimation uncertainty.
+
+For a smooth scalar function $g(\theta)$, the delta method uses $\nabla g^T V\nabla g$ with the covariance $V$ of the parameter estimator. The desired estimand may be much more stable than the individual parameters. Suppose a slope is $g(A,k)=Ak$. Its gradient is $(k,A)^T$. A negative covariance between the asymptote and the rate can reduce uncertainty in the product. This is precisely what is expected from a short-time saturation experiment: the product influences the first derivative at zero, while the two coefficients can be difficult to distinguish. A reported coefficient correlation is not a reason to remove one parameter unless the simplified model answers the scientific question. Report the stable combination if it is the quantity supported by the data.
+
+For positive parameters, the log transformation provides a useful numerical scale. If $\eta=\log\theta$, the Jacobian in the transformed coordinates is $J_\eta=J_\theta\mathrm{diag}(\theta)$. The transformation changes the numerical condition number while preserving the local rank for strictly positive finite parameters. A local condition number has no meaning without declaring the scaling. If a rate is expressed per hour rather than per day, its raw derivative changes by a factor of 24, yet the experiment has not suddenly become more informative about the biological process. Column scaling provides a relative measure of confounding; a physical parameter scale or the log transformation offers a different meaningful comparison.
+
+### Laboratory: error scale and the derived initial rate
+
+```{r lab13-delta-rate-r2}
+V <- matrix(c(4,-.18,-.18,.01),2,2)
+g <- c(.3,8)
+v_joint <- drop(t(g)%*%V%*%g)
+v_ind <- sum(g^2*diag(V))
+stopifnot(abs(v_joint-.136)<1e-12, abs(v_ind-1)<1e-12)
+c(joint_sd=sqrt(v_joint), ignoring_covariance_sd=sqrt(v_ind))
+```
+
+In this hypothetical covariance matrix the two coefficient estimates are strongly negatively correlated, but the matrix is positive definite. Ignoring the covariance inflates the calculated variance of the initial rate from 0.136 to 1. The opposite can happen for another derived quantity, such as the time required to attain a target biomass. Do not transfer the sign of the covariance effect from one estimand to another. Inspect the gradient of each scientific characteristic and use a joint parameter draw for a nonlinear transformation if a defensible joint distribution is available. The local calculation above does not require an nlrFlow fit and should not be interpreted as a fitted result for the okra data.
+
+### Profiling a nonlinear saturation parameter
+
+A profile asks how much fit is lost when a parameter is fixed at a specified value and all remaining nuisance parameters are reoptimized. Holding the remaining parameters at their full-fit values instead produces a conditional slice. A slice can be substantially narrower than a profile. For the model $y_i=A h_i(k)+\epsilon_i$, $h_i(k)=1-\exp(-kx_i)$, the least-squares estimate of the nuisance coefficient at fixed $k$ is
+
+$$\widehat A(k)=\frac{\sum_i h_i(k)y_i}{\sum_i h_i(k)^2}.$$
+
+For known independent Gaussian error SD $s$, twice the log likelihood drop is $[RSS(k)-RSS(\widehat k)]/s^2$. With a fitted Gaussian variance, the corresponding drop uses the ratio of residual sums of squares and a logarithm instead. The usual chi-squared threshold is an asymptotic reference, with regularity conditions that may fail at a boundary. In particular, a long flat profile should not be converted into a symmetric Wald interval merely because a covariance routine returns finite numbers. A restricted parameter range may also make a profile appear bounded when the unrestricted likelihood is flat.
+
+```{r lab13-profile-r2}
+x <- seq(.1,12,length.out=30)
+y <- 8*(-expm1(-.3*x))+.12*sin(seq_along(x))
+Aat <- function(k) { h <- -expm1(-k*x); sum(h*y)/sum(h*h) }
+rss <- function(k) sum((y-Aat(k)*(-expm1(-k*x)))^2)
+opt <- optimize(rss,c(.03,1.5))
+ks <- seq(.03,1.5,length.out=250)
+drop <- (vapply(ks,rss,0.0)-opt$objective)/.12^2
+slice <- vapply(ks,function(k) sum((y-Aat(opt$minimum)*(-expm1(-k*x)))^2),0.0)
+stopifnot(all(slice+1e-10>=vapply(ks,rss,0.0)))
+plot(ks,drop,type="l",xlab="Rate (per day)",ylab="Twice log likelihood drop")
+abline(h=qchisq(.95,1),lty=2)
+```
+
+The generated disturbances in this teaching calculation are deterministic, not an independent sample from the likelihood used to draw the illustrative threshold. Consequently the plot demonstrates geometry only. For actual confidence coverage, replicate independent datasets under the declared sampling law, perform the same estimation and profiling steps, and count both failed profiles and missed intervals. The profile likelihood approach is developed further in [Raue et al. (2009)](https://doi.org/10.1093/bioinformatics/btp358).
+
+## Diagnostic workbench for field data
+
+### Distinguish three kinds of residual structure
+
+A treatment-specific bias can emerge if all treatments share the same growth rate in the fitted formula but one cultivar matures earlier. A time trend in residuals may arise from the omitted treatment interaction, or from measurement calibration that changes during the season. A variance pattern increasing with fitted biomass is compatible with multiplicative variability, but it could also reflect mixing plants with different mean responses. A series of positive residuals followed by negative residuals may indicate a wrong curve shape or serial dependence. A residual plot cannot distinguish these alternatives by itself. Before fitting a new variance or correlation structure, draw the residual trajectories within the experimental unit and compare the pattern across randomized treatments.
+
+Consider a randomized complete block experiment in which four plots receive each dose across four blocks. A repeated leaf reading on a plot is a subsample. The experimental replication is the plot within the block. An apparent sample size of 160 readings does not imply 160 independent residuals for treatment inference. A pooled residual normality test may have an impressive nominal sample size and still be irrelevant to the distribution of the independent experimental errors. For repeated measurements, a model with within-plot covariance or a suitable plot-level analysis is necessary. For predictions into a new plot, the validation split must keep the plot intact. For a future observation of a previously measured plot, the information available from the earlier measurements may be included if that is the declared operational task.
+
+### Exercise: generalized residuals with a known covariance
+
+```{r lab13-whitening-r2}
+S <- matrix(c(4,1,1,1),2,2)
+e <- c(2,1)
+U <- chol(S); white <- forwardsolve(t(U),e)
+q <- drop(t(e)%*%solve(S,e))
+stopifnot(abs(sum(white^2)-q)<1e-12)
+c(raw=sum(e^2),weighted=q)
+```
+
+Whitening transforms a discrepancy using a specified covariance. The resulting quadratic form is the Mahalanobis distance squared. It is invariant to invertible linear changes of the observation coordinates when the covariance is transformed consistently. It does not eliminate the effects of estimating the mean, variance and correlation on the same data. The calculation illustrates why a residual of two grams need not carry the same information at two growth stages. A large raw residual in a highly variable stage may be less surprising than a modest residual at a precisely measured stage. Interpret outliers in the scale of the observation model and examine the effect on the scientific target before taking action.
+
+### Influence and decision sensitivity
+
+A sensitivity analysis can retain the full-data result and show how the derived decision changes when one independent unit is omitted. For example, an estimated economic dose may shift appreciably if one block with poor establishment is excluded. That block might represent a relevant environmental condition, not a recording error. A report should distinguish a sensitivity calculation from a data cleaning decision. If a verified transcription error is found, correct it using an auditable record; if a real biological observation is influential, retain it unless the original inclusion criteria say otherwise. Report how much the decision changes and whether a second experiment can resolve the source of variability.
+
+For a fit with $p$ coefficients, the local hat matrix under independent errors with known relative weights can be represented as $H=Z(Z^TZ)^{-1}Z^T$, with $Z=W^{1/2}J$. If the columns are independent, its trace equals $p$. This matrix describes the local linearized effect of observations on fitted values; it is not an exact nonlinear leave-one-out identity. Near a boundary or when the fit jumps between basins, an actual leave-unit refit can give a different answer. Use a rank-revealing factorization rather than inverting an ill-conditioned cross-product solely to obtain leverage. High leverage is a property of design and model geometry; it is not proof of a faulty observation.
+
+## Three applied diagnostic decisions
+
+**Growth monitoring.** A season ends before the curve approaches its asymptote. The objective is to forecast biomass two days ahead, not to infer eventual yield. A short-window predictive evaluation and uncertainty for the near-term response are more appropriate than a claim about the asymptote. Preserve the extrapolation warning for longer horizons. If the biological question later changes to eventual yield, plan additional late observations on independently selected plants.
+
+**Soil retention.** Measurements cluster at moderate suction, leaving both the near-saturation water content and dry-end residual content poorly resolved. Fit a physical model only within its admissible domain, examine profiles for both end parameters, and calculate available water between the relevant pressure levels as a derived quantity. Independent direct measurements of saturated content may supply information, but fixing a parameter at a literature value without accounting for soil-specific differences can give misleading precision. Treat external information as an explicit assumption or a joint measurement model.
+
+**Nutrient response.** Several models predict almost the same response across applied doses but imply different slopes near the economic optimum. Select a decision target and evaluate the marginal response over the feasible dose range. If the competing curves imply materially different decisions, a targeted new experiment may be more informative than selecting the model with the smallest residual criterion. If all curves lead to the same feasible recommendation, report the agreement without claiming that the mechanisms are equivalent.
+
+### Planned figure and reporting exercise
+
+The proposed diagnostic figure should use separate panels for the observations and fitted trajectories, residuals ordered within plots, a profile with optimized nuisance coefficients, and held-out prediction errors. Axes must show the response and predictor units; the profile threshold should be labeled as an approximation. Do not display illustrative residuals as measured field data. In a student report, write one sentence for each evidence type: numerical status, adequacy of the observation model, local information, and out-of-sample performance. End with the estimand that is supported and the additional measurement needed to address the unresolved scientific question. This structure prevents a successful optimizer from being promoted into a claim of causal or biological identification.
+
+## Case conference: interpreting a growth experiment that ends too soon
+
+Imagine that a researcher observes ten independently grown plants at short development times and a second researcher observes ten other plants at times spanning the growth transition. Both propose an exponential saturation response. The first researcher reports a small residual standard deviation, an optimizer that converged and two apparently significant coefficient estimates. The second researcher observes more scatter because later biomass measurements are variable. Which experiment gives better evidence about the saturation level? The answer depends on the sensitivity directions and precision, not solely on residual scatter. Compare the designs using a common nominal response law and realistic variance functions before the experiment, and use the fitted likelihood and profiles afterwards.
+
+The sensitivity ratio for this model has a simple interpretation. For positive $x$, the derivative with respect to $k$ divided by the derivative with respect to $A$ is $Ax/(\exp(kx)-1)$. For very small $x$ the ratio tends to $A/k$. This limiting constant indicates nearly proportional sensitivity columns. At larger times the ratio declines, changing the direction of the gradient. Two sufficiently separated times with distinct ratios can produce a full-rank information matrix. Full rank alone does not tell us whether the weakest direction is precise enough for a biological claim; the scale of the errors and the number of independent observations matter as well.
+
+### Worked problem: use a confidence ellipse to choose a reported estimand
+
+For a hypothetical local covariance matrix $V=\left(\begin{smallmatrix}4&-.18\\-.18&.01\end{smallmatrix}\right)$ and nominal coefficients $(8,.3)$, compute uncertainty for the half-response time $t_{50}=\log(2)/k$. Its derivative with respect to $A$ is zero and that with respect to $k$ is $-\log(2)/k^2$. The delta variance is therefore $[\log(2)/.09]^2\times .01$, and its square root is approximately 0.770 days. Compare this with the initial-rate SD of about 0.369 grams per day calculated previously. These quantities are on different scales; a comparison of their raw SDs is not a ranking of precision. Compare relative uncertainty when the estimand has a meaningful nonzero scale, or compare each uncertainty with the smallest difference that matters scientifically. The half-response time is about 2.31 days, and its local SD is one third of that value. A symmetric approximation can place mass in regions incompatible with a positive rate, so a profile or a defensible joint simulation may be preferable.
+
+```{r lab13-half-time-r2}
+k <- .3; v_k <- .01
+h <- log(2)/k; hse <- log(2)/k^2*sqrt(v_k)
+stopifnot(abs(hse/h-1/3)<1e-12)
+c(half_time_days=h,delta_sd_days=hse)
+```
+
+### Worked problem: residual scale is not a common currency across designs
+
+Let two independent designs share the same mean model and nominal parameters but have known observation SDs of 0.2 and 0.4 units, respectively. At the same sensitivity matrix the second information matrix is one quarter of the first, so the local covariance is multiplied by four and each parameter SD by two. Now suppose the second design has a far wider predictor range. The ratio of information matrices is no longer a scalar, and an increase in residual variance can be offset by a more informative direction in the design. The correct comparison evaluates the target variance from the full information matrix. This example also motivates a comparison of instrument precision and sampling time rather than selecting one independently of the other.
+
+### When likelihood and predictive diagnostics disagree
+
+An experiment may have a nearly unbounded profile for its asymptote yet predict accurately at times similar to the observed ones. Conversely, a precise coefficient estimate in a misspecified curve can give poor new-site predictions. The two observations are not contradictory. A local parameter uncertainty calculation assumes the model and observation law, whereas predictive assessment asks how the estimated procedure behaves under a specified new-data distribution. Report both results and narrow the conclusion to the evidence available. A confidence interval derived from a local information matrix is not a calibrated interval for a new plant. A low external prediction error does not establish that the fitted coefficients represent true physiological constants.
+
+In the original okra mean dataset, the individual plant-level covariance and measurement units are not established by the available means. A useful exercise can fit alternative curves and compare local geometry on the recorded response scale, but should not infer independent plant-level variance from the reported means. To study the impact of replication, simulate an explicitly labeled independent-plant design or obtain the original records and their aggregation weights. Never silently expand a mean row into several hypothetical replicates. That would add apparent information without adding any observations.
+
+### Assessment rubric
+
+A complete student submission identifies the biological quantity, the experimental unit, the mean and observation laws, the optimizer evidence, the scaling of the Jacobian and the type of profile. It identifies at least one unstable parameter combination or explains why the available diagnostic cannot determine one. It evaluates prediction on the relevant held-out units and reports failures, including undefined uncertainty. A conclusion receives credit only when the type of evidence matches the claim. For example, good numerical agreement between two differentiation steps supports stability of the computed derivative, not the uniqueness of the physical mechanism. For an advanced report, compare two candidate designs and justify the additional measurement in terms of the uncertainty of a declared scientific characteristic. This assignment connects diagnostic evidence to the next experiment rather than treating the diagnostic functions as isolated commands.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F12 | Residual diagnostics {#fig-f12}
+
+```{r infographic-f12-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F12. Residual, distributional and influence diagnostics raise questions about the model and observations rather than proving a single cause.", fig.alt="Three-panel conceptual diagram: illustrative residuals vs fitted, fan pattern. schematic normal QQ plot with tail deviation. leverage/influence plot with one highlighted candidate point.", error=FALSE}
+knitr::include_graphics("figures/F12_residual_diagnostics.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F27 | Model combination {#fig-f27}
+
+```{r infographic-f27-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F27. Information-criterion weighting and predictive stacking combine models using different objectives and still require an appropriate evaluation design.", fig.alt="Three-panel conceptual diagram: candidate model predictions. separate paths for information-criterion weights and stacking weights learned from held-out predictions. weighted prediction and untouched outer evaluation.", error=FALSE}
+knitr::include_graphics("figures/F27_model_combination.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F28 | Parameter identifiability {#fig-f28}
+
+```{r infographic-f28-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F28. Near-collinear sensitivities can yield weak practical identifiability even when a numerical optimization converges.", fig.alt="Three-panel conceptual diagram: two near-proportional sensitivity columns. elongated likelihood contour/ridge. measure at times where sensitivities differ, then re-evaluate.", error=FALSE}
+knitr::include_graphics("figures/F28_parameter_identifiability.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

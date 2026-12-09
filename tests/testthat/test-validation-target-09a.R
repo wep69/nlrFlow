@@ -1,0 +1,60 @@
+test_that("future splits keep tied times together, use only the past and respect gaps", {
+  d <- data.frame(t=rep(c(9,1,5,2,8,4,7,3,6),each=2))
+  p <- nlrFlow:::.nl_cv_plan(d,2,19,NULL,NULL,"future","t",4,1)
+  expect_equal(p$fold[d$t<=4],rep(0L,8))
+  for(s in p$splits) {
+    expect_true(max(d$t[s$train])<min(d$t[s$test]))
+    expect_equal(length(unique(d$t[s$gap])),1)
+    expect_length(intersect(s$train,s$test),0)
+    expect_equal(min(p$horizon[s$test]),2)
+  }
+  expect_true(all(vapply(split(p$fold,d$t),function(x)length(unique(x))==1L,logical(1))))
+  expect_equal(sort(unlist(lapply(p$splits,`[[`,"test"))),which(d$t>4))
+})
+test_that("target and split arguments fail closed", {
+  d <- data.frame(t=1:10,group=rep(1:2,each=5))
+  p <- nlrFlow:::.nl_cv_plan
+  expect_error(p(d,2,1,NULL,NULL,"new_group",NULL,NULL,0),"requires")
+  expect_error(p(d,2,1,"group",NULL,"new_row",NULL,NULL,0),"cannot")
+  expect_error(p(d,2,1,"group",NULL,"future","t",5,0),"combined")
+  expect_error(p(d,2,1,NULL,rep(1:2,5),"future","t",5,0),"fold_id")
+  expect_error(p(d,2,1,NULL,NULL,"future","t",9,0),"Not enough")
+  expect_error(p(d,2,1,NULL,NULL,"future","t",4,4),"Not enough")
+  expect_error(p(d,2,1,NULL,NULL,"new_row","t",NULL,0),"require")
+  d$t[1] <- NA; expect_error(p(d,2,1,NULL,NULL,"future","t",4,0),"finite")
+})
+test_that("row and equal-unit errors differ for unbalanced groups", {
+  m <- nlrFlow:::.nl_cv_metrics(c(1,1,1,5),c(1,1,1,2))
+  expect_equal(unname(m),c(sqrt(7),2,2,sqrt(13),3,3))
+  expect_equal(unname(nlrFlow:::.nl_cv_metrics(c(0,0),1:2)),rep(0,6))
+  expect_true(all(is.finite(nlrFlow:::.nl_cv_metrics(c(1e200,-1e200),1:2))))
+  expect_error(nlrFlow:::.nl_cv_metrics(c(1,NA),1:2),"Incomplete")
+})
+cv_fit_09a <- function() {
+  d <- data.frame(t=rep(1:30,2),unit=rep(1:2,each=30))
+  d$y <- 10*d$t/(4+d$t)+.1*sin(seq_len(nrow(d)))
+  nl_fit(y~a*t/(b+t),d,start=list(a=9,b=3),engine="nls")
+}
+test_that("forward CV distinguishes unscored initial rows from failures", {
+  f <- cv_fit_09a(); v <- nl_cv(f,k=3,target="future",time="t",initial=12,gap=1,prespecified=TRUE)
+  expect_identical(v$status,"complete"); expect_equal(v$n_unscored,24); expect_equal(v$n_predicted,36)
+  expect_true(all(is.na(v$oof$predicted[!v$oof$scored])))
+  expect_true(all(v$oof$outside_training_range[v$oof$scored]))
+  expect_equal(v$RMSE,sqrt(mean(with(subset(v$oof,scored),(observed-predicted)^2))))
+  expect_identical(v$oof$root_row_id,f$provenance$lineage$root_row_id)
+  expect_true(v$prespecified); expect_identical(v$target,"future")
+})
+test_that("future CV failed fits retain all expected test rows", {
+  f <- cv_fit_09a(); f$fit_spec$args$unknown_vector <- c(1,2)
+  v <- nl_cv(f,k=3,target="future",time="t",initial=12,gap=1)
+  expect_identical(v$status,"incomplete"); expect_equal(v$n_scored,36); expect_equal(v$n_predicted,0)
+  expect_true(all(is.na(v$metrics))); expect_true(all(nzchar(v$folds$failure)))
+})
+test_that("group targets preserve legacy splitting and declared scope", {
+  f <- cv_fit_09a(); a <- nl_cv(f,k=2,group="unit"); b <- nl_cv(f,k=2,group="unit",target="new_group",prespecified=TRUE)
+  expect_identical(a$fold_id,b$fold_id); expect_equal(a$RMSE,b$RMSE)
+  expect_identical(a$target,"new_group"); expect_match(a$scope,"exploratory")
+  for(s in a$splits) expect_length(intersect(f$data$unit[s$train],f$data$unit[s$test]),0)
+  expect_error(nl_cv(f,k=2,group="y"),"Response cannot")
+  expect_error(nl_cv(f,k=2,target="future",time="y"),"Response cannot")
+})

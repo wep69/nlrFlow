@@ -1,0 +1,6 @@
+43/43 checks passed
+{'case': 'logistic', 'reference_max_abs': np.float64(3.225830713660116e-10), 'physics_rmse': np.float64(1.3027517723675108e-09), 'perturbed_physics_rmse': np.float64(0.09144571739796953), 'balance_max_abs_cm': ''}
+{'case': 'nutrient', 'reference_max_abs': np.float64(1.964206575166827e-12), 'physics_rmse': np.float64(8.655759824361947e-09), 'perturbed_physics_rmse': np.float64(0.16370697122770472), 'balance_max_abs_cm': ''}
+{'case': 'richards_thin', 'reference_max_abs': '', 'physics_rmse': '', 'perturbed_physics_rmse': '', 'balance_max_abs_cm': np.float64(1.8821619610087659e-13)}
+{'case': 'richards_irregular', 'reference_max_abs': '', 'physics_rmse': '', 'perturbed_physics_rmse': '', 'balance_max_abs_cm': np.float64(2.300975165611674e-15)}
+{'case': 'richards_regular', 'reference_max_abs': '', 'physics_rmse': '', 'perturbed_physics_rmse': '', 'balance_max_abs_cm': np.float64(1.6730865824710062e-15)}

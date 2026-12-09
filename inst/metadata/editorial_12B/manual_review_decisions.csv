@@ -1,0 +1,13 @@
+id,finding,action,status
+B01,19 S3 methods lacked explicit help aliases,Added nlrfit-methods and nlr_ode-methods; matched registered signatures,Corrected source comments and Rd; native regeneration pending
+B02,nl_curve_test return described only two-fit mode,"Documented paired contrasts, grids, joint test and note",Corrected source comments and Rd
+B03,Dataset topic classified derived okra means as simulated,"Distinguished raw, derived and simulated datasets; added 14-name catalogue and provenance limitations",Corrected source comments and Rd
+B04,nl_fit design argument referred to historical phase 03A,Clarified method-specific adapters and confirmations,Corrected source comments and Rd
+B05,nl_missing_physics did not describe row weighting or cancellation,"Documented arithmetic mean, epsilon denominator and nl_sciml_interpret alternative",Corrected source comments and Rd
+B06,Internal cache setter return undocumented,Documented invisible logical status and invalid-input errors,Corrected source comments and Rd
+B07,Package help focused on namespace registration rather than user workflow,Replaced description with scientific workflow and optional-backend caveats,Corrected source comments and Rd
+B08,"Rd lexical signature, argument and alias audit",139 local definitions; imported pipe tracked separately,Static pass; native codoc/parse pending
+B09,Examples with dontrun markers and placeholder scenarios,Retained examples unchanged; supplied per-topic inventory,12C semantic audit and execution pending
+B10,Bibliographic metadata and external link verification,No reference or metadata changes,External verification pending; do not claim validated
+B11,Roxygen and Rd regeneration,Manually synchronized changed comments and Rd; no blanket generation,Native roxygen2 regeneration in disposable copy and diff pending
+B12,All method scientific scope and runtime behavior,Existing method limitations retained; selected inconsistencies corrected,Full semantic verification and acceptance pending

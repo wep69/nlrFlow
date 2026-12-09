@@ -22,7 +22,12 @@ nl_simulate <- function(model,x,parameters,sigma=1,distribution=c("gaussian","st
   .nl_with_seed(seed, {
   distribution<-match.arg(distribution); form<-.nl_model_formula(model,"y","x"); dat<-data.frame(x=x)
   if(!is.null(group) && length(group)!=length(x)) stop("group must have the same length as x.",call.=FALSE)
-  if(is.null(group)) mu <- .nl_rhs_eval(form,dat,parameters) else {
+  .nl_model_domain(model,x)
+  if(anyNA(x)) stop("Simulation requires finite predictors.",call.=FALSE)
+  if(is.null(group)) {
+    .nl_check_model_parameters(model,unlist(parameters),x)
+    mu <- .nl_rhs_eval(form,dat,parameters)
+  } else {
     g <- as.character(group); mu <- numeric(length(x)); effects <- group_effects %||% list()
     if(length(effects) && (is.null(names(effects)) || !is.list(effects))) stop("group_effects must be a named list of named parameter shifts.",call.=FALSE)
     for(lev in unique(g)) {
@@ -31,9 +36,11 @@ nl_simulate <- function(model,x,parameters,sigma=1,distribution=c("gaussian","st
         sh <- effects[[lev]]; if(is.null(names(sh)) || any(!names(sh)%in%names(par))) stop("Each group-effect vector must be named with valid model parameters.",call.=FALSE)
         par[names(sh)] <- par[names(sh)] + sh
       }
+      .nl_check_model_parameters(model,unlist(par),x[idx])
       mu[idx] <- .nl_rhs_eval(form,dat[idx,,drop=FALSE],par)
     }
   }
+  if(any(!is.finite(mu))) stop("Nonfinite registered-model simulation mean.",call.=FALSE)
   sc<-sigma*pmax(abs(mu),1)^hetero_power;e<-if(distribution=="gaussian")stats::rnorm(length(x),0,sc) else stats::rt(length(x),df=4)*sc/sqrt(2)
   out<-data.frame(x=x,truth=mu,y=mu+e);if(!is.null(group))out$group<-group;out
   })

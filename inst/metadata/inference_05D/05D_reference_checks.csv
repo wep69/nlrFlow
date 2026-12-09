@@ -1,0 +1,78 @@
+case,check,scaled_error,tolerance,status
+unweighted,model mean SE,1.700029006457271e-16,1e-08,PASS
+unweighted,model pointwise lower,1.561864762929775e-16,1e-08,PASS
+unweighted,model Bonferroni upper,1.2175575717397092e-16,1e-08,PASS
+unweighted,model log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,Scheffe width,8.465450562766819e-16,1e-08,PASS
+unweighted,future variance,8.673617379884035e-19,1e-08,PASS
+unweighted,Statsmodels future SE,1.1518563880486e-15,1e-08,PASS
+unweighted,HC0 mean SE,9.444055606988577e-11,1e-08,PASS
+unweighted,HC0 pointwise lower,3.891003097708054e-11,1e-08,PASS
+unweighted,HC0 Bonferroni upper,5.487488470367276e-11,1e-08,PASS
+unweighted,HC0 log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,HC0 explicit future variance,2.7755575615628914e-17,1e-08,PASS
+unweighted,HC1 mean SE,9.564366659775558e-11,1e-08,PASS
+unweighted,HC1 pointwise lower,3.9408995981347664e-11,1e-08,PASS
+unweighted,HC1 Bonferroni upper,5.55674867078086e-11,1e-08,PASS
+unweighted,HC1 log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,HC1 explicit future variance,1.3877787807814457e-17,1e-08,PASS
+unweighted,HC2 mean SE,9.761376949801726e-11,1e-08,PASS
+unweighted,HC2 pointwise lower,4.321036311974375e-11,1e-08,PASS
+unweighted,HC2 Bonferroni upper,6.092241651639965e-11,1e-08,PASS
+unweighted,HC2 log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,HC2 explicit future variance,4.163336342344337e-17,1e-08,PASS
+unweighted,HC3 mean SE,1.0088274833564004e-10,1e-08,PASS
+unweighted,HC3 pointwise lower,4.772872542682153e-11,1e-08,PASS
+unweighted,HC3 Bonferroni upper,6.727327853286843e-11,1e-08,PASS
+unweighted,HC3 log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,HC3 explicit future variance,2.7755575615628914e-17,1e-08,PASS
+unweighted,CR0 mean SE,1.979203502477933e-10,1e-08,PASS
+unweighted,CR0 pointwise lower,4.8501806763582194e-11,1e-08,PASS
+unweighted,CR0 Bonferroni upper,7.165591296662824e-11,1e-08,PASS
+unweighted,CR0 log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,CR1 mean SE,2.043595362377637e-10,1e-08,PASS
+unweighted,CR1 pointwise lower,5.008702685169762e-11,1e-08,PASS
+unweighted,CR1 Bonferroni upper,7.397138259943429e-11,1e-08,PASS
+unweighted,CR1 log geometric midpoint,2.2192174860676408e-16,1e-08,PASS
+unweighted,AUC gradient,3.1044911630287213e-15,1e-08,PASS
+weighted,model mean SE,6.938893903907228e-17,1e-08,PASS
+weighted,model pointwise lower,1.1235037761650916e-16,1e-08,PASS
+weighted,model Bonferroni upper,2.213387612151199e-16,1e-08,PASS
+weighted,model log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,Scheffe width,3.469446951953614e-16,1e-08,PASS
+weighted,future variance,8.673617379884035e-19,1e-08,PASS
+weighted,Statsmodels future SE,3.7470027081099033e-16,1e-08,PASS
+weighted,HC0 mean SE,1.0268166698856884e-10,1e-08,PASS
+weighted,HC0 pointwise lower,2.4569561497371644e-11,1e-08,PASS
+weighted,HC0 Bonferroni upper,3.4604272985804224e-11,1e-08,PASS
+weighted,HC0 log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,HC0 explicit future variance,2.7755575615628914e-17,1e-08,PASS
+weighted,HC1 mean SE,1.0398977859371605e-10,1e-08,PASS
+weighted,HC1 pointwise lower,2.4884817953827597e-11,1e-08,PASS
+weighted,HC1 Bonferroni upper,3.5040624353440964e-11,1e-08,PASS
+weighted,HC1 log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,HC1 explicit future variance,2.7755575615628914e-17,1e-08,PASS
+weighted,HC2 mean SE,1.0682981756160448e-10,1e-08,PASS
+weighted,HC2 pointwise lower,2.7202478102623635e-11,1e-08,PASS
+weighted,HC2 Bonferroni upper,3.830272339548933e-11,1e-08,PASS
+weighted,HC2 log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,HC2 explicit future variance,2.7755575615628914e-17,1e-08,PASS
+weighted,HC3 mean SE,1.1110481111520354e-10,1e-08,PASS
+weighted,HC3 pointwise lower,2.992540682463217e-11,1e-08,PASS
+weighted,HC3 Bonferroni upper,4.212606383551915e-11,1e-08,PASS
+weighted,HC3 log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,HC3 explicit future variance,2.7755575615628914e-17,1e-08,PASS
+weighted,CR0 mean SE,2.221176541306047e-10,1e-08,PASS
+weighted,CR0 pointwise lower,5.4425646472750244e-11,1e-08,PASS
+weighted,CR0 Bonferroni upper,8.036650534389341e-11,1e-08,PASS
+weighted,CR0 log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,CR1 mean SE,2.2934407151176117e-10,1e-08,PASS
+weighted,CR1 pointwise lower,5.6204740150939323e-11,1e-08,PASS
+weighted,CR1 Bonferroni upper,8.296269693104873e-11,1e-08,PASS
+weighted,CR1 log geometric midpoint,2.2189624381968847e-16,1e-08,PASS
+weighted,AUC gradient,3.107173351245889e-15,1e-08,PASS
+Emax,ED10 gradient,7.278899705198683e-13,1e-08,PASS
+Emax,ED25 gradient,2.1837531782864517e-12,1e-08,PASS
+Emax,ED50 gradient,6.551204023665206e-12,1e-08,PASS
+Emax,ED75 gradient,2.1354029655184268e-11,1e-08,PASS
+Emax,ED90 gradient,2.1353980311938726e-11,1e-08,PASS

@@ -1,4 +1,8 @@
 ---
+resource_files:
+  - figures/F07_dose_response_and_plateaus.png
+  - figures/F10_phosphorus_sorption.png
+  - figures/F31_agronomic_economic_decision.png
 title: "Soil fertility: nutrient-response curves, plateaus, soil classes, and uncertainty"
 output: rmarkdown::html_vignette
 vignette: >
@@ -11,6 +15,12 @@ vignette: >
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Compare smooth nutrient-response and plateau curves; distinguish agronomic response from economic decisions and explain uncertainty. Prerequisites: experimental design, derivatives and nonlinear regression. The candidate fits require minpack.lm; optional advanced routes require the corresponding backends.
+
+**Execution status:** source revised in 12D and expanded in 12D-R2; native R execution and rendering have not been verified. Optional examples marked `eval=FALSE` are instructional code and must be run separately with their declared dependencies.
 
 ## Data and scientific question
 
@@ -31,7 +41,13 @@ mods <- nl_fit_many(
   engine = "nlsLM"
 )
 nl_compare(mods)
-best <- nl_select(mods)
+print(mods$failures)
+best <- tryCatch(nl_select(mods), error=function(e) {
+  message("Selection blocked: ",conditionMessage(e),"; using prespecified Mitscherlich for illustration.")
+  f <- mods$fits[["mitscherlich"]]
+  if(is.null(f)) stop("Prespecified fit unavailable; inspect failures.")
+  f
+})
 ```
 
 Plateau models answer a different biological question from smooth asymptotic functions. Model choice should therefore combine mechanism, experimental dose coverage, diagnostics, uncertainty and predictive behavior.
@@ -98,6 +114,242 @@ nl_table(best, "parameters", "gt")
 ```
 
 ```{r, eval=FALSE}
+set.seed(20260817)
 # Global-search fallback for a difficult nutrient-response initialization
 nl_global_start(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha), loam, c(Asym=3,delta=.01,k=.0001), c(Asym=15,delta=12,k=.5), pop_size=60, maxiter=300, run=50)
 ```
+
+## Technical and economic decisions under joint uncertainty (09E)
+
+The following synthetic example uses kg nutrient/ha, Mg grain/ha, currency/Mg
+and currency/kg nutrient. Use observed support and physically feasible doses.
+For continuous supported increasing concave curves, `nl_derive` retains its
+agronomic/economic estimands and explicit plateau ties. For a finite set of
+candidate doses and uncertain yields or prices, keep scenarios coherent across
+all doses. The optimum of a mean response is not necessarily the mean of the
+scenario-specific optima.
+
+```{r}
+dose <- seq(0, 160, by=10)
+y <- cbind(dry=2+2*(1-exp(-.02*dose)),
+           wet=3+5*(1-exp(-.025*dose)))
+base <- nl_decision(dose,y,product_price=c(dry=320,wet=280),
+                    input_cost=6,weights=c(dry=.4,wet=.6))
+base$technical
+base$expected_economic
+# Fixed physical limit plus a joint yield/margin requirement.
+risk <- nl_decision(dose,y,c(dry=320,wet=280),6,
+                    weights=c(dry=.4,wet=.6),feasible=dose<=120,
+                    objective="lower_tail",tail_prob=.2,
+                    min_yield=3,min_margin=300,min_probability=.9)
+risk$selected
+risk$metrics
+# Reoptimize for each hypothetical fixed nutrient price.
+sapply(c(3,6,12),function(cost)
+  nl_decision(dose,y,300,cost,weights=c(.4,.6))$selected$dose)
+```
+
+Scenario columns can be coherent parameter draws, predictive trajectories or
+model scenarios, paired with joint price scenarios. A probability constraint
+on conditional means is not a probability guarantee for realized harvest.
+Scenario weights must be justified separately. The reported tail mean is the
+mean margin in the worst specified probability mass, with fractional cutoff
+atoms, following the finite-distribution expected-shortfall principle of
+Rockafellar and Uryasev (2002, *Journal of Banking & Finance* 26, 1443-1471,
+https://doi.org/10.1016/S0378-4266(02)00271-6). A minimax regret decision uses a
+perfect-information benchmark within the physically feasible grid. Neither
+criterion is automatically the correct preference for a farm. Validate the
+model and scenario generator independently and report feasibility, uncertainty,
+price units, fixed and variable costs and alternative objectives.
+## Design and scientific meaning of dose response
+
+The teaching file has 84 simulated observations: three soil classes, four blocks and seven P2O5 doses per class, from zero to 180 kg/ha. Grain yield is in Mg/ha. The treatment is P2O5, not elemental P; costs or recommendations expressed in another chemical basis require explicit conversion. A soil class represents the simulated context, not an estimate of the variability of all soils of that class. The analysis of the Loamy subset is exploratory and does not account automatically for blocks. Real fertilizer recommendations require a justified design, nutrient status, crop and environment information.
+
+```{r fertility-design}
+print(xtabs(~soil_class+P2O5_kg_ha,fert))
+plot(grain_yield_Mg_ha~P2O5_kg_ha,loam,pch=19,
+  xlab="P2O5 (kg/ha)",ylab="Grain yield (Mg/ha)")
+```
+
+A zero-dose control helps estimate baseline yield and incremental response. Intermediate doses determine curvature and the high end provides information on sufficiency or saturation. A study with all doses on the rising portion may estimate the local slope well but cannot establish the plateau precisely. Conversely, sampling only high doses gives little information on initial response. Consider a dose allocation that represents the intended decision region and is compatible with environmental and agronomic restrictions.
+
+## Smooth response and plateau models
+
+The Mitscherlich curve $f(d)=A-\Delta\exp(-kd)$ has baseline $A-\Delta$, asymptote $A$ and marginal response $\Delta k\exp(-kd)$. For positive amplitude and rate, the curve approaches the asymptote but does not reach it at a finite dose. A linear-plateau model has a constant marginal response before its knot and zero afterwards. The quadratic-plateau model has a declining slope before the stationary point $-b_1/(2b_2)$ and a constant response thereafter when $b_2<0$ and the other domain conditions hold. A smooth asymptotic model and a plateau model imply different statements about the existence of a finite sufficiency point. A fitted plateau beyond the largest tested dose is not observed sufficiency.
+
+A Michaelis-Menten curve without an intercept has zero response at zero dose. In a fertilizer experiment with nonzero baseline yield, that restriction may be biologically unsuitable. Its inclusion above is an example of a candidate that can be rejected on scientific grounds even if it converges. The Emax family includes a baseline and a saturating increment, making its interpretation different. Compare the shapes on the response scale rather than ranking models purely by parameter count. Check whether the reported baseline, slopes and asymptotes are plausible relative to the data and known biology.
+
+## Technical versus economic efficiency
+
+For a continuous increasing concave mean curve, define net margin per hectare as
+
+$$M(d)=p f(d)-c d-C_0,$$
+
+where $p$ is price per Mg of grain, $c$ is cost per kg of P2O5 and $C_0$ denotes fixed costs per hectare. An interior maximum satisfies $p f'(d)=c$. Always check boundaries and feasibility. For a Mitscherlich mean response with positive amplitude and rate, the interior candidate is $\log(p\Delta k/c)/k$ when the logarithm and inputs are defined. If the marginal benefit at zero is already below cost, zero may be optimal; when cost is zero and response increases throughout a finite feasible interval, the upper bound is optimal. A finite technical optimum is not implied by an asymptote at infinity.
+
+The following reference calculation uses hypothetical parameters and prices. It is a mathematical exercise, not a recommendation. It compares the continuous optimum on a finite support with a finite set of available doses. Prices are illustrative currency units; no current market prices are used.
+
+```{r fertility-optimum-reference}
+A <- 8; delta <- 5; k <- .03; price <- 300; cost <- 15
+bounds <- c(0,180)
+opt_cont <- max(bounds[1],min(bounds[2],log(price*delta*k/cost)/k))
+grid <- seq(0,180,by=5)
+response <- A-delta*exp(-k*grid)
+opt_grid <- nl_decision(grid,matrix(response,ncol=1),price,cost)
+print(opt_cont)
+print(opt_grid$selected)
+```
+
+The continuous and discrete solutions can differ because the permitted dose grid is finite. The discrete result cannot prove that no better dose exists between its nodes. A critical response threshold, such as a chosen fraction of the attainable increase, is another estimand. It is not automatically an economic optimum. The definition of the fraction must state whether it refers to the total yield or the increase above control. For a plateau model multiple doses can give identical technical yield; reporting the smallest sufficient dose may be a practical preference, but the set of maximizers should not be concealed.
+
+## Uncertainty, risk and external applicability
+
+A margin calculated from the fitted mean and fixed prices is conditional on the model and prices. Uncertain prices, weather, input costs and yields should be represented by joint scenarios, maintaining the correspondence across candidate doses. A distribution of conditional mean trajectories is not necessarily a distribution of realized yields because observation variability and between-environment variation may not be represented. The scenario weights in `nl_decision()` are supplied rather than learned automatically. Avoid describing an expected-margin solution as a guarantee of profitability.
+
+If multiple curve families are plausible, predictions may be combined under a defensible model-averaging protocol, but their parameters should not be averaged when they have different meanings. Uncertainty in the model weights and the decision can be substantial. Evaluate the response and decision on the range supported by the data, and assess sensitivity to the price ratio and physical constraints. A field recommendation requires independent validation, feasible management and consideration of nutrient loss or other externalities that are not included automatically in a yield model.
+
+**Exercises.** Derive the economic first-order condition for the Mitscherlich curve. Repeat the hypothetical example with a cost greater than the marginal revenue at zero and explain the boundary solution. Then compare the baseline and technical optimum definitions for a quadratic-plateau curve. State how block-level and environmental variation should be handled before reporting uncertainty about an optimum.
+
+Read `?nl_derive`, `?nl_decision`, `?nl_compare` and `?nl_model_average` for supported quantities and restrictions. The soil science vignette distinguishes sorption from agronomic yield response; the prediction vignette explains why apparent in-sample fit is insufficient for an external recommendation.
+
+## A second lesson: derive a recommendation from an explicit objective
+
+The objective of a nutrient-response analysis is often to choose a dose, not simply to estimate an asymptote. A dose that maximizes expected yield need not maximize net return. A dose that maximizes expected return may also be infeasible because of a budget, a regulatory constraint or risk of loss. Distinguish these objectives before fitting and record whether the recommendation concerns a particular site, a set of environments or a future population of farms. A curve from a single experiment cannot automatically supply the distribution of future growing conditions. The packaged fertilizer dataset is a teaching simulation rather than evidence for an actual phosphorus recommendation.
+
+### Derivation of a continuous economic optimum
+
+Consider the hypothetical Mitscherlich response $Y(d)=A-B\exp(-kd)$ with $B>0$, $k>0$ and a feasible dose interval $[0,D]$. The derivative is $Bk\exp(-kd)$ and the second derivative is negative. Let $p>0$ be the product value per unit of yield and $c\geq0$ the nutrient cost per dose unit. With a fixed cost $C_0$ that does not depend on dose, the margin is $M(d)=pY(d)-cd-C_0$. Its derivative is $pBk\exp(-kd)-c$. For a positive interior optimum the derivative is zero, so $d^*=\log(pBk/c)/k$. The second derivative is negative, making an admissible stationary point the maximum. When $c\geq pBk$, the best dose is zero. When the interior solution exceeds $D$, the constrained optimum is $D$. When $c=0$ and the curve is strictly increasing, the maximum over the finite interval is also $D$. The asymptote itself is not a finite dose of maximum technical efficiency.
+
+```{r r2-economic-derivation}
+A6 <- 8; B6 <- 5; k6 <- .025; D6 <- 160
+P6 <- 300; costs6 <- c(0,5,15,37.5,50)
+y6 <- function(d) A6-B6*exp(-k6*d)
+opt6 <- function(c) {
+  if(c==0) return(D6)
+  max(0,min(D6,log(P6*B6*k6/c)/k6))
+}
+ref6 <- vapply(costs6,opt6,numeric(1))
+grid6 <- seq(0,D6,by=.1)
+disc6 <- vapply(costs6,function(c) grid6[which.max(P6*y6(grid6)-c*grid6)],numeric(1))
+print(data.frame(cost=costs6,analytic=ref6,grid=disc6))
+stopifnot(max(abs(ref6-disc6))<=.100001)
+```
+
+The result is conditional on the equation, parameters, price and feasible interval. Here yield units can be interpreted as Mg/ha, dose as kg/ha and the margin as currency units per hectare. Product value must be currency per Mg and nutrient cost currency per kg of the actual dose definition. If fertilizer is purchased as a compound but the experimental predictor is kilograms of P2O5, convert the product cost to the corresponding nutrient-equivalent dose with a documented nutrient fraction. Adding a fixed cost does not change the optimum in this example, but can affect whether a production plan is worthwhile or satisfies a minimum-margin constraint. Costs that depend nonlinearly on dose or machinery use change the optimization problem.
+
+### Technical sufficiency versus an economic target
+
+For the same smooth response, a researcher can define sufficiency as achieving a fraction $p_f$ of the increment above the zero-dose response. The increment is $B(1-\exp(-kd))$. Solving $1-\exp(-kd)=p_f$ gives $d_f=-\log(1-p_f)/k$ for $0<p_f<1$. This fraction concerns the incremental response, not the full yield asymptote. Achieving 90 percent of the increment from a baseline of 3 to a limit of 8 means a yield of 7.5, whereas 90 percent of the full limit is 7.2. Those targets correspond to different doses. A quadratic-plateau model instead defines a finite knot under its shape restrictions. For a quadratic $a+bd+qd^2$ with $b>0$, $q<0$, the unconstrained stationary dose is $-b/(2q)$. A quadratic-plateau continuation stays constant beyond that knot. If the experimental domain ends before the knot, the fitted plateau depends on extrapolation. Do not describe it as observed sufficiency.
+
+```{r r2-sufficiency}
+fraction6 <- .9
+increment_dose6 <- -log(1-fraction6)/k6
+full_target6 <- fraction6*A6
+full_dose6 <- -log((A6-full_target6)/B6)/k6
+print(c(increment_dose=increment_dose6,full_asymptote_dose=full_dose6))
+stopifnot(abs(y6(increment_dose6)-(A6-B6+fraction6*B6))<1e-10,
+          abs(y6(full_dose6)-full_target6)<1e-10)
+```
+
+### Decisions under contrasting environments
+
+A scenario matrix can represent predicted yields for several candidate doses across possible environments. Use the same scenarios and probabilities for all doses; otherwise the comparison is not a comparison of decisions under a common uncertainty distribution. Consider three hypothetical doses and two environments, with equal prices and probabilities 0.75 and 0.25. A high dose can perform well in a favorable year but poorly in a dry year. Expected margin weights the outcomes by probability. A risk-sensitive decision can instead maximize the mean margin in the lowest-probability tail of outcomes or impose a probability requirement for a minimum yield. The probabilities must come from a justified scenario construction, not from arbitrary resampling of a single observed dose-response curve.
+
+```{r r2-risk}
+dose6 <- c(0,40,80)
+yield6 <- cbind(normal=c(3,6,7),dry=c(3,4,3.2))
+margin6 <- 300*yield6-10*dose6
+pr6 <- c(.75,.25)
+exp6 <- drop(margin6%*%pr6)
+worst6 <- apply(margin6,1,min)
+print(data.frame(dose=dose6,expected=exp6,worst=worst6))
+stopifnot(dose6[which.max(exp6)]==40,dose6[which.max(worst6)]==0)
+```
+
+The example is deliberately simple. The minimum of two outcomes is not a general estimate of a lower-tail mean. Under this construction the less favorable scenario has probability 0.25, so its margin equals the mean of the worst 25 percent of the probability distribution when it is the worse outcome. For an actual application of `nl_decision()`, use its documented scenario weights and tail definition. Distinguish parameter estimation uncertainty, year-to-year variability, uncertain prices and model discrepancy. They are different uncertainty sources and should be represented jointly when correlated. A bootstrap of a single curve does not automatically capture weather risk or future market prices. The decision function evaluates the supplied scenarios; it does not certify that their probabilities describe the intended region.
+
+### Solved exercises and planned figures
+
+Why does an increase in fertilizer cost reduce the interior optimum? Differentiation of $\log(pBk/c)/k$ with respect to $c$ gives $-1/(kc)$, negative for positive cost. Why is an economically optimal dose sometimes zero despite a positive biological response? The initial marginal revenue can be smaller than marginal cost. Is a maximum yield at the largest tested dose proof that larger doses are unproductive? No; this is only the maximum within the tested interval unless the shape assumption and external evidence justify extrapolation. Finally, how should a dose recommendation be presented? State the model, units, domain, price assumptions, uncertainty, and relevant constraints. Report competing decisions if the evidence does not distinguish them reliably.
+
+**F07 (planned): Response and plateau families.** Show smooth asymptotic and plateau functions with their own definitions of sufficiency, and identify an economic optimum using a clearly labeled marginal-cost comparison. **F10 (planned): Phosphorus sorption.** Cross-reference the soil-science vignette and distinguish laboratory sorption capacity from field fertilizer requirement. No numerical recommendation should be depicted as originating from a real farm.
+
+## Laboratory: from a fertilizer trial to a defensible decision
+
+The dose-response curve in a randomized fertilizer trial estimates the conditional yield response for the tested soil and management conditions. If treatments are randomized within blocks, the experimental unit is the plot that receives a dose. Measurements of several plants or quadrats inside a plot can improve precision of the plot-level yield estimate, but they do not increase the number of independent dose assignments. The supplied soil-fertility file is simulated and does not establish a regional phosphorus recommendation. Its purpose is to teach the distinction between curve fitting, economic optimization and decision uncertainty. A real decision must also consider soil testing, nutrient balance, environmental limits and a properly defined production system.
+
+### Examine dose coverage before comparing response forms
+
+A response curve can be concave and approach an asymptote smoothly, reach a finite plateau, or decline after a peak if excessive application harms the crop. The choice depends on the scientific assumptions and the observed support. A linear-plateau model imposes a sharp change in marginal response at its knot. A quadratic-plateau curve can have a continuous first derivative at the knot, while the second derivative changes. A smooth asymptotic curve has no finite mathematical saturation point. A model that implies decline beyond the tested range may be useful if toxicity is plausible, but the decline must not be reported as observed when the experiment contains no high-dose evidence. Model selection is particularly sensitive when most tested doses lie below a possible plateau. Inspect observations near low dose, the response transition and high dose before interpreting a breakpoint or rate constant.
+
+```{r r2-fertility-coverage}
+ff6 <- nl_data('soil_fertility_p')
+print(xtabs(~soil_class+P2O5_kg_ha,ff6))
+print(t(vapply(split(ff6$P2O5_kg_ha,ff6$soil_class),range,numeric(2))))
+```
+
+The table describes observed design cells and their row counts. It does not establish independence of rows without reference to the design. Compare candidate mean curves under the same response observations and compatible error structure. If an estimator fails, retain the failed candidate and the reason; a selection routine may correctly block a ranking rather than allowing an incomplete comparison to be interpreted as final. A scientifically prespecified response family can still be used for illustration if it is admissible and converged, with the choice and limitations disclosed. Do not label that family the winner of a selection procedure that did not complete.
+
+### Compare decisions on a discrete grid with an analytic optimum
+
+For the hypothetical Mitscherlich curve above, an economic optimum is determined by the point where marginal revenue equals marginal nutrient cost, subject to the feasible dose interval. The derivative-based result is a useful reference against which a grid-based routine can be checked. A finite grid is appropriate when available fertilizer rates are discrete or machinery settings restrict the options. A fine grid may approximate a continuous optimum but is not a proof of the exact continuous solution. If only the seven trial doses are feasible, maximize the margin over those seven; do not report an intermediate dose as operationally available. If the continuous optimum lies beyond the observed experimental range, a mathematically admissible optimization result is still an extrapolation. A more appropriate decision set may be the observed dose range until further experimental evidence is available.
+
+In many agronomic recommendations, a small loss of expected margin may be acceptable if it provides operational simplicity or reduced exposure to risk. It is useful to examine the shape of the margin near the optimum rather than report only the maximizing dose. With a smooth curve, the second derivative of margin describes local curvature. A very flat maximum implies that several doses yield nearly the same expected return under the assumed parameters. This is not automatically a statistical equivalence region; the researcher must specify a relevant practical margin and propagate uncertainty to compare decisions. A steep maximum may be more sensitive to dose errors or changes in input costs. Report all tied candidate doses where the criterion cannot distinguish them at the stated precision.
+
+### Uncertainty of an economic dose
+
+For an interior optimum $d^*=\log(pBk/c)/k$, both $B$ and $k$ are estimated when using fitted data. Their covariance matters. A derivative with respect to $B$ is $1/(kB)$; with respect to $k$ it is $(1-\log(pBk/c))/k^2$. Near a boundary the function of the parameters is nonsmooth because the constrained optimum is clipped to the feasible interval. A symmetric Wald interval may therefore be unsuitable. A valid joint parametric simulation or bootstrap can calculate a dose for each accepted draw, respecting the domain and retaining outcomes that land at zero or the upper limit. Report the distribution including those boundary masses, not merely the conditional distribution of interior solutions. Failed fits, inadmissible draws and undefined optima require a documented treatment. If only some draws yield a defined decision, label the resulting interval conditional on the accepted draws and report the count. A bootstrap of one trial does not automatically quantify new-season climate variation.
+
+Price uncertainty can be handled through joint scenarios. Input and output prices may be correlated, and climate may affect both yield and product quality. If the aim is long-term planning, the scenario construction should represent these sources as far as possible. A researcher may alternatively use a sensitivity grid of product and nutrient prices rather than assign probabilities that are not justified. Sensitivity analysis reports how the optimal decision changes over the grid and does not require a probabilistic interpretation. Probabilistic risk analysis does require justified scenario probabilities. Both approaches are useful but answer different questions.
+
+### Solved synthesis exercise: two practically similar decisions
+
+Consider the hypothetical curve $Y(d)=8-5\exp(-0.025d)$, price 300 and cost 15. The continuous economic optimum is $\log(37.5/15)/0.025$, approximately 36.65 dose units. If the only feasible alternatives are 30 and 40, compute their margins using the same equation and compare the two directly. An approximately optimal discrete dose is not necessarily the dose closest to the continuous optimum when the objective is asymmetric, so compare the actual margin. If the difference is small relative to a prespecified economic threshold, report that both are practically plausible under the point scenario rather than exaggerating the importance of the maximizing alternative. To make a statistical claim about equivalence, use an appropriate inferential procedure with the covariance of the predicted margins; a small point difference alone is not evidence of equivalence.
+
+```{r r2-margin-near-optimum}
+choice6 <- c(30,40)
+print(data.frame(dose=choice6,yield=y6(choice6),
+                 margin=300*y6(choice6)-15*choice6))
+```
+
+The teaching calculation is not a market quotation or an actual fertilizer recommendation. The margin excludes fixed and other costs unless they have been explicitly included. If a farmer must meet a minimum yield or budget, evaluate the same constraints for all alternatives before ranking them. Environmental restrictions should be built into the feasible set rather than handled by recommending an infeasible dose and adding a disclaimer afterward. Finally, a decision based on one fitted model should be accompanied by a sensitivity assessment to plausible competing curve shapes when those models produce materially different decisions. The package's decision function evaluates supplied feasible scenarios; it does not create scientific evidence for their probabilities or guarantee applicability outside the experiment.
+
+## Final review: define the target population and feasible dose set
+
+A fertilizer decision must be stated for a population and a feasible set of interventions. A trial in one soil class may provide a conditional expected response, while a recommendation for a region requires information on variation among soils, management systems and seasons. The difference matters for both the expected margin and the risk of unfavorable outcomes. A model fitted to the average response across sites is not automatically the response for every site. In a nonlinear model, averaging parameter values need not reproduce the average predicted yield. If several environments are relevant, use predictions representing those environments and an appropriate target distribution. The weights should reflect the intended population or a justified scenario construction, not the relative number of rows in an arbitrary dataset.
+
+Suppose one soil class contributes twice as many plots as another because of the experimental plan. A row-weighted mean of their predicted margins gives more influence to the first class. If the policy target is a randomly selected farm across two equally represented soil classes, equal class weights might be more appropriate. If the classes occupy different areas in the target region, area weights could be appropriate for a regional production objective. These are decisions about the estimand and should be justified before optimization. They are not interchangeable statistical corrections. A good decision report states how the scenarios and weights were constructed and how results change under alternative plausible weights.
+
+Feasibility also requires more than nonnegative doses. The available fertilizer products may supply several nutrients, machinery may permit only discrete rates and environmental constraints may limit nutrient application. A curve for one nutrient fitted under fixed levels of other nutrients cannot necessarily be used to optimize a new multinutrient mixture. Nutrient interactions require a design and model that represent them. If a candidate dose violates the defined constraints, remove it from the feasible set before comparing objectives, documenting the reason. The optimum is then conditional on those constraints. If no candidate meets a required minimum yield or margin, report infeasibility rather than relaxing the requirements silently.
+
+### Solved final review
+
+An agronomist proposes a single economic dose for two soil classes because their estimated maximum yields are similar. This reasoning is insufficient. The economic optimum depends on the entire marginal response, not only on the upper limit. Two curves with the same asymptote can differ in baseline and rate constant, resulting in different marginal revenues at the same dose. Compare the feasible margin curves for each soil class under the same price assumptions. If a common dose is required, formulate a decision criterion that combines their outcomes with justified weights and constraints. If the scientific question instead concerns class-specific recommendations, estimate and report each decision and its uncertainty separately. Similar maximum yields do not prove that a common dose is optimal or practically equivalent.
+
+**Completion criterion.** The reader should be able to derive an interior and a boundary economic optimum, distinguish sufficiency from maximum technical efficiency, explain price and unit conversions, compare risk-sensitive scenarios and state why a simulated trial cannot provide a real fertilizer recommendation.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F07 | Dose response and plateaus {#fig-f07}
+
+```{r infographic-f07-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F07. Different fertilizer-response models express saturation through an asymptote or a finite plateau, with distinct implications for dose selection.", fig.alt="Three-panel conceptual diagram: rising Mitscherlich approaches but does not reach its asymptote at finite dose. linear-plateau curve with sharp knot B. quadratic-plateau smooth join at B=−b1/(2b2), b1>0 and b2<0.", error=FALSE}
+knitr::include_graphics("figures/F07_dose_response_and_plateaus.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F10 | Phosphorus sorption {#fig-f10}
+
+```{r infographic-f10-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F10. Langmuir and Freundlich models can fit similar observed ranges while implying different extrapolation and parameter meanings.", fig.alt="Three-panel conceptual diagram: Langmuir q=qmax KC/(1+KC), finite saturation. Freundlich q=Kf C^(1/n), positive exponent, no finite saturation. annotate concentration range as observed domain and extrapolation outside it.", error=FALSE}
+knitr::include_graphics("figures/F10_phosphorus_sorption.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F31 | Agronomic economic decision {#fig-f31}
+
+```{r infographic-f31-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F31. Technical and economic dose decisions differ because costs and uncertain outcomes change the objective being optimized.", fig.alt="Three-panel conceptual diagram: hypothetical increasing yield with a finite plateau, mark technical optimum. profit pY(d)−cd reaches maximum earlier for a chosen positive cost. uncertain price/yield scenarios and risk summaries.", error=FALSE}
+knitr::include_graphics("figures/F31_agronomic_economic_decision.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

@@ -6,23 +6,26 @@
 \usage{
 nl_table(
   object,
-  type = c("parameters", "fit", "diagnostics", "derived"),
+  type = c("parameters", "fit", "diagnostics", "derived", "native"),
   render = c("data.frame", "gt", "csv", "xlsx", "html", "pdf", "png", "latex", "rtf",
     "docx"),
   file = NULL,
-  ...
+  ...,
+  section = NULL
 )
 }
 \arguments{
-\item{object}{An \code{nlrfit}, \code{nlrfit_list}, \code{nlrdiag}, or \code{nlrderived}.}
+\item{object}{An \code{nlrfit}, \code{nlrfit_list}, \code{nlrdiag}, or \code{nlrderived}, or a typed Phase 11 interpretation result.}
 
-\item{type}{Requested table type.}
+\item{type}{Requested table type. Use \code{native} for advanced Phase D/E objects; omitting type preserves their historical primary table.}
 
 \item{render}{Output mode: \code{data.frame}, \code{gt}, \code{csv}, \code{xlsx}, \code{html}, \code{pdf}, \code{png}, \code{latex}, \code{rtf}, or \code{docx}.}
 
 \item{file}{Output path for file-rendering modes.}
 
 \item{...}{Additional arguments passed to \code{gt::gtsave()} for gt-based file exports.}
+
+\item{section}{Optional exact named table of a typed Phase 11 interpretation result.}
 }
 \value{
 A data frame or \code{gt} table for in-memory modes, otherwise the normalized output path invisibly.
@@ -30,8 +33,13 @@ A data frame or \code{gt} table for in-memory modes, otherwise the normalized ou
 \description{
 Returns parameter, fit, diagnostic, or derived-quantity tables in data-frame form, with optional \code{gt} rendering.
 }
+\details{
+Phase 11 primary tables are canonical, audit, contrasts, summary and metrics, respectively. Other supported data-frame fields can be selected by exact section name. Missing or unavailable sections produce an error. Use type native or omit type.
+}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_table(f,"parameters")
-x <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls"); nl_table(x,"fit")
+f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
+     nl_table(f,"parameters")
+x <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");
+     nl_table(x,"fit")
 nl_table(nl_derive(f),"derived")
 }

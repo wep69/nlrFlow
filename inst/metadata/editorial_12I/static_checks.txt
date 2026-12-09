@@ -1,0 +1,38 @@
+PASS: baseline file count
+PASS: previous files retained
+PASS: R/ previous files unchanged
+PASS: man/ previous files unchanged
+PASS: inst/julia/ previous files unchanged
+PASS: inst/extdata/ previous files unchanged
+PASS: tests/ previous files unchanged
+PASS: data/ previous files unchanged
+PASS: tools/ previous files unchanged
+PASS: inst/metadata/validation_ previous files unchanged
+PASS: inst/metadata/editorial_12H_R2/ previous files unchanged
+PASS: 47 other vignettes and bibliography unchanged
+PASS: 48 vignettes
+PASS: 124 Rd files
+PASS: 100 exports unchanged
+PASS: block registry unchanged
+PASS: version metadata matches
+PASS: 14 numbered chapters
+PASS: 8000–10000 lexical words excluding references
+PASS: balanced R fences
+PASS: 33 chunks
+PASS: unique nonempty labels
+PASS: 11 disabled chunks
+PASS: R calls exported
+PASS: load package and YAML metadata
+PASS: no unfilled map placeholders
+PASS: 24 registered models exactly indexed
+PASS: all API rows unique and complete
+PASS: API categories
+PASS: all API manuals present
+PASS: all API rows in tutorial
+PASS: 47 local HTML destinations mapped to source files
+PASS: 40 figure IDs planned only
+PASS: five referenced identifiers in document
+PASS: native NOT RUN disclosure
+PASS: 64 numerical checks all passed
+PASS: vignette manifest exactly covers sources
+37/37 static checks. Native R/Julia NOT RUN.

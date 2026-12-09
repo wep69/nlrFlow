@@ -46,6 +46,8 @@ Selects candidate predictor values greedily using the Fisher information of
 the nonlinear mean at nominal parameter values. D-, A-, E- and c-optimal
 criteria are available. This is a local design and should be repeated across
 plausible parameter scenarios when prior uncertainty is substantial.
+
+The greedy scoring rule uses a ridge; the unregularized rank is computed from the sensitivity rows before forming the information matrix. This does not establish global optimality.
 }
 \examples{
 o<-nl_data("okra_growth_means"); nl_design(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o[1,,drop=FALSE],c(Asym=18,k=.4,xmid=4),"day_after_flowering",1:25,6)

@@ -4,28 +4,62 @@
 \alias{nl_bayes_diagnose}
 \title{Diagnose Bayesian nonlinear sampling}
 \usage{
-nl_bayes_diagnose(object, rhat_threshold = 1.01)
+nl_bayes_diagnose(object, rhat_threshold = 1.01, ess_threshold = 400,
+  ebfmi_threshold = 0.3)
 }
 \arguments{
 \item{object}{An \code{nlrfit} produced by \code{nl_bayes}.}
 
-\item{rhat_threshold}{Threshold used to flag potentially problematic R-hat values.}
+\item{rhat_threshold}{Upper R-hat screening threshold.}
+\item{ess_threshold}{Minimum bulk and tail ESS, total across chains.}
+\item{ebfmi_threshold}{Minimum chain E-BFMI screening threshold.}
 }
 \value{
-An \code{nlr_bayes_diagnostic} list with parameter-level vectors, sampler summaries, and warnings.
+An \code{nlr_bayes_diagnostic} list with parameter and chain tables, thresholds, status (pass, warning, fail or incomplete), legacy fields and warnings. Pass means only that the configured screen found no problem.
 }
 \description{
-Summarizes Stan sampling diagnostics for a \code{brms}-backed nonlinear fit,
-including R-hat, relative effective sample size, NUTS divergences, and the
-largest observed tree depth.
+Uses posterior rank-normalized folded split R-hat, bulk/tail ESS and MCSE of the mean, plus chain-specific NUTS diagnostics. Missing evidence never passes the screen. Legacy relative ESS is descriptive only.
 }
 \examples{
 \dontrun{
-# Example 1: diagnose an okra Bayesian nonlinear model.
-# nl_bayes_diagnose(okra_bayes)
-# Example 2: diagnose a cultivar multilevel nonlinear model.
-# nl_bayes_diagnose(agronomy_bayes)
-# Example 3: diagnose a Student-t photosynthesis model.
-# nl_bayes_diagnose(physiology_bayes)
+# Crop growth, Gaussian observation model. Synthetic independent observations, not field evidence.
+set.seed(301)
+x <- rep(seq(1,20,length.out=20),each=3)
+d <- data.frame(x=x,y=12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25))
+f <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8))), a+b ~ 1, nl=TRUE)
+pr <- c(brms::set_prior("normal(2.5,0.5)",nlpar="a"),
+        brms::set_prior("normal(-1,0.6)",nlpar="b"),
+        brms::set_prior("exponential(1)",class="sigma"))
+fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
+                chains=4,iter=2000,cores=1,seed=401,
+                save_pars=brms::save_pars(all=TRUE))
+nl_bayes_diagnose(fit)
+
+# Soil saturation, Gaussian observation model. Synthetic independent observations, not field evidence.
+set.seed(302)
+x <- rep(seq(1,20,length.out=20),each=3)
+d <- data.frame(x=x,y=9*x/(4+x)+rnorm(length(x),0,.25))
+f <- brms::bf(y ~ exp(a)*x/(exp(b)+x), a+b ~ 1, nl=TRUE)
+pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
+        brms::set_prior("normal(1.4,0.6)",nlpar="b"),
+        brms::set_prior("exponential(1)",class="sigma"))
+fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
+                chains=4,iter=2000,cores=1,seed=402,
+                save_pars=brms::save_pars(all=TRUE))
+nl_bayes_diagnose(fit,ess_threshold=800)
+
+# Physiological recovery, Student-t observation model. Synthetic independent observations, not field evidence.
+set.seed(303)
+x <- rep(seq(1,20,length.out=20),each=3)
+d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.25))
+f <- brms::bf(y ~ exp(a)*(1-exp(-exp(b)*x)), a+b ~ 1, nl=TRUE)
+pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
+        brms::set_prior("normal(-1.6,0.6)",nlpar="b"),
+        brms::set_prior("exponential(1)",class="sigma"))
+pr <- c(pr,brms::set_prior("gamma(2,0.1)",class="nu"))
+fit <- nl_bayes(f,d,pr,family=brms::student(),backend="rstan",
+                chains=4,iter=2000,cores=1,seed=403,
+                save_pars=brms::save_pars(all=TRUE))
+nl_bayes_diagnose(fit,rhat_threshold=1.01)
 }
 }

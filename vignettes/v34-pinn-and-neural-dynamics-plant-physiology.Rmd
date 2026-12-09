@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F35_pinn_and_water_balance.png
 title: "Physics-Informed and Neural Dynamics in Plant Physiology"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Why dynamic physiology?
@@ -42,13 +45,12 @@ known_rhs <- c(A_umol_CO2_m2_s="0.002*PAR_umol_m2_s - 0.05*A_umol_CO2_m2_s",
 ude <- nl_ude(
   p1,"hour",c("A_umol_CO2_m2_s","gs_mol_H2O_m2_s"),
   c("PAR_umol_m2_s","VPD_kPa","leaf_temperature_C","soil_water_rel"),
-  template="generic",known_rhs=known_rhs,seed=20260818,maxiters=1500
+  template="generic",known_rhs=known_rhs,seed=20260818,maxiters=1500,dry_run=TRUE
 )
-nl_missing_physics(ude,threshold=.20)
-nl_plot(ude)
+str(ude$config)
 ```
 
-The equations in this teaching example are illustrative and are not presented as a validated physiological mechanism. In a research analysis, the known component must come from an appropriate physiological formulation and use consistent units.
+Generic UDE execution is disabled in this release. The specification does not fit a model, and neither a decomposition nor a fitted plot is available. The equations in this teaching example are illustrative and are not presented as a validated physiological mechanism. In a research analysis, the known component must come from an appropriate physiological formulation and use consistent units.
 
 # Simple PINN educational comparator
 
@@ -62,3 +64,230 @@ nl_pinn(p1,"logistic_growth","hour","gs_mol_H2O_m2_s",parameters=c(r=.15,K=.8),s
 # Practical figures and tables
 
 For physiological interpretation, publication figures should show observed trajectories, predicted trajectories, environmental forcing, and the learned correction. Tables should summarize dynamic prediction error and neural contribution rather than network weights. A neural correction peaking during high VPD, for example, is a hypothesis-generating result and requires independent validation before causal interpretation.
+
+# 10D: separate physical and observational diagnostics
+
+For the scalar fixed-parameter templates, use `audit_points=101` to compare the learned trajectory to the same initial-value problem solved with Tsit5. Compare `data_mse`, `initial_max_abs`, `physics_loss`, `audit_physics_mse`, `audit_derivative_step_rmse` and `audit_reference_rmse`. The physics residual is in squared state/time units; data MSE is in squared state units. Neither has a universal acceptance threshold. Dense-grid residuals do not establish generalization, and fixed parameters are not recovered estimates. Test on analytic logistic and first-order solutions before applying to biological data. No general PINN inverse fitting or symbolic PDE is enabled.
+
+# Extended laboratory: physiological adjustment and time units
+
+## Learning objectives
+
+Distinguish steady-state response from dynamic adjustment, represent a change in radiation with a simple relaxation model, interpret multistate loss scaling, and recognize an unsupported physiological model specification. A positive growth-law teaching PINN is not a general model of photosynthetic assimilation, which can be negative in darkness.
+
+A leaf exposed to changing light may approach a new assimilation equilibrium with a lag. As a simple reference, let $A$ be instantaneous net assimilation in micromol CO2 m$^{-2}$ s$^{-1}$ and $A_*(I)$ a target value under radiation $I$. On a time axis in hours, set
+
+\[
+\frac{dA}{dt}=\frac{A_*(I)-A}{\tau},\qquad \tau>0\ \text{hours}.
+\]
+
+The derivative unit is assimilation units per hour, not per second. For a fixed target and initial $A_0$, the solution is $A_*+(A_0-A_*)e^{-t/\tau}$. With $A_0=2$, target 18 and $\tau=0.5$, the value after half an hour is about 12.11 and after one hour about 15.83. The half-adjustment time is $\tau\log 2$. A static light-response model would instead assign the new target instantly and cannot describe induction lag.
+
+```{r lab-physiology-lag-12g}
+relax <- function(t,A0,target,tau) target+(A0-target)*exp(-t/tau)
+t <- c(0,.25,.5,1,2)
+data.frame(hour=t,A=relax(t,2,18,.5),gs=relax(t,.1,.4,1))
+```
+
+Assimilation and stomatal conductance can have different lags. A faster rise in assimilation than conductance does not prove a direct causal path because both respond to forcing. Leaf temperature and VPD may covary with light. Distinguish measured covariates, externally imposed light steps and latent physiological states. If a forcing changes faster than the measurement interval, interpolation can erase the relevant transient. Increasing network capacity cannot restore information that was never measured.
+
+## Integrated carbon and scaling
+
+For constant light over one hour, integrating the above assimilation rate gives $18\cdot1+(2-18)\cdot0.5(1-e^{-2})$ in assimilation-units hours. Multiply by 3600 to convert hours to seconds, then divide by $10^6$ to obtain mol CO2 per square metre. This is a leaf-area integral, not whole-plant biomass. A sampled sum without interval weights is not an integral. Instantaneous intrinsic water-use efficiency $A/g_s$ has ratio units and is undefined for zero conductance; its average generally differs from the ratio of integrated quantities.
+
+```{r lab-carbon-integral-12g}
+Aint <- 18+ (2-18)*.5*(-expm1(-2))
+c(A_hour=Aint,CO2_mol_m2=Aint*3600/1e6)
+```
+
+**Worked problem.** If assimilation errors are 2 units at a scale 20 and conductance errors are 0.04 at scale 0.4, both magnitude-scaled squared errors equal 0.01. The relative importance of both states in the objective is therefore equal in this example, although the instruments may have very different precision. Report state-specific RMSE and units, not one mixed-unit error. Use independent plants or independently assigned chambers as validation units. A future dark period requires a model permitting negative net assimilation; setting a nonnegative flag is merely a diagnostic and can be biologically inappropriate.
+
+## Current interface versus future research
+
+The generic coupled UDE above is deliberately `dry_run=TRUE`; there is no validated custom RHS execution adapter. The logistic and first-order PINN examples are educational fixed-rate models and should not be presented as verified gas-exchange mechanisms. A new validated physiology template would need dimensional rate equations, appropriate forcing interpolation, initial conditions and external assessment. F35 and F34 can depict how physical constraints and a dynamic vector field differ, without representing an unsupported physiology PDE as implemented.
+
+# Advanced workshop: coupled physiological responses and interpretable time scales
+
+## Why leaf assimilation and crop mass are different states
+
+Leaf assimilation may be reported in micromoles of carbon dioxide per square metre of leaf area per second, whereas whole-plant dry mass is measured in grams. Their relation depends on illuminated leaf area, respiration, allocation, turnover and conversion factors. A direct equation equating assimilation to biomass gain omits these dimensions. Consider a conceptual two-state model $\dot C=A(t)L(t)-R_C(t)-J(t)$ and $\dot B=\eta J(t)-mB$, where $C$ is a carbon reserve, $L$ is leaf area, $J$ is allocation flux and $B$ is biomass. The coefficient $\eta$ converts carbon flux to the biomass units. If $A$ is measured as net leaf assimilation, do not subtract the same leaf respiration twice. A whole-plant respiration term may still be required depending on the measurement boundary.
+
+A neural correction to $J$ can represent a hypothesis about allocation, while a correction to $A$ can represent a hypothesis about assimilation. Both may fit biomass equally well in the absence of reserve or gas-exchange measurements. A multistate model is scientifically useful when the data or prior information constrain its states; extra latent variables can otherwise increase ambiguity. Report which state is directly observed, which is derived from measurements, and which is purely latent.
+
+## Worked problem: integrate a gas-exchange record
+
+Suppose an illustrative leaf maintains assimilation of 12 micromoles CO2 per square metre per second for 8 hours on an area of 0.15 square metres. The total is $12\times0.15\times8\times3600=51840$ micromoles CO2, or 0.05184 mol. The corresponding amount of carbon is $0.05184\times12.011$ g, about 0.623 g C. This is net carbon uptake under the stipulated constant leaf flux. It is not dry mass production. Night respiration, changes in leaf area and other organs are not included. If leaf area doubles, uptake doubles only under the assumption that assimilation per unit leaf area stays constant.
+
+```{r lab-phys-carbon-12gr2}
+assim <- 12; area <- .15; hours <- 8
+mol <- assim*area*hours*3600*1e-6
+gC <- mol*12.011
+stopifnot(abs(mol-.05184)<1e-12)
+c(mol_CO2=mol,grams_C=gC)
+```
+
+A daily integral should be based on a sampling design that resolves diurnal variation. If measurements are at irregular intervals, trapezoidal integration uses actual time differences. Interpolating across a long missing midday interval can create substantial uncertainty because light and stomatal regulation change quickly. A midday snapshot multiplied by daylight duration implicitly assumes a constant rate, which is rarely defensible without supporting observations. Preserve time zone, sensor averaging period and units when integrating.
+
+## Induction and recovery after a change in light
+
+A simple physiological adjustment model is $\dot A=(A_\infty(I)-A)/\tau$, where $\tau$ is a positive time constant and $I$ is irradiance. When irradiance is constant on an interval, $A(t)=A_\infty+(A_0-A_\infty)e^{-t/\tau}$. At $t=\tau$, 63.2% of the gap to the new equilibrium has closed. At $t=\tau\log 2$, half the gap remains. If a light step lasts only a fraction of $\tau$, using the equilibrium response overestimates immediate assimilation. Separate time constants for opening and closing may be meaningful but require data across both transitions.
+
+**Worked problem.** Let $A_0=2$, $A_\infty=10$ and $\tau=5$ minutes. The daylit step of 10 minutes produces endpoint $10-8e^{-2}$, approximately 8.92. The integrated assimilation in rate-minutes is $10\cdot10-8\cdot5(1-e^{-2})\approx65.4$, while instantaneous equilibrium would give 100. The deficit depends on the duration and starting state, not only on the final rate.
+
+```{r lab-phys-induction-12gr2}
+A0 <- 2; Ainf <- 10; tau <- 5; Tstep <- 10
+A <- function(t) Ainf+(A0-Ainf)*exp(-t/tau)
+area_exact <- Ainf*Tstep+(A0-Ainf)*tau*(-expm1(-Tstep/tau))
+stopifnot(abs(integrate(A,0,Tstep)$value-area_exact)<1e-8)
+c(endpoint=A(Tstep),integral=area_exact,equilibrium=Ainf*Tstep)
+```
+
+## A PINN constraint is not a physiological measurement
+
+For an illustrative scalar adjustment equation, an approximation $\widehat A$ can be penalized through $r(t)=\widehat A'(t)-(A_\infty(t)-\widehat A(t))/\tau$. If $\tau$ and the equilibrium function are known, low residuals help constrain the solution. If they are estimated from the same sparse data, many combinations can explain the trajectory. Boundary information and independent steady-state measurements are then important. A network can also satisfy the equation while predicting a wrong initial state. Separate residual and observation diagnostics, following the general PINN formulation in [Raissi et al. (2019)](https://doi.org/10.1016/j.jcp.2018.10.045).
+
+For example, all functions $A(t)=10+ce^{-t/5}$ satisfy the same adjustment equation for constant equilibrium. The initial value determines $c$. If the first sensor reading is taken after several time constants, the initial state is weakly informed. A first measurement at the onset of the light transition adds different information from another near equilibrium. Theoretical observability should be assessed before adopting a complex multistate architecture.
+
+## Design a physiological experiment
+
+Randomize light-step sequences across independent plants where feasible, balancing prior light exposure and measurement order. Include light increase and decrease, sufficient equilibration and independent measurements of environmental variables. For water stress, separate the imposed irrigation intervention from measured soil status and leaf water potential. A network trained under a single daily trajectory can learn time of day as a proxy for an unmeasured driver; predictive accuracy on another part of the same day does not establish transfer to a different day. Include independent plants and sessions for evaluation. Assess errors by state, time relative to step and treatment. A single global RMSE can hide systematic underprediction at transition peaks.
+
+The executed generic UDE for arbitrary physiology is not supported in this snapshot; its example is explicitly a dry run. The documented simpler growth templates are not validated mechanistic substitutes for coupled gas exchange. Use the independent analytic laboratories to understand the equations before selecting a backend. The planned diagram should trace the units from leaf-area flux to integrated carbon and biomass, with measured quantities distinguished from model-dependent conversions. A scientific report should include raw sensor times, calibration, missing-data rules, state definitions, exact intervention and separate evaluation of equilibrium and transient behavior.
+
+## Laboratory extension: distinguish photoprotection from dynamic measurement lag
+
+A sensor with first-order response lag can obey $\dot y=(A-y)/\tau_s$ even if the true assimilation $A$ changes immediately. If the physiological state also has a first-order adjustment time $\tau_p$, the measured response is a cascade of two filters. Without an independent sensor calibration, slow measured adjustment can be attributed incorrectly to physiology. This is an observation-model problem rather than a need for a larger neural vector field. A calibration step using a known input can estimate the instrument response. Preserve calibration uncertainty when estimating the plant response.
+
+For a unit step and two distinct positive time constants, the cascade response from zero is
+
+\[
+y(t)=1-\frac{\tau_p e^{-t/\tau_p}-\tau_s e^{-t/\tau_s}}{\tau_p-\tau_s}.
+\]
+
+The formula is symmetric under interchanging $\tau_p$ and $\tau_s$. A measured cascade alone therefore does not tell which time constant belongs to the plant and which belongs to the sensor. At equal time constants, the limit is $1-(1+t/\tau)e^{-t/\tau}$. This is a structural ambiguity in the stipulated linear example. Additional observations or calibration are required to attach the labels.
+
+```{r lab-phys-sensor-lag-12gr2}
+t <- c(0,1,3,10,20)
+cascade <- function(t,a,b) 1-(a*exp(-t/a)-b*exp(-t/b))/(a-b)
+y1 <- cascade(t,5,2); y2 <- cascade(t,2,5)
+stopifnot(max(abs(y1-y2))<1e-12)
+data.frame(minutes=t,plant5_sensor2=y1,plant2_sensor5=y2)
+```
+
+In practice, include instrument response time, measurement averaging and chamber equilibration in the observation protocol. For leaf gas exchange under fluctuating light, two plants may be observed in a fixed order that is confounded with time of day. Randomize or balance the order and account for repeated measurements. When the experimental goal is a comparison of recovery times across treatments, ensure the same instrument configuration and enough post-transition observations to inform the slow component. A neural model that predicts the sensor signal accurately has not necessarily identified the true assimilation state. Describe the target as a measured signal unless the observation model supports a physiological interpretation.
+# Capstone: physiological hysteresis, stomatal limitation and sensor dynamics
+
+A plant physiology laboratory intends to model the response of net assimilation and stomatal conductance to a sequence of light and vapour-pressure-deficit changes. The experimental objective is to distinguish slow stomatal opening from biochemical induction and from delayed instrumental response. The distinction matters because an empirical correction that predicts gas exchange within a chamber does not automatically predict canopy carbon gain under a new light regime. The calculations in this workshop refer to hypothetical leaf-level measurements; no claim is made about a particular cultivar or species.
+
+## A coupled state model with explicitly defined observations
+
+Let $g(t)$ be stomatal conductance in mol H$_2$O m$^{-2}$ s$^{-1}$, $b(t)$ a dimensionless biochemical activation state between zero and one, and $A(t)$ net assimilation in micromol CO$_2$ m$^{-2}$ s$^{-1}$. Time in the differential equations is measured in minutes. A deliberately simplified hypothesis is that each state relaxes towards a target determined by light and atmospheric demand:
+
+$$\dot g=\{g_\infty(I,D)-g\}/\tau_g,\qquad \dot b=\{b_\infty(I)-b\}/\tau_b.$$
+
+Here $I$ is incident irradiance and $D$ vapour pressure deficit. The time constants have units of minutes. An illustrative observation map is
+
+$$A=A_{\max}b\frac{g}{g+g_c}-R_d.$$
+
+The conductance constant $g_c$ has the same units as $g$, $A_{\max}$ and $R_d$ have units of assimilation, and $b$ is dimensionless. This map is not a replacement for a biochemical photosynthesis model or diffusion equations. It is designed to reveal the interaction between two processes that can have different time scales. The product implies that both processes can limit assimilation. Fitting assimilation alone may not identify the two states; observing conductance provides additional information. A fluorescence-based proxy for biochemical activation might help, but it should not be treated as exactly equal to the latent state without calibration.
+
+For fixed light and demand the target states are constant and each equation has an analytic exponential solution. At an abrupt light change, physical states remain continuous under these equations, while their derivatives change immediately. The observation map could also contain direct light dependence; in that case assimilation may jump even though slow internal states are continuous. The choice of whether a jump is allowed follows from the observation definition, not from a neural-network activation function. If observations include a chamber mixing delay, that delay creates yet another dynamic state and should not be attributed to the plant by default.
+
+## Worked problem: evaluate the first ten minutes after illumination
+
+Assume a high-light transition changes the conductance target from 0.05 to 0.30 and the activation target from 0.2 to 1.0. Set the corresponding time constants to 10 and 2 minutes. With $A_{\max}=30$, $g_c=0.10$ and $R_d=2$, compute the two states after ten minutes. Conductance is $0.30-0.25e^{-1}$, about 0.208. Biochemical activation is $1-0.8e^{-5}$, about 0.995. Although biochemical activation has almost reached its new target, conductance is still well below its steady value. Substitution gives an assimilation near 18.15 rather than the steady-state value $30(0.30/0.40)-2=20.5$. Thus a short gas-exchange measurement could underestimate steady-state assimilation even if it has negligible instrument noise.
+
+```{r induction-limits-12gr3}
+relax <- function(t,x0,target,tau) target+(x0-target)*exp(-t/tau)
+t <- c(0,2,5,10,20,40)
+g <- relax(t,.05,.30,10); b <- relax(t,.2,1,2)
+A <- 30*b*g/(g+.1)-2
+stopifnot(all(diff(g)>0),all(diff(b)>0),all(diff(A)>0),
+          abs(tail(A,1)-20.5)<.2)
+data.frame(minute=t,g,b,A)
+```
+
+The table shows a time course of deterministic reference values. The observational and latent scales are explicit. If gas exchange were recorded only at minutes 20 and 40, the data would contain little information about the faster time constant. If recorded only at minute zero and minute two, the slower conductance adjustment would be poorly resolved. An informative design places measurements before, near and after the expected time scales. More frequent measurements do not create more independent plants, but can increase information about within-plant dynamics if serial dependence is handled appropriately.
+
+## Derive an experimental contrast that isolates the two processes
+
+A sequence of light changes at constant VPD provides information about light-associated induction, while VPD changes at constant light perturb a different combination of responses. A fully crossed design is preferable to a protocol in which high light always coincides with high VPD. Include recovery intervals and counterbalance the order of pulses among independently randomized plants where carryover can be controlled. If acclimation is the scientific question, carryover should be modeled rather than erased. Record leaf temperature, chamber flow, measurement area and the time since previous exposure. An apparent treatment effect on a fitted time constant may otherwise reflect a change in instrument stabilization.
+
+Consider two protocols with identical integrated light but different duration. One applies high light for five minutes and low light for five; another uses alternating one-minute pulses. A steady-state model gives the same average assimilation for both if low and high periods occupy equal time and there is no other forcing. A dynamic model does not necessarily agree, because the state evolves during each pulse. This is an experimentally testable prediction. A direct calculation with the scalar activation state shows why. For a two-segment periodic regime, let $a=e^{-d_H/\tau}$ and $c=e^{-d_L/\tau}$. If the targets are $b_H$ and $b_L$, the start-of-high-light equilibrium across cycles is
+
+$$b_0=\frac{b_L(1-c)+c b_H(1-a)}{1-ac}.$$
+
+The result follows by composing the two exponential transitions and solving the fixed-point equation. For equal high and low durations and a symmetric scalar linear state, the cycle mean of $b$ equals the average target: integrate $\dot b$ over a full period to obtain zero. Yet the amplitude differs with pulse duration, and a nonlinear observation map or a coupled conductance state can make average assimilation differ as well. This is a useful negative control: a model that predicts different mean activation in this exact linear periodic reference would be wrong, even if its trajectories appear plausible.
+
+```{r periodic-light-12gr3}
+periodic <- function(d,tau=2,high=1,low=.2) {
+  a <- exp(-d/tau)
+  start <- (low*(1-a)+a*high*(1-a))/(1-a^2)
+  end <- high+(start-high)*a
+  integ <- function(x,target) target*d+(x-target)*tau*(1-a)
+  c(start=start,end=end,amplitude=end-start,
+    mean=(integ(start,high)+integ(end,low))/(2*d))
+}
+pulse <- rbind(short=periodic(1),long=periodic(5))
+stopifnot(all(abs(pulse[,'mean']-.6)<1e-12),
+          pulse['short','amplitude']<pulse['long','amplitude'])
+pulse
+```
+
+## Quantify integrated carbon with an explicit time basis
+
+The gas-exchange rate is per second even though time is measured in minutes. To integrate over a ten-minute period, multiply an integral in minute units by 60. If a leaf maintains 12 micromol CO$_2$ m$^{-2}$ s$^{-1}$ for ten minutes, carbon assimilation is 7200 micromol CO$_2$ m$^{-2}$, or 0.0072 mol of carbon per square metre. Using a carbon molar mass of approximately 12 g mol$^{-1}$ gives 0.0864 g C m$^{-2}$. Multiplying instead by the molar mass of CO$_2$ estimates the mass of carbon dioxide consumed, not the mass of carbon incorporated. Converting leaf-area rates to canopy ground area requires a leaf-area and exposure model; converting carbon gain to dry biomass requires allocation and respiration assumptions. These are not arbitrary conversion factors that can be fitted solely from a short gas-exchange experiment.
+
+A numerical quadrature over irregular time observations is also a modeling assumption. Trapezoidal integration assumes piecewise linear interpolation between values. It can miss fast transient responses between samples. For a smooth analytic reference, compare dense-grid integration with the measured-time approximation before interpreting differences in integrated carbon. If two candidate models have comparable pointwise RMSE but different integrals, the integrated quantity may be the more relevant target for a carbon-budget application. It is not necessarily the relevant target for a study of time constants.
+
+```{r carbon-induction-integral-12gr3}
+fun <- function(t) {
+  g <- relax(t,.05,.30,10); b <- relax(t,.2,1,2)
+  30*b*g/(g+.1)-2
+}
+ref <- integrate(fun,0,10)$value*60*12/1e6
+sample_t <- c(0,2,5,10); rate <- fun(sample_t)
+trap <- sum(diff(sample_t)*(head(rate,-1)+tail(rate,-1))/2)*60*12/1e6
+stopifnot(abs(12*600*12/1e6-.0864)<1e-12,
+          ref>0,ref<20.5*600*12/1e6)
+c(reference_g_C_m2=ref,sampled_g_C_m2=trap)
+```
+
+## Interpret a neural or physics-informed fit in this experiment
+
+The supported multistate `nl_neural_ode()` example uses assimilation and conductance states with environmental covariates. It is a conditional dynamic predictor, not a built-in biochemical assimilation model. The generic UDE specification in the preceding material documents a potential model configuration only. Native execution of that generic configuration remains unavailable. A simple physics-informed comparator can help test whether an explicit relaxation constraint is compatible with a particular record, but it does not demonstrate that biochemical activation is the sole omitted state. Evaluate observed quantities on their own scales, report residuals and diagnostic failures, and compare against explicit relaxation models with a common information set. Do not assign a learned coupling coefficient a physiological meaning merely because the fitted graph has two state variables.
+
+The confirmation experiment should hold out complete plants and pulse schedules, not random seconds from the same gas-exchange record. To test transfer to a new light sequence, preserve the timing of all inputs and specify the initial state rule. Record whether the final forecast is conditional on measured future irradiance or on a scheduled stimulus known in advance. Use repeated independent calibrations to assess how chamber offsets influence conclusions. A failure on a held-out schedule may motivate a revised state description; it should not be erased by tuning network width on the final test set.
+
+**Figure brief F35 (optional extension exercise).** Draw two relaxation states responding to the same light step, with a clearly separate observation map and sensor response. Contrast short and long periodic pulses, and label integrated carbon in g C per unit leaf area. Do not label the relaxation model as a native biochemical PINN or claim that these curves were measured. For the general PINN framework see [Raissi et al. (2019)](https://doi.org/10.1016/j.jcp.2018.10.045).
+
+## Additional workshop: infer a relaxation time without confusing it with a treatment contrast
+
+Suppose a relaxation process starts at a known value $x_0=0.10$ and approaches a target $x_\infty=0.30$. At five minutes a calibrated measurement is 0.20. Under the first-order reference, the remaining distance to the target has fallen from 0.20 to 0.10, exactly half. Therefore $\exp(-5/\tau)=0.5$ and $\tau=5/\log(2)$, approximately 7.21 minutes. If the true target were 0.35 instead, the same observation would imply $\exp(-5/\tau)=0.15/0.25=0.6$ and $\tau=5/[-\log(0.6)]$, approximately 9.79 minutes. A target error of 0.05 changes the inferred time constant by more than two minutes. A short transient cannot establish both the target and time constant from one post-transition observation.
+
+```{r induction-time-inference-12gr3}
+tau <- function(x0,target,x,t) -t/log((target-x)/(target-x0))
+stopifnot(abs(tau(.1,.3,.2,5)-5/log(2))<1e-12,
+          abs(tau(.1,.35,.2,5)-5/(-log(.6)))<1e-12)
+data.frame(target=c(.30,.35),tau_min=tau(.1,c(.30,.35),.20,5))
+```
+
+For a treatment comparison, the targets may legitimately differ between treatments. Fixing a common target to force a comparison of time constants can therefore distort the physiological effect. A more informative design follows the transition long enough to estimate both the target and the relaxation time, while recording the initial state and potential measurement lag. Report the joint uncertainty or the correlation between the estimated parameters, since the trajectory may support certain combinations more precisely than the parameters separately. A scientific contrast at a fixed time, such as predicted assimilation after five minutes, may be identifiable even if the underlying time constants are poorly determined.
+
+One useful practical distinction is between time to reach a specified absolute response and time to reach a specified fraction of the distance to equilibrium. The time to reach 90 percent of the change is $\tau\log(10)$ under this relaxation model. The absolute response associated with that fraction depends on both endpoints. Two treatments with the same time constant can reach different absolute assimilation rates at every time, while two treatments with different time constants can cross in their predicted responses. Specify which comparison relates to the biological question. A functional contrast with uncertainty may be preferable to isolated parameter significance tests. In the dynamic neural setting, an effective time scale must be defined from a supported perturbation or trajectory, rather than read directly from an arbitrary network weight.
+
+Record the response time definition and the original measurement scale in the final analysis. In particular, a time constant expressed in minutes must be multiplied by sixty before comparing with a corresponding time constant expressed in seconds.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F35 | PINN and water balance {#fig-f35}
+
+```{r infographic-f35-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F35. Physics-informed training for the supported soil-water formulation requires residual, initial/boundary and water-balance checks.", fig.alt="Three-panel conceptual diagram: layered soil column with vertical coordinate and top/bottom water flux. loss components observation, semidiscretized Richards residual, initial and boundary conditions. water balance check over depth and time.", error=FALSE}
+knitr::include_graphics("figures/F35_pinn_and_water_balance.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

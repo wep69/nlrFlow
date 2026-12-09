@@ -1,0 +1,34 @@
+index,R_chunk_header,sha256,PT_equal_EN,runtime
+1,"```{r setup, include=FALSE}",34d6f0eb6baec9f4d8a966df5969b093fb504fb6593e3241c22db32eaaaf283d,True,NOT RUN
+2,```{r environment},8762faf2d28d958cea7bec46ea333256548655d3cf6dd38cf3b3007397d8ea56,True,NOT RUN
+3,```{r okra-data},7d48de71bf6b45b69deccff873667518873a216d597c24966e147d2d59856599,True,NOT RUN
+4,```{r point-meaning},5332d9c52ca9c4919aa721483f02c622e7595956136a7b52259d1a109b6dde40,True,NOT RUN
+5,```{r classical-start},892c11a556aa9b39863dea65e8398d37987b5e0d8e7327ab256a6360dcd4e43a,True,NOT RUN
+6,```{r classical-diagnostics},e219a326d7ae3dad44197e326c88eda7e848e3434d3246535404fac6c4a53270,True,NOT RUN
+7,"```{r okra-candidates, eval=FALSE}",71b9e0c534a0441a80541accb10f6e78404630103af1b27e12424b070508aeca,True,NOT RUN
+8,```{r curve-geometry},36d8d9617aca9cac5a1f839ab1b5391c948ee65758ad94862bd974274e0d4687,True,NOT RUN
+9,```{r soil-reference},9a041be15ebb1df4c8c5f3c9a98db42523c6b3a4633b65ebd59c79e4d0f4ddea,True,NOT RUN
+10,```{r physiology-reference},d9bcbfae4f3372f814544729d5c817aeb255fb8c58c8387c90085936e9305f74,True,NOT RUN
+11,```{r delta-reference},066ecf61789bfae28a22fc44957d85b1987841d2677502ee17ed7a7838f5d6ad,True,NOT RUN
+12,"```{r supported-prediction, eval=FALSE}",7063035db5b07cdde2aced9dfd80bcfa0bf169fd6abffbf58ff24111c26d9afd,True,NOT RUN
+13,```{r dependence-reference},604379a85984c7090904d469c0c3e80a41357f4bd2806d96945c7c7aef16d597,True,NOT RUN
+14,```{r quantile-reference},6a4ca617bc4d509670a119d88e78fb8805beca6b3ad15caa70dcfd3244dd383b,True,NOT RUN
+15,"```{r resistant-quantile, eval=FALSE}",ebba13f500524c34fd1eea113c8fc11fd46a919abdae0f9eaa89f9a7fe389f1e,True,NOT RUN
+16,```{r bayes-reference},20f2a2a0756ff6499fcaf763194ba250885ebd9863702973a184401410ce14e9,True,NOT RUN
+17,"```{r bayes-fit, eval=FALSE}",9c225fbb9a99f6978b385b58d77f0c1d5a5a6a8beb441ffafef2ca54c2f04e09,True,NOT RUN
+18,```{r validation-reference},32bdddb5927f8f78f00942c816f0e32900b9a77a26d31730e17645e80551a947,True,NOT RUN
+19,"```{r group-validation, eval=FALSE}",2c32919a779483b07d9ab76f16352e1231fb2711d9e8a1ddf05d7925452c5418,True,NOT RUN
+20,```{r model-weights-reference},52072cef8d9e793d7fd3bad85e339c76264a2898385f2b686b689ed8ffef6cd2,True,NOT RUN
+21,```{r conformal-reference},bbaf6c6374e76070d5ae141f5c56c6c2f9b979863bb8becfedd73e8ee2f32bfa,True,NOT RUN
+22,"```{r conformal-fit, eval=FALSE}",583e85ff49335de56790abd2bb1cfcfb63cf37850696b9e507efd65159f3cb72,True,NOT RUN
+23,```{r design-reference},497426a0f67866d047fe0eee39cf6e36fcd837393a59c080c442e9109d9ec3bc,True,NOT RUN
+24,```{r ode-reference},0878badf00c986ce47e86d5d211ab670e986461816b330e1cbe7be64d0f7cb6f,True,NOT RUN
+25,"```{r ode-fit-route, eval=FALSE}",a56ca9672ed3e6906abea5b80b342c615fafbe54f6c9cbc6ba08486707087f1d,True,NOT RUN
+26,"```{r sciml-contracts, eval=FALSE}",36dfaceee1451d3b2094d9960edc8322687f1f0da59c4fec86f6f5decb8fd22b,True,NOT RUN
+27,```{r balance-reference},6d7403ab2b2a3fd1f9f9a7c04066f58dcbfbc76adf7a206866a0cdfd517e4610,True,NOT RUN
+28,"```{r common-fit-contrasts, eval=FALSE}",0110bade79484f92c6c1cb3bb0f3fdeee6fa4b00870a7263768c9eccdf1dbbac,True,NOT RUN
+29,```{r practical-reference},c69c0ff95cc5fcdaae611dd9a1005490cf5ecca783163e5c382be807a812bae2,True,NOT RUN
+30,```{r economic-reference},bb01e9dbc1ac9f9099884cf359ba3a33154aa817a9960b598f1a46593dae53f8,True,NOT RUN
+31,```{r sciml-synthetic},467072dff64f5378564645b4aaac4ab264e26bf28684e53a28da8bf6263914a3,True,NOT RUN
+32,"```{r report-output, eval=FALSE}",a07fb014794e00cf7df87630f46e2a3e4786f971a356a5546cf6b1be8b471160,True,NOT RUN
+33,"```{r wizard-citation, eval=FALSE}",742d2293c32b757d7a072da80b37f271e02ba3a7a66ae7f2a4cf8068107ef856,True,NOT RUN

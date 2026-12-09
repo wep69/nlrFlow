@@ -1,3 +1,41 @@
+> Current development snapshot: 0.12.0.9024 (12M); offline static documentation library, separate from package; see `VALIDATION_12M.md`. Native R rendering and scientific acceptance remain pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9023 (12L.6); consolidated F01–F40 SVG/PNG atlas, 40-page vector PDF, self-contained HTML and 139 placements in 39 vignettes. See `VALIDATION_12L_6.md` and `inst/metadata/editorial_12L_6/`. Native render and independent scientific acceptance pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9022 (12L.5); F01–F40 native SVG illustrations available. See `VALIDATION_12L_5.md` and `inst/metadata/editorial_12L_5/`. Final review and integration pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9021 (12L.4); F01–F30 native SVG illustrations available. See `VALIDATION_12L_4.md` and `inst/metadata/editorial_12L_4/`. F31–F40 and final integration remain pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9020 (12L.3); F01–F20 native SVG illustrations available. See `VALIDATION_12L_3.md` and `inst/metadata/editorial_12L_3/`. F21–F40 and final integration remain pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9019 (12L.2); ten deterministic native vector infographics F01–F10 produced and preliminarily reviewed. See `VALIDATION_12L_2.md` and `inst/metadata/editorial_12L_2/`. F11–F40 and final integration remain pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9018 (12L.1); 40 individual English infographic prompts and four production batches, with scientific guardrails, source mapping and review ledger. No images generated. See `infographics/README.md` and `VALIDATION_12L_1.md`. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9017 (12K); ten English quick-reference sheets (20 A4 landscape pages) with a combined PDF, individual PDFs, and complete API/model indexes. See `cheatsheet/README.md` and `VALIDATION_12K.md`. Native R/Julia acceptance remains pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9016 (12J); see `VALIDATION_12J.md` and `inst/metadata/editorial_12J/editorial_status.md`. Portuguese V42 adapted from English V42 with unchanged R chunks and mathematical expressions. Native acceptance and rendering remain pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9014 (12H-R2); see `VALIDATION_12H_R2.md` and `inst/metadata/editorial_12H_R2/editorial_status.md`. Seven English interpretation and publication vignettes meet the approximate 4000–4800 word editorial guide; native acceptance remains open. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9013 (12H); see `VALIDATION_12H.md` and `inst/metadata/editorial_12H/editorial_status.md`. Five new scientific interpretation vignettes and two revised existing vignettes; editorial length and native acceptance remain open. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9012 (12G-R3); see `VALIDATION_12G_R3.md` and `inst/metadata/editorial_12G_R3/editorial_status.md`. Eleven mechanistic and SciML vignettes meet the approximate editorial length guide; native acceptance remains open. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9010 (12G); see `VALIDATION_12G.md` and `inst/metadata/editorial_12G/editorial_status.md`. Eleven English mechanistic and SciML vignettes revised; editorial length and native validation remain pending. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9009 (12F-R2); see `VALIDATION_12F_R2.md` and `inst/metadata/editorial_12F_R2/editorial_status.md`. Six English prediction, design and discovery vignettes meet the approximate editorial length guide. Native scientific acceptance remains open. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9004 (12D); see `VALIDATION_12D.md` and `inst/metadata/editorial_12D/vignette_revision_inventory.csv`. Seven introductory teaching vignettes revised; length targets and native rendering remain pending. Earlier records below are historical.
+
+> Current development snapshot: 0.12.0.9002 (12B); see `VALIDATION_12B.md` and `inst/metadata/editorial_12B/manual_audit_summary.txt`. Static manual audit complete; native documentation and scientific acceptance remain pending. Earlier records below are historical.
+
+> Current development snapshot: 0.12.0 (11G); see `VALIDATION_11G.md`. Native R/Julia and scientific acceptance remain pending.
+
+Current snapshot: 100 exports (93 scientific and 7 infrastructure), 74 blocks. The earlier inventory and validation results below are historical, not current certification.
+
+> **Historical baseline (0.3.0.9000).** Not an acceptance report for 0.3.1. See REFERENCE_01G.md and VALIDATION_01G.md for current status.
+
 # nlrFlow 0.3.0.9000 Implementation Summary
 
 Implementation date: **2026-08-17**.

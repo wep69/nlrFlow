@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F40_interpretable_hybrid_reports.png
 title: "Diagnostics and Reproducibility for Scientific Machine Learning"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Training loss is not a scientific diagnostic
@@ -58,3 +61,214 @@ nl_sciml_diagnose(fits[[1]],seed_fits=fits[-1])
 # Minimum reporting checklist
 
 Report data split and experimental unit, architecture, activation, solver, optimizer sequence, sensitivity method, stopping rule, seeds, trajectory error, physics loss where relevant, parameter bounds, conservation or shape checks, neural-correction magnitude for UDEs, seed sensitivity, interpolation and extrapolation assessment, and a simpler scientific comparator.
+
+## Deterministic baseline before SciML
+
+Use `nl_ode_solve()` and its optional sampled-grid audit (see vignette 20) to verify a deterministic mechanistic baseline before training a neural correction. Check analytic solutions where available, conservation under closed-system assumptions, and tolerance sensitivity. A passing audit is neither identifiability evidence nor predictive validation. The Julia backend is unchanged in 10A.
+
+# Source consolidation (0.11.0)
+
+A locked import probe and a verified completion manifest establish transport and provenance, not scientific validity. Retain `backend_record`, runner evidence, native logs and the exact Julia environment. The independent 10A–10F reference replay contains 263 passing checks; it does not run the R or Julia implementation. Inverse PINNs, generic custom UDEs, and several scientific acceptance gates remain pending. See the source distribution's `VALIDATION_10G.md` and the installed metadata directory `validation_10G` for the validation protocol and block-level status.
+
+## Sampled-path interpretation and seed stability (11E)
+
+`nl_sciml_interpret()` complements `nl_sciml_diagnose()` without replacing it. It separates prediction errors by state or soil depth and by temporal partition. A smaller error than the mechanistic baseline is evidence of improved prediction only on the evaluated grid, not proof of a new process.
+
+```{r sciml-interpret-11e, eval=TRUE}
+p <- data.frame(time=c(0,1,4), biomass_observed=c(10,11,14),
+                biomass_predicted=c(10,11,14))
+d <- data.frame(time=p$time,state="biomass",observed=p$biomass_observed,
+                fitted=p$biomass_predicted,known=2,neural=-1,total=1)
+z <- structure(list(states="biomass",predictions=p,decomposition=d),class="nlr_ude")
+nl_sciml_interpret(z)$contributions
+```
+
+This synthetic decomposition has neural magnitude fraction 1/3 and cancellation fraction 2/3. The signed integrals are 8, -4 and 4 state units. The derivative terms are evaluated along the same hybrid trajectory. The time-weighted magnitude ratio is not the average of instantaneous ratios. Trapezoids of sampled absolute values do not guarantee accurate integration across unseen sign changes. Single-time partitions and zero magnitude denominators return missing ratios. The interval joining training and holdout is excluded.
+
+With executed fits `fit1` and `fit2` using identical data and saved configurations except seed, `nl_sciml_interpret(fit1, seed_fits=list(fit2))` describes matched-grid prediction and correction RMS differences. Identical predictions may coexist with different decompositions; seed agreement is not an uncertainty interval or a proof of identifiability. The comparison does not certify runtime environment equivalence. Native PINN diagnostics are kept on their original scales rather than merged into a score. These examples are source-prepared; native rendering is pending.
+
+# Extended laboratory: separating numerical, predictive and scientific evidence
+
+## Learning objectives
+
+Construct a diagnostic hierarchy for SciML; distinguish pooled error from state-specific and temporal diagnostics; compare seeds without treating them as a confidence interval; and record a reproducible backend environment. This laboratory uses synthetic numbers and does not claim any backend execution.
+
+A successful process exit establishes only that the requested procedure returned. A verified completion manifest adds evidence that the files correspond to the specified run. The solver may nevertheless give an inaccurate trajectory, the optimizer may stop at a poor solution, or the model may lack physical constraints. Numerical accuracy should be compared against a reference problem, prediction against held-out data, and scientific interpretation against independent process evidence. These are different acceptance gates. A single scalar score cannot combine them without an explicitly justified loss and common units.
+
+For observed values $y_i$, predictions $\hat y_i$ and residuals defined as prediction minus observation, compute bias, MAE and RMSE separately for each response and partition. Suppose a biomass fit has errors $(1,-1,1,-1)$ on training and $(4,-4)$ on holdout. Training RMSE equals one and holdout RMSE equals four; pooled RMSE is $\sqrt{36/6}=\sqrt6$. Bias is zero on both partitions and does not reveal the magnitude of errors. Pooling can obscure degradation after the forecast origin. An error normalized by the observed range is not equivalent to an error normalized by instrument SD.
+
+```{r lab-partition-errors-12g}
+e <- c(1,-1,1,-1,4,-4); part <- rep(c("training","holdout"),c(4,2))
+metrics <- function(e)c(bias=mean(e),MAE=mean(abs(e)),RMSE=sqrt(mean(e^2)))
+rbind(training=metrics(e[part=="training"]),holdout=metrics(e[part=="holdout"]),pooled=metrics(e))
+```
+
+## Matched seeds are a reproducibility check
+
+Consider two decompositions at the same time and state. One gives known rate 2, neural -1, total 1; the other gives known rate 3, neural -2, total 1. The total agreement is exact, but the scientific interpretation differs. The current seed comparison requires the same specification except seed and aligned keys, so a changed known coefficient is a conceptual example of model sensitivity rather than a valid same-specification seed comparison. In an actual same-specification comparison, the known rate can change along different fitted paths; equal predictions on sampled times do not establish equal rates everywhere. Seed-to-seed spread is an optimization sensitivity indicator, not sampling uncertainty or posterior variation.
+
+```{r lab-matched-trajectory-12g}
+a <- c(10,11,13,14); b <- c(10,11.2,12.8,14)
+n1 <- c(.2,.4,.6,.8); n2 <- c(.8,.6,.4,.2)
+c(prediction_RMS=sqrt(mean((a-b)^2)),correction_RMS=sqrt(mean((n1-n2)^2)))
+```
+
+## A reproducibility record for publication
+
+Freeze data hashes, row keys, train/validation memberships, R and Julia versions, backend package versions, runner hash, exact configuration, seed, solver tolerances, optimizer statuses and failed runs. An identical runner hash does not prove identical Julia dependency versions. Record the reference calculation and the native result separately. A dry-run contract is not a completed model; a synthetic typed object is a diagnostic demonstration rather than a neural training result. Do not interpret a native warning as success because the reported RMSE is small.
+
+**Worked problem.** If a second seed reduces training RMSE but increases the held-out RMSE from two to four units, selecting it on training loss can harm forecasting. Predeclare a tuning split, compare seeds under the same information and reserve a separate external trial. If both seeds produce similar trajectories but different learned corrections, qualify the conclusion as predictive rather than mechanistic. The thresholds in `nl_sciml_diagnose()` are screening thresholds, not universal scientific acceptance limits. F40 should show state-specific error, derivative cancellation and provenance as separate panels.
+
+# Advanced workshop: numerical and statistical evidence are different layers
+
+## A diagnostic ledger
+
+A SciML workflow has at least four distinct checks: numerical solution accuracy, optimization behavior, predictive assessment and scientific admissibility. A successful solver return says little about optimizer convergence; a decreasing objective says little about independent prediction; a predictive gain says little about mass conservation. Create a ledger with one row per model, seed and evaluation partition. Keep the solver status, objective values, state-specific errors, physical residuals and missing outputs. A failure is a result to be reported, not a row to be silently discarded. If the software emits an artifact after a failed optimization, distinguish an inspectable artifact from an accepted fit.
+
+For solver accuracy, compare the same parameters under tighter tolerances or an independent algorithm. For optimization, compare final gradient or termination status where available and assess multiple initializations. For prediction, use identical observation keys and declared information sets. For scientific admissibility, test bounds, balances, units and domain conditions appropriate to the model. No universal threshold for all four layers is defensible; a threshold should be related to measurement error or the smallest scientifically important discrepancy. Record it before inspecting final model performance.
+
+## Matched errors and the denominator problem
+
+Suppose a baseline predicts three held-out values with errors 2, 3 and 4 units. A hybrid returns errors 1 and 2 but fails on the third time. Its RMSE on the available values is $\sqrt{5/2}$, whereas the baseline on all three has RMSE $\sqrt{29/3}$. This is not a matched comparison. On the common subset the baseline RMSE is $\sqrt{13/2}$, but the hybrid failure remains a separate serious issue. Depending on the intended application, a failed forecast may receive a predeclared penalty or render the model ineligible. Report both completeness and common-support errors. Avoid treating absence of output as evidence of improved performance.
+
+```{r lab-diagnostic-matching-12gr2}
+e0 <- c(2,3,4); e1 <- c(1,2,NA_real_)
+keep <- is.finite(e0)&is.finite(e1)
+rmse <- function(x) sqrt(mean(x^2))
+stopifnot(sum(keep)==2)
+c(baseline_all=rmse(e0),baseline_matched=rmse(e0[keep]),
+  hybrid_matched=rmse(e1[keep]),completeness=mean(keep))
+```
+
+When multiple states have different units, retain separate RMSE, MAE and bias. A dimensionless error obtained by dividing by a training scale may support a declared aggregate, but it should not replace the physical-unit errors. A constant response can produce a zero training standard deviation; declare how such states are handled. For baseline gain $1-\mathrm{RMSE}_{hybrid}/\mathrm{RMSE}_{base}$, a zero baseline RMSE makes the ratio undefined. A negative value indicates deterioration under the same metric and keys, not a negative probability. The current interpretation tools preserve state and partition information; use the exported tables rather than recomputing a pooled metric without understanding its weighting.
+
+## Seed variation versus statistical uncertainty
+
+Optimization seeds change initialization and, depending on the implementation, sampling or stochastic training. To compare seeds, use identical training data, preprocessing, model architecture and evaluation keys. A change of hardware or library version can alter numerical behavior even when seeds match. A deterministic rerun within one environment establishes only local reproducibility. If three successful seeds give terminal predictions 20, 22 and 25, their sample standard deviation is approximately 2.52 units. It measures dispersion of these fitted results, not uncertainty for a new plant. If two additional seeds failed, report a success fraction of three out of five and the conditional dispersion among successes. Reporting only the successful seeds can understate instability.
+
+```{r lab-diagnostic-seeds-12gr2}
+terminal <- c(20,22,25,NA,NA)
+c(success_fraction=mean(is.finite(terminal)),mean_success=mean(terminal,na.rm=TRUE),
+  sd_success=sd(terminal,na.rm=TRUE))
+```
+
+If an uncertainty interval is required, define its target: an unknown parameter, a conditional mean trajectory, or a future experimental unit. Independent-unit resampling, a hierarchical probability model or calibrated predictive methods may be appropriate under their respective assumptions. None can be replaced by an arbitrary range across seeds. In a process with only one trajectory, resampling time points independently destroys dependence. Simulations can be used to test coverage under a declared generating model but are not proof of coverage in field data.
+
+## Physical residual and numerical refinement
+
+A simple trapezoidal estimate of a rate integral uses the observed output grid. When a forcing event creates a sharp change, refine the grid around the event or partition the integral. A small integrated signed residual may conceal cancellation. A residual's maximum absolute value may be large due to a local derivative approximation at an irregular boundary. Compare against an analytical reference where possible. A failed balance can arise from unit conversion, interpolation, boundary signs or solver error; investigate these before attributing it to missing biology. Conversely, a balance identity constructed by adding equal and opposite fluxes can hold even when predicted states are inaccurate.
+
+## Publication and provenance protocol
+
+Preserve a read-only copy of raw data, a transformation script, a split manifest and the exact package source checksum. Record the R session, Julia project and manifest, solver configuration, execution logs and relevant hardware. Save the fitted artifacts and the exact input tables they consumed. Do not depend on a mutable temporary directory for publication evidence. A model trained under a previous runner may need to be regenerated before using a current bridge, as described in the existing validation documents. Store the package version along with the output schema, and do not claim equivalence from version strings alone. For failed runs keep the error messages and the attempted configuration. A successful rerun should be compared with the original on numerical tolerances justified by the target, not byte equality of floating-point outputs.
+
+The planned infographic should use four separate evidence columns with explicit failure states. Its message is that passing one column cannot substitute for another. This vignette's reference laboratories are independent calculations in base R, not evidence that the native SciML training was executed. Use `nl_sciml_diagnose()` and `nl_sciml_interpret()` only on compatible executed objects and consult the bridge validation guide before interpreting their outputs.
+
+## Laboratory extension: a unit-specific acceptance threshold
+
+A useful tolerance is linked to a scientific quantity. Suppose a plant-growth decision changes when predicted harvest mass differs by 5 g. A solver refinement changes the terminal prediction from 51.2 to 51.3 g, while an alternative model changes it to 56.8 g. In this hypothetical example, numerical refinement changes the prediction by 0.1 g, small relative to the decision threshold; the model difference is 5.5 g relative to the refined reference. This does not establish that the alternative model is more accurate. The numerical check only addresses whether the comparison is sensitive to the selected integration tolerance. A separate assessment is needed to compare both predictions with observed outcomes.
+
+For a water content state, a tolerance of 0.002 in volumetric fraction has a different meaning from 0.002 g of biomass. Express thresholds in the state units or as declared normalized quantities. To avoid a single summary hiding a transient error, compare maximum and integrated trajectory differences as well as terminal values. If a solver refinement produces a material difference, the scientific comparison is provisional even when both runs reported successful integration. If the difference is negligible, it remains possible that both solvers share a bias from an incorrect model equation.
+
+A small reproducibility ledger can distinguish the following claims: the source file hash matches; the same configuration runs; predictions match within tolerances; independent prediction meets a target; and scientific admissibility holds. The first is a file-integrity claim, the second a software-execution claim, and the others require numerical and scientific evidence. Do not merge them into one pass flag. A native test may run on a synthetic trajectory with known truth, while a field-data evaluation has uncertain truth and dependence among observations. Record which evidence type each result represents. For the classroom, ask students to label each table in a draft report with its corresponding evidence claim and identify missing evidence before publication.
+# Capstone: an evidence audit of a dynamic model comparison
+
+A manuscript compares a mechanistic growth model, a Neural ODE and a UDE on a small longitudinal experiment. Each candidate is evaluated under several optimization seeds, and the authors wish to report that a hybrid model improves prediction while preserving physical plausibility. The reviewer's task is to identify which claims are supported and which require additional analysis. The numerical examples in this workshop are hypothetical audit records, not actual training outcomes. They are deliberately constructed to expose misleading aggregate statistics and incomplete reporting.
+
+## Separate the four meanings of a successful run
+
+A run may complete its optimization procedure, produce finite predictions, meet physical admissibility checks, and generalize to a scientifically relevant held-out dataset. These four criteria are distinct. A numerical optimizer may terminate at a stationary point with an unacceptable observation error. A finite trajectory can contain negative stocks, or an internally conserved quantity can drift because of an implementation or unit error. A model satisfying all constraints in the training period can perform poorly under a new forcing regime. Scientific evidence must address each question separately rather than combining them into a single word such as successful.
+
+Define the run identity using a data checksum, model configuration, random seed, backend and versions, time range, state and covariate names, observation units, training membership and numerical settings. Store the optimizer termination information and record whether the requested output grid was fully returned. A missing prediction has a different meaning from a large residual. It is important that numerical or validation failures remain visible even when a convenient reporting helper omits rows with missing values. A result object is a record of a procedure, not a certificate that every part of the scientific protocol has passed.
+
+## Worked problem: complete-case comparison can reverse the conclusion
+
+Take five independent test trajectories, A through E, with mechanism MAE values 2, 3, 4, 5 and 6. A hybrid model returns MAEs 1, 2 and 3 for the first three trajectories but fails on D and E. The successful hybrid mean is 2; comparing it with the full mechanism mean 4 gives an apparent reduction of 50 percent. The appropriate paired comparison on the shared successes instead compares 2 with 3, a reduction of one third. This still does not assess the intended deployment population, because the difficult trajectories were excluded from the hybrid score. The availability is 3/5 or 60 percent. Report the conditional score and availability jointly. A prespecified operational failure penalty can also define a composite score when such a penalty has scientific or economic meaning.
+
+If a failure incurs an illustrative loss of 10 units, the hybrid composite mean is $(1+2+3+10+10)/5=5.2$, larger than the mechanism mean of 4. This reversal does not imply that 10 is the correct scientific penalty; it demonstrates the sensitivity to a policy decision. An alternative strategy could fall back to the mechanism when the hybrid fails. If the fallback is deployed according to a predeclared rule, its illustrative losses on D and E would be 5 and 6, giving mean 3.4. The fallback strategy is a new prediction procedure and must be assessed as such. Selecting whichever model has the smallest observed error for each test trajectory is not an implementable fallback, because the true outcomes would not be known in advance.
+
+```{r diagnostic-availability-12gr3}
+mechanism <- c(2,3,4,5,6); hybrid <- c(1,2,3,NA,NA)
+ok <- is.finite(hybrid)
+paired_reduction <- 1-mean(hybrid[ok])/mean(mechanism[ok])
+composite <- ifelse(ok,hybrid,10); fallback <- ifelse(ok,hybrid,mechanism)
+stopifnot(abs(mean(ok)-.6)<1e-12,abs(paired_reduction-1/3)<1e-12,
+          abs(mean(composite)-5.2)<1e-12,abs(mean(fallback)-3.4)<1e-12)
+c(mechanism=mean(mechanism),hybrid_on_success=mean(hybrid[ok]),
+  availability=mean(ok),paired_reduction=paired_reduction,
+  failure_penalty_score=mean(composite),fallback_score=mean(fallback))
+```
+
+The `nl_sciml_diagnose()` and `nl_sciml_interpret()` outputs can be incorporated into a run ledger, but availability across attempted fits requires the ledger to include failed attempts as well as returned fit objects. If a fit was never returned, it cannot be reconstructed simply by inspecting the successful result. The investigator should record each requested configuration before executing it. A documented failure is an informative outcome, not missing evidence to be hidden.
+
+## Examine uncertainty across seeds and across experimental units
+
+Suppose a single held-out trajectory is predicted by four seeds, with MAE 1.8, 2.0, 1.9 and 3.5. The range is 1.7. The high-error seed suggests optimization sensitivity. It does not represent an independent sample from a population of plants. The standard deviation of these four values describes the variation under the chosen algorithm and seed settings, not the uncertainty in a treatment effect. Repeating the same experiment with 100 seeds cannot substitute for sampling more independent plants. A scientifically meaningful validation plan separates the unit-to-unit variation of errors from the variation across seeds within each unit.
+
+One possible deployment rule is to train a fixed number of seeds and select the one with the smallest validation error before the final test. Another is to average their predictions if all pass admissibility checks. These are different algorithms, and the test must evaluate the procedure as deployed. Selecting the smallest test MAE across seeds biases the reported performance because it uses information unavailable at deployment. An ensemble can reduce certain sources of optimization variation, but it is not automatically calibrated as a prediction interval. If the intended output is an uncertainty band, use a validated interval procedure appropriate to the grouping and temporal structure.
+
+## Worked problem: a physically admissible model need not be predictively accurate
+
+Consider a closed two-pool system with measured reference states $N=20$ and $P=80$. Candidate A predicts 25 and 75, candidate B predicts 20 and 70, and candidate C predicts 18 and 82. A and C exactly conserve the total of 100; B loses 10. The state-wise RMSE values are 5, $\sqrt{50}$ and 2 respectively. C is both conservative and more accurate among these examples. If candidate A had predicted 0 and 100, it would still conserve the total but its state-wise RMSE would increase to 20. This simple case illustrates why a conservation diagnostic cannot substitute for state-specific prediction assessment.
+
+```{r diagnostic-gates-12gr3}
+observed <- c(N=20,P=80)
+pred <- rbind(A=c(25,75),B=c(20,70),C=c(18,82),D=c(0,100))
+res <- sweep(pred,2,observed,'-')
+rmse <- sqrt(rowMeans(res^2)); defect <- rowSums(pred)-sum(observed)
+stopifnot(abs(rmse['B']-sqrt(50))<1e-12,defect['B']==-10,
+          rmse['D']==20,defect['D']==0)
+data.frame(candidate=rownames(pred),rmse,defect)
+```
+
+When comparing quantities with different units, pooled state-wise RMSE has no direct physical meaning without scaling or a defined weighting rule. Here both pools are measured in the same units, making the elementary comparison meaningful. For assimilation and conductance, for example, separate errors are preferable. If a normalized score is used for model choice, report its weighting and retain errors on each original scale. A very small error in a large-magnitude state should not dominate an important low-magnitude state merely because their numerical ranges differ.
+
+## Detect issues with sampled versus continuous diagnostics
+
+A trajectory may satisfy nonnegativity at all recorded times and violate it between observations. Consider the illustrative function $x(t)=1-2\sin^2(\pi t)$ on the interval from zero to one. At the two endpoints it equals one, while at the midpoint it equals -1. A check on endpoints alone declares it nonnegative. This is not a numerical solver result but a counterexample showing the logical limits of sampled diagnostics. Increase the evaluation grid around regions of rapid change, record the rule used for the grid, and, where possible, use mathematical constraints that guarantee admissibility rather than relying only on inspection. Dense sampling is still not an absolute proof for an arbitrary high-frequency model.
+
+```{r sampled-constraint-12gr3}
+f <- function(t) 1-2*sin(pi*t)^2
+stopifnot(all(f(c(0,1))>0),abs(f(.5)+1)<1e-12)
+data.frame(grid=c('endpoints','dense'),minimum=c(min(f(c(0,1))),
+                                                 min(f(seq(0,1,by=.01)))))
+```
+
+In the native solver, refinement and sampled-grid audits are useful but share assumptions with the model being checked. A tighter tolerance run may reproduce an incorrect equation just as accurately as a loose tolerance run. Compare against analytic cases when available, perform physically independent checks such as a material balance, and inspect units and boundary conditions before inferring a solver defect. If numerical error is material relative to observation noise or treatment differences, conclusions should be delayed until the numerical settings are adequate.
+
+## A reporting protocol that preserves the evidence chain
+
+Use one table for attempted runs and their status, one for predictions with state, time, partition and independent-unit keys, one for physical or numerical diagnostics, and one for derived scientific contrasts. Derived records should point to the underlying run identity and should not combine observations from different partitions inadvertently. Retain the fitted and reference trajectories used in `nl_sciml_interpret()`, including matching tolerances. A seed comparison presupposes compatible model settings and output keys; it does not prove hardware or software equivalence. `nl_table()` can extract documented result sections and `nl_report()` can communicate available evidence and limitations, but neither verifies the external experimental design or turns a manually entered context into a validated claim.
+
+A reviewer should be able to reconstruct a reported mean error from the stored predictions, reproduce the list of missing predictions and see how unsuccessful runs were handled. If a table reports an improvement of 30 percent, specify the denominator and the partition. If the denominator is zero, a relative improvement is undefined; report an absolute contrast instead. If no mechanism-only comparator was evaluated, do not present an improvement over a mechanism. No amount of report formatting repairs an absent scientific comparison.
+
+**Figure brief F40 (optional extension exercise).** Create an evidence ladder with separate boxes for optimizer completion, prediction completeness, physical gates, held-out accuracy and scientific interpretation. Include the hypothetical five-trajectory availability example, preserving failures rather than hiding them. A second panel would show how sampled checks miss an excursion between observations. The figure is an audit illustration and not a certification of native R or Julia execution.
+
+## Additional exercise: paired diagnostic uncertainty and the denominator of an improvement
+
+Consider three independently sampled greenhouse units with baseline errors 2, 4 and 8, and hybrid errors 1, 3 and 6. The absolute paired gains are 1, 1 and 2. The mean absolute gain is $4/3$, whereas the relative reduction computed from the mean errors is $(14-10)/14=2/7$. The mean of the three relative reductions is $(1/2+1/4+1/4)/3=1/3$. These two relative statistics differ because the first weights units according to their baseline error and the second weights them equally. Neither is an error in arithmetic. An analysis must prespecify which estimand matches its objective. A baseline error of zero makes the unit-specific relative reduction undefined even if the hybrid has a positive error; the absolute paired gain remains defined.
+
+```{r diagnostic-gain-denominators-12gr3}
+baseline <- c(2,4,8); hybrid <- c(1,3,6)
+stopifnot(abs(mean(baseline-hybrid)-4/3)<1e-12,
+          abs(1-mean(hybrid)/mean(baseline)-2/7)<1e-12,
+          abs(mean(1-hybrid/baseline)-1/3)<1e-12)
+```
+
+Report the number of independent units, the weighting rule and the absolute error scale alongside any relative measure. A confidence interval, when scientifically justified, should use the paired unit structure rather than treating the two sets of errors as independent. With only three units the example is intended to clarify definitions, not to support a population-level significance claim. The method of aggregation belongs in the analysis protocol, and reproducible reporting requires retaining the underlying unit-level values rather than only a rounded percentage.
+
+Finally, distinguish an improvement estimated on the training partition from one observed on a genuinely independent experimental partition. Identical numerical summaries do not imply identical evidential status.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F40 | Interpretable hybrid reports {#fig-f40}
+
+```{r infographic-f40-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F40. Hybrid-model interpretation separates component magnitudes, cancellation, predictive diagnostics and documented limitations without making causal claims.", fig.alt="Three-panel conceptual diagram: known and neural derivative components sum to total, with opposite signs possible. signed integral versus integral of absolute magnitude and cancellation. report partition-specific errors, seed sensitivity and limitations.", error=FALSE}
+knitr::include_graphics("figures/F40_interpretable_hybrid_reports.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

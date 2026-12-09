@@ -1,0 +1,15 @@
+chapter,english,portuguese
+1,1. Define the scientific target and experimental unit,1. Definição do alvo científico e da unidade experimental
+2,"2. Models, parameterizations and scientific support","2. Modelos, parametrizações e domínio científico"
+3,3. Fit classical curves and diagnose optimization,3. Ajuste de curvas clássicas e diagnóstico da otimização
+4,4. Three agronomic applications of the classical core,4. Três aplicações agronômicas do núcleo clássico
+5,"5. Uncertainty for parameters, curves and derived quantities","5. Incerteza de parâmetros, curvas e quantidades derivadas"
+6,"6. Select an observation model, not merely an optimizer","6. Seleção do modelo de observação, não apenas do otimizador"
+7,"7. Bayesian inference, approximation and simulation calibration","7. Inferência bayesiana, aproximações e calibração por simulação"
+8,"8. Prediction, comparison and model combination","8. Predição, comparação e combinação de modelos"
+9,"9. Identifiability, sensitivity and design","9. Identificabilidade, sensibilidade e planejamento"
+10,10. From static curves to dynamic mechanisms,10. Das curvas estáticas aos mecanismos dinâmicos
+11,"11. Discovery, dynamic design and control","11. Descoberta, planejamento dinâmico e controle"
+12,12. Common-fit contrasts and practical relevance,12. Contrastes em ajuste comum e relevância prática
+13,13. Agronomic decisions and physical interpretation,13. Decisões agronômicas e interpretação física
+14,"14. Reporting, reproducibility and next steps","14. Relatórios, reprodutibilidade e etapas seguintes"

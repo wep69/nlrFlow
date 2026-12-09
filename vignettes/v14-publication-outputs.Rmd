@@ -1,4 +1,8 @@
 ---
+resource_files:
+  - figures/F38_treatment_contrasts.png
+  - figures/F39_practical_relevance.png
+  - figures/F40_interpretable_hybrid_reports.png
 title: "Publication-ready graphics and tables"
 output: rmarkdown::html_vignette
 vignette: >
@@ -32,3 +36,231 @@ nl_table(f, "parameters", render="docx", file="parameters.docx")
 nl_table(f, "parameters", render="latex",file="parameters.tex")
 nl_table(f, "parameters", render="pdf",  file="parameters.pdf")
 ```
+
+## Reporting interpretation results (11F)
+
+The report adapter uses the stored evidence, not a second statistical analysis. The researcher must justify units, context and practical margins.
+
+```{r eval=FALSE}
+z <- nl_curve_features("logistic", c(Asym=20,xmid=12,scal=3),
+                       seq(0,30,length.out=101), threshold=10, x_unit="day", y_unit="g")
+nl_table(z)
+nl_table(z, section="refined_curve", render="csv", file="curve.csv")
+nl_report(z, "curve-report.md", context=c(domain="Agronomy", response="Plant dry mass"))
+```
+
+The same reporting interface accepts `nl_interpret_parameters()`, `nl_curve_contrast()`, `nl_practical_effect()` and `nl_sciml_interpret()` results. Missing optional sections remain unavailable, not zero. Grid-level tables are exported separately; the reporting session does not establish the fitting-session provenance.
+
+
+## Safe handoff from contrasts to practical relevance (11G)
+
+Use a typed curve contrast, rather than its presentation-scale estimates, to inherit the analysis scale. For a ratio contrast, margins must be supplied as log ratios. For mixed additive response, AUC and rate quantities, specify a separate margin for every row in the original contrast order. The researcher's prespecification and margin justification remain necessary; the method does not validate them.
+
+```{r eval=FALSE}
+d <- expand.grid(x=1:12,tr=0:1,rep=1:5)
+d$y <- (8+2*d$tr)*d$x/(2+d$x)+.03*sin(seq_len(nrow(d)))
+f <- nl_fit(y~(a+c1*tr)*x/(b+x),d,start=list(a=7,c1=1,b=1.5),engine="nls")
+r <- data.frame(x=c(2L,5L,8L),tr=0L)
+cx <- nl_curve_contrast(f,"x",list(treatment=transform(r,tr=1L)),r,"response",scale="ratio")
+pe <- nl_practical_effect(cx,log(.9),log(1.1))
+nl_table(pe)
+```
+
+These illustrative margins are not agronomic recommendations. Native validation of the handoff is pending.
+
+## From an analysis to a defensible publication
+
+The final table should be chosen for the estimand rather than for the convenience of the available plotting method. A model coefficient table is appropriate when the biological question concerns a parameter in a specific equation. A table of curve characteristics is more appropriate when the comparison concerns time to a response threshold or area under a curve. Report the model equation, predictor origin and units in either case. Do not use a coefficient label as a substitute for a definition, especially when comparing different growth model families. See V43 and V44 for examples of these differences.
+
+The interpretation adapters have five primary tables: canonical parameters, numerical audit, scientific contrasts, practical summary and sampled prediction metrics. The default table of a curve-feature object is the numerical audit, not all curve observations. For a publication, select a named section intentionally. Include the unrounded result object in a reproducibility archive when feasible. A table showing confidence limits must identify whether they are marginal, simultaneous over a finite family, prediction intervals or posterior intervals. Scientific interpretation requires that these meanings remain distinct.
+
+```{r publication12h}
+z <- nl_interpret_parameters("gompertz",c(Asym=20,xmid=12,k=1/3),
+                             "day","g",c(0,18))
+landmarks <- nl_table(z,section="locations")
+print(landmarks)
+p <- tempfile(fileext=".csv")
+nl_table(z,section="locations",render="csv",file=p)
+stopifnot(file.exists(p))
+report <- tempfile(fileext=".md")
+nl_report(z,file=report,context=c(data_origin="Hypothetical teaching parameters",
+                                  domain="Crop growth"))
+stopifnot(file.exists(report))
+```
+
+This is a point interpretation, not a fit. It should not be described as an estimated treatment effect or a field-trial result. The contextual labels are declared by the author. Include the actual analysis script and fit provenance separately from the reporting session. Avoid embedding private field identifiers, file paths, credentials or personally identifying data in an openly distributed report.
+
+### Figure and table design
+
+For continuous responses, show observed points or suitable summaries with fitted curves and uncertainty when available. Mark observed support and extrapolation explicitly. Use readable axis labels and physical units, avoiding dual axes unless the transformation is unambiguous. A figure comparing instantaneous growth rates needs the same time origin as its corresponding response figure. A plot of derivative contributions should use signed axes and separate states with incompatible units. Do not describe a descriptive between-seed spread as a sampling confidence band. A report of soil-water content should state whether it is volumetric fraction or percent and how depth was represented.
+
+For curve contrasts, place the reference value at zero for differences and one for ratios. The log-ratio scale may be useful for symmetry of relative uncertainty. Report which scale was used for inference; do not use a log-scale SE in a symmetric error bar around an exponentiated ratio. If plotting practical boundaries, display the same analysis or back-transformed scale for boundaries and effects. A figure with unadjusted intervals must not imply that an adjusted classification was obtained by visually checking those intervals.
+
+### Validation and export dependencies
+
+Check the returned object before rendering. CSV is a convenient exchange format but does not carry all object metadata, units, classes or covariances. Save the original R object and its metadata separately. Spreadsheet, Word, LaTeX and other table exports may depend on optional packages and their supported formats; verify the actual installed versions and inspect the output in its target application. A file existing on disk does not establish that page breaks, glyphs, headings and numeric precision are correct. Use temporary files for examples to avoid silently overwriting existing research materials. Render the final manuscripts and confirm that every result quoted in prose appears in the corresponding evidence table.
+
+For a publication workflow, first verify numerical evidence and analysis assumptions, then review scientific interpretations and only then format the output. The planned figure briefs F38 through F40 are linked to V45 through V47. Core illustrations F38–F40 are now provided in the gallery; additional brief details remain possible extension exercises. Native R execution and visual inspection of this snapshot are still pending.
+
+# 1. Design the results section around a scientific estimand
+
+A scientific results section is not a printout of the fitted object. A nonlinear model may return coefficients, goodness-of-fit criteria, residual diagnostics, convergence status and predicted values, but these quantities serve different questions. Begin by writing a one-sentence description of the target. For example, the target could be the expected dry mass of a new plot at day 30 under a specified treatment, the difference in expected mean mass at a given date between two treatments, or the mean derivative of a fitted growth curve at its inflection point. These are distinct quantities. The first may require a prediction interval for a new plot, the second a confidence interval for a contrast, and the third a transformation of estimated coefficients. None should automatically be labeled a treatment effect if the experimental design does not support causal inference.
+
+A useful publication workflow has four evidence layers. The first records observations and experimental design. The second contains the model equation, estimation and validation. The third contains scientific functionals and their uncertainty. The fourth produces presentation artifacts, such as tables, figures and prose. Each layer must preserve its link to the earlier one. A table of estimates without a model definition is ambiguous, while a graph of fitted curves without observations may obscure the actual support and residual pattern. Conversely, a manuscript need not repeat every intermediate numerical result; the detailed material can be preserved in an archive or supplement.
+
+For a nonlinear growth experiment, distinguish the model's predictor origin from the calendar date of measurement. A day after flowering is not a day after sowing. A curve estimated from means across plants should not be presented as if all underlying plant measurements were included in the likelihood. This matters for the bundled okra growth means: the archived provenance does not establish all underlying replication or length units. An honest demonstration may present the mean series in its recorded units and describe a model fitted to the means; it should not invent individual-level uncertainty. If the researcher has access to the raw experimental dataset, build the analysis from those observations and document how the summaries were computed.
+
+## 1.1. An example evidence table
+
+The next example deliberately uses hypothetical values rather than real trial estimates. Suppose three prespecified harvest dates have estimated mean differences of -.4, .3 and 1.2 g, with SE .25, .25 and .40 g. The residual degrees of freedom are 24. The table separates point estimates from uncertainty and uses the same direction throughout: candidate minus reference. A finite family of three comparisons has pointwise 95 percent intervals and conservative Bonferroni intervals for simultaneous coverage over those three dates. It is not a confidence band over the entire season. The numbers are independent teaching inputs, so there is no claim about experimental significance in actual crop data.
+
+```{r evidence-table-r2}
+ev <- data.frame(day=c(7,14,28),estimate=c(-.4,.3,1.2),se=c(.25,.25,.4),df=24)
+crit <- qt(.975,ev$df)
+crit_b <- qt(1-.05/(2*nrow(ev)),ev$df)
+ev$lower <- ev$estimate-crit*ev$se; ev$upper <- ev$estimate+crit*ev$se
+ev$sim_lower <- ev$estimate-crit_b*ev$se; ev$sim_upper <- ev$estimate+crit_b*ev$se
+ev$p_raw <- 2*pt(-abs(ev$estimate/ev$se),ev$df)
+ev$p_holm <- p.adjust(ev$p_raw,"holm")
+stopifnot(all(ev$sim_lower<ev$lower),all(ev$sim_upper>ev$upper),all(ev$p_holm>=ev$p_raw))
+ev
+```
+
+The final table caption should identify the contrast direction, response unit, model, experimental unit, inference method, interval confidence level, family membership and adjustment. If the fit used a supported cluster covariance, specify the cluster identifier and number of independent clusters. If the fit used a model-based covariance under independence, say so. The displayed p-values use Holm and the simultaneous intervals use Bonferroni; neither set should be described as the inversion of the other. A reader should be able to reconstruct the numeric interpretation without guessing the reference treatment or which scale was used. Preserve the underlying covariance separately when available.
+
+A possible caption for this synthetic table is: *Hypothetical candidate minus reference mean dry-mass differences at three prespecified harvest dates, in grams. Pointwise intervals use a t reference with 24 degrees of freedom; simultaneous intervals use Bonferroni over the three reported dates. Holm-adjusted p-values belong to that same finite family. Numerical values are teaching inputs, not experimental estimates.* In a real publication, replace the hypothetical designation with the actual design, sample sizes and model details, after verifying their provenance.
+
+# 2. Figures that communicate the data-generating structure
+
+Good model figures serve two purposes: they show the observations that constrain the model and communicate the scientific result. A response curve with a dense set of prediction coordinates should not visually overwhelm a small number of independent measurements. Distinguish observations, experimental-unit means, model mean and prediction uncertainty using a legend or caption. Where there are many overlapping points, use transparency, small symbols or faceting, preserving the meaning of each point. Avoid automatically jittering predictor coordinates in a way that suggests doses were randomized continuously when they were assigned at fixed levels. If jitter is used purely to reveal overlapping points, describe it as display jitter.
+
+A graph of repeated plant measurements can show individual trajectories with faint lines and a fitted population mean with a distinct line. However, the number of trajectories and the number of data rows are different quantities. In a split-plot experiment, showing many plants within a main plot does not establish that irrigation treatments have many independent replications. Use panel labels or a supplementary design diagram to communicate the allocation. A residual plot should preserve the order of repeated observations when diagnosing temporal dependence; an unordered scatter of residuals versus fitted values cannot by itself show serial autocorrelation.
+
+For soil retention, the predictor can span several orders of magnitude. A logarithmic suction axis may improve visual access to the dry range, but a zero-head value cannot be included on a logarithmic scale without a separate representation. Do not silently replace zero with an arbitrary positive constant. Use a linear panel or show the saturated condition separately if needed. Report whether the axis denotes pressure head or suction magnitude and which unit is used. If fitted means are back-transformed from a log response, distinguish an exponentiated conditional log mean from a mean on the original scale. Under a lognormal error model with log mean $\mu$ and variance $\sigma^2$, the median is $e^\mu$ and the mean is $e^{\mu+\sigma^2/2}$. These are different scientific estimands. A graph should identify which one is displayed.
+
+```{r response-scale-r2}
+mu <- log(10); sigma <- .4
+median_response <- exp(mu); mean_response <- exp(mu+sigma^2/2)
+stopifnot(abs(median_response-10)<1e-12,mean_response>median_response)
+c(median=median_response,mean=mean_response)
+```
+
+## 2.1. A figure specification for crossing treatment curves
+
+Suppose two candidate growth models are defined by logistic curves with different midpoints and capacities. The study's question is whether the candidate has an early establishment disadvantage but a later harvest advantage. Use a response panel with common axes and observed data, and a contrast panel on the same predictor coordinates. Add a zero reference line in the contrast panel. Mark the actual prespecified inference dates rather than drawing a continuous uncertainty band if the inference is valid only for a finite family. If the pointwise confidence intervals are displayed, label them as such. If the response curves cross, the contrast panel will reveal the reversal directly. A legend should distinguish the mathematical crossing from observed treatment differences at actual sampling dates.
+
+The following base-R laboratory creates a *plot specification table* without producing a figure or fitting a model. It illustrates how to retain exact values in a reproducible data object that can later be rendered. Observed support is hypothetical: reference measurements exist from day 5 through 25 and candidate measurements from day 7 through 28. The shared range is 7 through 25. An extrapolation flag for each curve and a common-support flag are separate columns. This is a range screen, not a guarantee of dense data within the range.
+
+```{r figure-data-r2}
+day <- seq(0,32,by=.5)
+r <- 24*plogis((day-14)/3); a <- 30*plogis((day-17)/3)
+figdata <- data.frame(day,reference=r,candidate=a,difference=a-r,
+                      ref_support=day>=5&day<=25,alt_support=day>=7&day<=28)
+figdata$common_support <- with(figdata,ref_support&alt_support)
+stopifnot(all(figdata$day[figdata$common_support]>=7),all(figdata$day[figdata$common_support]<=25))
+stopifnot(all(figdata$difference==figdata$candidate-figdata$reference))
+```
+
+For a physical trajectory, use response units and an explicit temporal axis. A stacked representation of signed known and neural derivative terms can be misleading if positive and negative contributions cancel; show separate signed lines or aligned panels and use a zero line. For different state dimensions, use separate panels rather than adding grams and millimetres. A plot of seed-to-seed variations describes training variability conditional on saved data and configuration, not sampling confidence intervals. If a PINN prediction is evaluated at different depths, use a depth-specific legend and indicate whether the groups were held out or observed during training. The final visual may be scientifically attractive but must not contain evidence that the analysis has not produced.
+
+# 3. Numerical integrity from object to manuscript
+
+The stored typed result is the evidence object. Exporting a CSV creates an exchange representation, not a full copy of its structure. A CSV can lose object attributes, covariance matrices, units and metadata. Some spreadsheet programs convert text-like values to dates or truncate displayed precision. When exporting a table with a treatment code such as `01`, explicitly preserve its textual type during import. When missing data are represented by blank cells, document whether they mean unavailable, undefined, missing observation or an actual empty label. Do not replace missing values with zero in order to make a table visually simpler. This is especially important for curve derivatives at excluded endpoints and SciML contributions with zero magnitude denominator.
+
+For a publication, retain an exact machine-readable version and a separately rounded presentation version. Calculate intervals, tests and classifications from unrounded numbers. As an example, two values .04994 and .05004 both round to .050 at three decimal places but fall on opposite sides of .05 under a strict decision rule. Rounded display is not suitable for reconstructing the original decision. Show sufficient precision or explicitly report the exact p-value and classification where the boundary is important. A practical effect near a scientific margin has the same issue. A rounded effect and rounded interval may appear inside a margin even when the unrounded interval crosses it.
+
+```{r roundtrip-r2}
+audit <- data.frame(id=c("case_01","case_02","case_03"),estimate=c(.04994,.05004,NA_real_),
+                    unit=c("g","g","g"),available=c(TRUE,TRUE,FALSE))
+audit$below <- ifelse(audit$available,audit$estimate<.05,NA)
+file <- tempfile(fileext=".csv")
+write.csv(audit,file,row.names=FALSE,na="NA")
+back <- read.csv(file,stringsAsFactors=FALSE,na.strings="NA")
+stopifnot(identical(back$id,audit$id),identical(back$available,audit$available),
+          isTRUE(all.equal(back$estimate,audit$estimate)),identical(back$below,audit$below))
+stopifnot(length(unique(round(audit$estimate[1:2],3)))==1,!identical(audit$below[1],audit$below[2]))
+unlink(file)
+```
+
+This is an independent base-R serialization exercise, not a test of every package export format. For the actual `nl_table()` path, perform an analogous read-back using the target format and inspect columns, row identifiers, missing values and numeric precision. For Word or PDF, also inspect the layout, table breaks, footnotes, mathematical glyphs and axis labels. A valid CSV or a file of nonzero size is not sufficient evidence of a usable publication artifact. Keep any optional dependencies and their versions in the record. A file produced by an optional backend may differ between operating systems or backend versions. The stored original object remains the authoritative representation.
+
+## 3.1. An archive with a clear chain of custody
+
+A small reproducible project can be organized into raw inputs (read-only where practical), cleaned analysis data, scripts, model objects, outputs and a manifest. Wilson et al. (2017, https://doi.org/10.1371/journal.pcbi.1005510) describe accessible practices for scientific computing, including organization and preserving the steps that produce results. Here the specific goal is being able to trace every table and figure to the analysis that produced it. Record the input file identifiers and checksums, cleaning operations, parameter starting values, fit engine and options, random seed, session details and relevant dependency versions. For a SciML analysis, also retain Julia project or manifest information, solver tolerances, configuration, and the actual training and evaluation partition identifiers. The session used to render a report may differ from the fitting environment. Preserve both records rather than interpreting the report-generation session as evidence of the fitting-session provenance.
+
+For a field dataset with restricted information, the public archive may contain deidentified data or a documented synthetic reconstruction, with access arrangements for the original data where permitted. Clearly distinguish synthetic teaching values from measured observations. A checksum supports file integrity but cannot prove correctness, ethical permission or measurement quality. A reproducible pipeline should avoid overwriting raw files and should be rerunnable in a new directory. Use relative paths or an explicitly configured project root rather than fixed personal directories. Include a readable data dictionary with response and predictor definitions and units. When an analysis excludes measurements, retain the exclusion reason and the original row identifiers, and report the denominator used for any summaries. A failed model run or missing result is itself part of the record.
+
+# 4. Writing interpretation that follows the evidence
+
+A result paragraph should state the scientific pattern and its uncertainty, not simply repeat a table row. For example, a hypothetical early establishment contrast is negative and a final-harvest contrast positive. A suitable interpretation describes the possible timing trade-off, notes which comparisons were prespecified and identifies the interval procedure. Do not describe a larger predicted asymptote as a direct observation if the study ended before the plateau. Do not equate failure to detect a difference with practical equivalence. If the margin was chosen after viewing results, label the analysis exploratory and preserve the original planned criterion. For a nonlinear parameter estimate, give the equation or a mathematically invariant characteristic rather than claiming that a higher `k` always means greater absolute growth.
+
+The package report accepts contextual text supplied by the researcher. That text is not checked against the experiment and should not be treated as a validated scientific conclusion. The report cannot infer whether a treatment was randomized, whether a margin was prespecified, or whether a neural correction represents a biological mechanism. Those statements require independent evidence. A good manuscript separates the statistical result, biological interpretation, limitations and management recommendation. A statement such as *the candidate had lower sampled prediction error* is different from *the model identified the biological mechanism*; the latter requires additional experiments or defensible identifying restrictions. Likewise, a physical residual within tolerance on training points is not necessarily evidence of generalization or conservation outside those points.
+
+## 4.1. A miniature review of a hypothetical results section
+
+Imagine a draft claiming that a candidate fertilizer is equivalent to the standard because a treatment p-value was .28, that its yield curve peaks at a dose outside the tested range, and that a neural correction identifies nitrogen mineralization. Each statement needs revision. First, a conventional nonsignificant test does not establish equivalence. Report the estimate and interval and, if a justified practical region and suitable inference are available, use the practical relevance procedure. Second, the model-based peak outside support must be labeled extrapolated and compared with feasible agronomic doses; it is not a confirmed optimum. Third, the learned term may be consistent with mineralization, but independent measurements of process flux or an intervention are needed to distinguish it from competing explanations. A careful report would state all three limitations rather than convert convenient summaries into stronger biological claims.
+
+The following exercise writes a small independent report manifest with evidence categories. It does not call `nl_report()` because its purpose is to demonstrate the provenance of claims rather than extend the package renderer. A real workflow can map each manuscript claim to the corresponding stored result and validation record.
+
+```{r claim-manifest-r2}
+claims <- data.frame(claim_id=c("C01","C02","C03"),
+                     evidence=c("mean contrast","model-based landmark","sampled neural contribution"),
+                     scope=c("conditional on design and fit","outside sampled range","along fitted path"),
+                     permits_causal_claim=c(FALSE,FALSE,FALSE))
+stopifnot(!anyDuplicated(claims$claim_id),!any(claims$permits_causal_claim))
+claims
+```
+
+This record is not a substitute for reviewing actual numerical results. It simply makes the intended interpretation explicit before writing. The reviewer should be able to compare every numeric value in the prose with the exact stored table. If a result is not available, say so. If an estimate is rounded in the text, use the same rounding convention as the table. A statement that an effect is statistically significant should specify the tested null and adjustment if relevant. A claim of precision should identify the interval type and confidence level, not just the number of digits displayed.
+
+# 5. Applied publication checklist and solved review exercises
+
+For a complete agronomic workflow, first check experimental design and data provenance; second, assess the fitted model and uncertainty method; third, verify the scientific functionals and their units; fourth, create and read back machine-readable tables; fifth, render figures and reports and inspect them in their final formats; finally, compare the prose with the evidence. Preserve versions of the manuscript and outputs so that an updated fit does not silently leave older values in a figure caption. The planned graphics and cheatsheets in the documentation phase are not yet rendered assets. Do not infer that an output is validated merely because its specification has been written.
+
+**Problem 1.** A plotted ribbon shows confidence intervals for the mean at three dates. The caption calls it a 95 percent continuous confidence band for individual plants. Solution: the ribbon's label is incorrect twice. A finite family does not establish simultaneous coverage for all dates, and a mean confidence interval does not quantify individual prediction variability. Label the exact inference target and do not interpolate coverage claims.
+
+**Problem 2.** A table has two rows with identical rounded p-values .050, but the stored decisions differ. Solution: preserve full-precision values and explain the threshold rule. Do not recompute decisions from rounded values. More digits or an exact result column may prevent ambiguity.
+
+**Problem 3.** A report is generated on Windows after fitting on another operating system. Solution: retain the actual fitting environment and report environment separately. The later session information cannot certify the earlier software versions or numerical determinism.
+
+**Problem 4.** A curve feature table contains `NA` for a derivative at a plateau transition. Solution: label it unavailable or undefined under the specified stencil rule. A zero would claim a numerical derivative that the algorithm did not produce.
+
+**Problem 5.** A figure pools errors of water content and dry mass into one unweighted RMSE. Solution: separate the response units and state-specific metrics. If a combined dimensionless metric is scientifically needed, define its normalization and intended use in advance.
+
+**Problem 6.** A publication reports a coefficient in kilograms but the SE in grams. Solution: convert the entire parameter vector and covariance consistently, then regenerate the table from the unrounded values. Changing the caption alone does not repair the numerical inconsistency.
+
+Before submitting a scientific article, ask an independent reader to reconstruct the principal scientific claim from the methods, table and figure without access to the original conversation or analyst. Their questions often reveal missing definitions of reference categories, unit conversions, interval meaning and support. A well-organized supplement makes these questions answerable without presenting every internal object in the manuscript. All independent exercises in this extension are reference calculations; native export, rendering and visual inspection remain to be performed on the exact installed package version.
+
+## 5.1. Editorial acceptance for a reproducible supplement
+
+A journal supplement should include a compact index that maps each figure and table to its generating script, result object, data version and relevant settings. For a fitted nonlinear curve, include the predictor and response names, exact equation, units and parameterization. For a contrast table, preserve the finite family and analysis scale. For a practical relevance table, preserve the margins before any rounding or back-transformation. For a SciML output, indicate which state and partition were evaluated, whether the baseline was available, and which diagnostics were computed. Where a table contains a subset of a larger family, explicitly state that its adjusted p-values were calculated in the original family rather than silently recomputing the adjustment after selecting favorable rows.
+
+A manuscript revision is an additional risk: authors may update their model but forget to regenerate a caption or an appendix. A simple verification procedure reads the final presentation data and compares each displayed number against the machine-readable source after applying the intended rounding. Check labels as well as numbers. A swapped treatment name can reverse the scientific interpretation even if all numerical values remain correct. For interval tables, verify lower and upper endpoints, scale transformations and reference values; for a ratio effect the reference is one, not zero. For physical units, check conversion factors against the data dictionary. Where a table uses a confidence interval for a population mean, ensure the narrative does not describe it as an individual prediction interval.
+
+For electronic accessibility, a caption should communicate the main scientific structure without requiring color discrimination. Distinct line types, symbols, direct labels and consistent ordering can help distinguish treatments. An accessible figure is not obtained merely by adding more decorative elements. Assess readability at the intended journal column width. The final approval requires rendering and inspecting the actual figure and supplementary document, not just reviewing the planned visual description. The present vignette contains design guidance only; this final visual acceptance remains open.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F38 | Treatment contrasts {#fig-f38}
+
+```{r infographic-f38-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F38. Scientific contrasts compare prespecified curve quantities using the covariance and scale appropriate to the joint model.", fig.alt="Three-panel conceptual diagram: two fitted response curves from common fit. difference B−A and ratio B/A on separately labelled scales. covariance terms from shared fit propagate to contrast uncertainty.", error=FALSE}
+knitr::include_graphics("figures/F38_treatment_contrasts.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F39 | Practical relevance {#fig-f39}
+
+```{r infographic-f39-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F39. Frequentist equivalence and Bayesian practical relevance are different inferential procedures that require prespecified scientifically meaningful margins.", fig.alt="Three-panel conceptual diagram: horizontal difference scale with prespecified lower and upper equivalence margins and a confidence interval entirely inside. separate interval overlapping a margin, inconclusive. posterior density with shaded ROPE, probability mass not a p-value.", error=FALSE}
+knitr::include_graphics("figures/F39_practical_relevance.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F40 | Interpretable hybrid reports {#fig-f40}
+
+```{r infographic-f40-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F40. Hybrid-model interpretation separates component magnitudes, cancellation, predictive diagnostics and documented limitations without making causal claims.", fig.alt="Three-panel conceptual diagram: known and neural derivative components sum to total, with opposite signs possible. signed integral versus integral of absolute magnitude and cancellation. report partition-specific errors, seed sensitivity and limitations.", error=FALSE}
+knitr::include_graphics("figures/F40_interpretable_hybrid_reports.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

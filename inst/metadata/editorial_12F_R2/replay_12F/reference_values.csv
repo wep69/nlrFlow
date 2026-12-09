@@ -1,0 +1,11 @@
+vignette,quantity,value
+v13,short condition,670.6069918548635
+v13,wide condition,1.827793135892059
+v13,single condition,inf
+v23,optimal dose 1,3.0
+v23,optimal dose 2,25.0
+v23,optimal log determinant,4.551734455261405
+v28,degree 1 held RMSE,4.208053996150222
+v28,degree 2 held RMSE,8.43754187440368
+v28,rational held RMSE,1.0177704297795643e-11
+v29,selected feasible dose,100.0

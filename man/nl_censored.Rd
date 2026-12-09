@@ -36,14 +36,23 @@ nl_censored(
 An \code{nlr_censored_fit} object.
 }
 \description{
+
 Fits nonlinear regression without substituting arbitrary values for left-,
 right- or interval-censored observations. Censoring contributions are entered
 through the appropriate Gaussian CDF probabilities.
+
+Only converged finite starts are eligible. Censored response placeholders and inactive bounds are ignored. Fitted values are latent means, not imputed observations. Row likelihoods and attempt ledgers are retained. Covariance is on the natural sigma scale; the log-sigma covariance is also returned when available.
+
 }
 \examples{
 \dontrun{
-d <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); d$status<-"none"; d$lo<-d$sorbed_P_mg_kg; d$up<-d$sorbed_P_mg_kg; nl_censored(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),d,c(qmax=600,K=.2),"status","lo","up",10)
-f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); f$status<-"none"; nl_censored(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02),f$status,-Inf,Inf,.3)
+# Artificial censoring for demonstration only.
+d <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); L<-min(d$sorbed_P_mg_kg)+diff(range(d$sorbed_P_mg_kg))*.1;
+     d$status<-ifelse(d$sorbed_P_mg_kg<L,"left","none"); d$lo<-NA_real_; d$up<-L; d$sorbed_P_mg_kg[d$status=="left"]<-NA_real_;
+     nl_censored(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),d,c(qmax=600,K=.2),"status","lo","up",10)
+f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); U<-max(f$grain_yield_Mg_ha)-diff(range(f$grain_yield_Mg_ha))*.1;
+     f$status<-ifelse(f$grain_yield_Mg_ha>U,"right","none"); f$grain_yield_Mg_ha[f$status=="right"]<-NA_real_;
+     nl_censored(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02),f$status,U,Inf,.3)
 p <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); p$status<-"none"; nl_censored(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),p$status,-Inf,Inf,1)
 }
 }

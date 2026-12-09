@@ -1,0 +1,18 @@
+Previous files: 1235
+Previous paths retained: 1235
+Previous files modified (including regenerated manifest): 9
+New files: 20
+Removed: 0
+Total files: 1255
+Protected files unchanged: 348
+Prior F01-F10 unchanged: 10/10
+Modified paths:
+CITATION.cff
+DESCRIPTION
+FINAL_MANIFEST.md
+IMPLEMENTATION_SUMMARY.md
+NEWS.md
+README.md
+infographics/README.md
+inst/CITATION
+inst/metadata/SOURCE_FILE_MANIFEST.csv

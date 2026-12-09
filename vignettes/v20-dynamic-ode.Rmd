@@ -1,4 +1,7 @@
 ---
+resource_files:
+  - figures/F32_ode_states_and_flows.png
+  - figures/F33_dynamic_parameter_estimation.png
 title: "Dynamic and ODE-based nonlinear models"
 output: rmarkdown::html_vignette
 vignette: >
@@ -19,7 +22,316 @@ f <- function(t,state,parms) list(c(parms["r"]*(parms["K"]-state[1])))
 nl_ode_solve(c(B=1),0:30,f,c(r=.08,K=20))
 nl_ode_solve(c(B=2),seq(0,60,2),f,c(r=.04,K=25))
 nl_ode_solve(c(B=.5),0:20,f,c(r=.12,K=15))
-nl_dynamic(crop_ode_model,crop_longitudinal,est="saem")
-nl_dynamic(soil_pool_model,soil_longitudinal,est="focei")
-nl_dynamic(physiology_ode_model,physiology_longitudinal,est="saem")
 ```
+
+## Population dynamics: three synthetic longitudinal examples
+
+The following optional `nlmixr2` examples build their own data and native model objects. They are specifications for local execution, not population fits verified in this environment. Random effects are on log rates; responses are observed repeatedly within independent experimental units.
+
+```{r population-dynamics-12g, eval=FALSE}
+# Crop biomass, logistic growth; simulated independent units with repeated observations.
+set.seed(720)
+d <- expand.grid(TIME=0:12, ID=1:16)
+d <- d[order(d$ID,d$TIME),]; d$EVID <- 0L; d$AMT <- 0
+rates <- exp(log(0.25)+rnorm(16,0,.15))
+rate <- rates[d$ID]; TIME <- d$TIME
+d$DV <- 20/(1+19*exp(-rate*TIME))+rnorm(nrow(d),0,.25)
+model <- function() {
+  ini({lr <- log(.25); eta ~ 0.03; add.sd <- 0.3})
+  model({r <- exp(lr+eta); B(0) <- 1; d/dt(B) <- r*B*(1-B/20);
+         B ~ add(add.sd)})
+}
+nl_dynamic(model,d,est="saem")
+
+# Soil mineralization, exponential loss; simulated independent units with repeated observations.
+set.seed(721)
+d <- expand.grid(TIME=0:12, ID=1:16)
+d <- d[order(d$ID,d$TIME),]; d$EVID <- 0L; d$AMT <- 0
+rates <- exp(log(0.12)+rnorm(16,0,.15))
+rate <- rates[d$ID]; TIME <- d$TIME
+d$DV <- 100*exp(-rate*TIME)+rnorm(nrow(d),0,.25)
+model <- function() {
+  ini({lr <- log(.12); eta ~ 0.03; add.sd <- 0.3})
+  model({r <- exp(lr+eta); N(0) <- 100; d/dt(N) <- -r*N;
+         N ~ add(add.sd)})
+}
+nl_dynamic(model,d,est="focei")
+
+# Physiological recovery, first-order approach; simulated independent units with repeated observations.
+set.seed(722)
+d <- expand.grid(TIME=0:12, ID=1:16)
+d <- d[order(d$ID,d$TIME),]; d$EVID <- 0L; d$AMT <- 0
+rates <- exp(log(0.35)+rnorm(16,0,.15))
+rate <- rates[d$ID]; TIME <- d$TIME
+d$DV <- 30-25*exp(-rate*TIME)+rnorm(nrow(d),0,.25)
+model <- function() {
+  ini({lr <- log(.35); eta ~ 0.03; add.sd <- 0.3})
+  model({r <- exp(lr+eta); A(0) <- 5; d/dt(A) <- r*(30-A);
+         A ~ add(add.sd)})
+}
+nl_dynamic(model,d,est="saem")
+```
+
+## Sampled-grid verification (10A)
+
+A returned trajectory is not proof of numerical accuracy or physical plausibility.
+For a closed two-pool nutrient system, declare conservation of the sum of both pools.
+The following synthetic example uses time in days, pool contents in mg, and a
+transfer rate in inverse days. The analytical reference is `N0 * exp(-k*t)`;
+`P` receives the transferred material. The initial condition corresponds to the
+first requested time. Extra output columns are not treated as state variables.
+
+```{r eval=FALSE}
+transfer <- function(t, y, p) list(c(-p["k"]*y[1], p["k"]*y[1]))
+A <- matrix(c(1,1), nrow=1, dimnames=list("total_mg",c("N","P")))
+z <- nl_ode_solve(c(N=100,P=0), c(0,.5,1,3,10,30), transfer, c(k=.2),
+                  rtol=1e-6, atol=1e-6,
+                  audit=list(refine=TRUE,nonnegative=c("N","P"),invariants=A))
+z$audit
+plot(z[,"time"],z[,"N"],type="l",xlab="Time (days)",ylab="N (mg)")
+```
+
+Refinement reruns LSODA at 100-fold tighter integration tolerances by default.
+The absolute coarse/fine difference is divided by the comparison absolute
+plus relative tolerance times the larger absolute state value. A ratio above
+one signals disagreement. The original solution is retained. An invariant
+compares the linear combination to its initial value; nonnegativity allows a
+numerical tolerance scaled to the initial state. All comparisons apply only to
+requested output times. A passing audit cannot exclude errors shared by both
+runs or excursions between times. Do not impose conservation on open systems
+without accounting for fluxes. Refinement excludes events and root callbacks;
+use native deSolve event semantics for those models and validate separately.
+Choose comparison tolerances in units appropriate to the model; use separate
+audits if state and invariant scales differ substantially. The callback must be
+deterministic and free of side effects. Warnings or failed replays cannot yield
+a passing audit. This is a simulation diagnostic, not parameter inference.
+
+## 10B: direct sensitivities and dynamic likelihood
+
+For a smooth deterministic system $dy/dt=f(t,y,p)$ with a fixed initial state, the sensitivity matrix satisfies $dS/dt=f_y S+f_p$, with $S(t_0)=0$. `nl_ode_sensitivity()` solves this augmented system with LSODA. Supply named RHS Jacobians if available, or use central differences of the RHS. The alternative `method="finite_difference"` differences complete solutions. Neither is automatic differentiation through an adaptive solver.
+
+```{r dynamic-inference-10b, eval=FALSE}
+t <- c(0,.2,1,2,4,8,12,20)
+f <- function(t,y,p) list(exp(p[[1]])*y*(1-y/exp(p[[2]])))
+p <- log(c(r=.3,K=20))
+s <- nl_ode_sensitivity(c(B=1),t,f,p)
+d <- data.frame(time=t,state="B",value=20/(1+19*exp(-.3*t)),sd=.5)
+z <- nl_ode_fit(c(B=1),t,f,log(c(r=.28,K=19)),d)
+z$coefficients; z$gradient_check; z$rank; z$covariance
+```
+
+Here the fitted coordinates are log rates and log capacity. The known Gaussian observation SD defines the likelihood, and repeated observation times are allowed only for independent measurement errors. The initial state is treated as fixed, not an uncertain observation. The local Gauss-Newton information is conditional on this choice; use the delta method or simulation for transformations and report the coordinate. A full-rank local sensitivity is not proof of structural identifiability. No inference is claimed for events, discontinuous forcing, latent process noise, or correlated observations.
+
+# A mechanistic laboratory: transfers, integration error and inference
+
+## Learning objectives and prerequisites
+
+By the end of this laboratory the reader should be able to write a state equation from a compartment balance, determine its units, distinguish the initial condition from an observation, and explain why numerical convergence does not establish statistical identifiability. Basic differentiation, matrix algebra and the nonlinear regression workflow in vignettes 1 and 2 are assumed. All numbers below are illustrative, not fitted agricultural observations. The accompanying Python reference script checks mathematical identities independently of the R implementation.
+
+## From a material balance to a rate equation
+
+Let $N$ be mineral nitrogen mass and $P$ mass transferred to a second compartment, both in mg. In a closed vessel with no external input or loss, a first-order transfer has $\dot N=-kN$ and $\dot P=kN$. Adding both equations gives $\dot N+\dot P=0$. The parameter $k$ has units day$^{-1}$; the flux $kN$ has units mg/day. For $N(0)=100$, $P(0)=0$ and $k=0.2$, separation of variables gives
+
+\[
+N(t)=100e^{-0.2t},\qquad P(t)=100(1-e^{-0.2t}).
+\]
+
+At day five the first pool contains about 36.79 mg and the second 63.21 mg. Half the initial mass is transferred after $\log(2)/k=3.466$ days. A different initial mass scales the solution but does not change the half-life. In a leaching column, however, the two compartments are not closed. With an external loss $\ell P$, total mass decreases at rate $-\ell P$. Applying a zero-change invariant to such a system would incorrectly reject correct solutions. Introduce a cumulative loss state before testing total conservation.
+
+```{r lab-transfer-12g}
+t <- c(0,1,5,10,20)
+k <- .2; N <- 100*exp(-k*t); P <- 100-N
+stopifnot(max(abs(N+P-100))<1e-10)
+data.frame(day=t,N_mg=N,P_mg=P,dN_dk=-t*N)
+```
+
+## Worked numerical problem: why tolerances matter
+
+Forward Euler with step $h$ approximates the scalar decay as $N_{j+1}=(1-kh)N_j$. When $h=1$ day, the factor is 0.8; five steps give 32.768 mg instead of 36.788 mg. Halving the step improves accuracy. For $kh>1$ the Euler state can become negative, even though the analytic solution is positive. The stability and positivity conditions are different: $|1-kh|<1$ gives asymptotic stability, whereas $0\le 1-kh\le1$ preserves nonnegativity. These are properties of Euler, not claims about the adaptive LSODA implementation.
+
+```{r lab-euler-12g}
+h <- c(1,.5,.25,.125)
+approx <- 100*(1-.2*h)^(5/h)
+data.frame(step=h,estimate=approx,error=abs(approx-100*exp(-1)))
+```
+
+## Parameter estimation is a different experiment
+
+Suppose the instrument measures $N(t_i)$ with independent Gaussian errors of known SD $\sigma_i$. The negative log likelihood contains $\frac12\sum_i[(N_i^{obs}-N(t_i;k))/\sigma_i]^2$ plus constants. The derivative $\partial N/\partial k=-tN$ enters the local information $I=\sum_i(t_iN_i/\sigma_i)^2$. Sensitivity in the physical coordinate vanishes at the initial instant; in the log-rate coordinate the sensitivity is multiplied by $k$. Large observation times are not necessarily informative because the remaining pool approaches zero. For constant measurement SD, differentiating $te^{-kt}$ locates its maximum at $t=1/k$.
+
+If the initial pool is estimated jointly, its derivative is $e^{-kt}$ and the two sensitivity columns must be considered together. A measured day-zero value is not a perfectly known state simply because the solver starts there. A deterministic fit with fixed initial state and known observation SD therefore has conditional, not unconditional, uncertainty. A stochastic process model would require a different likelihood; correlated repeated measurements cannot be treated as independent by default.
+
+**Exercise with solution.** Compare sensitivity at days 0, 5 and 20. The absolute derivatives are 0, $500e^{-1}$ and $2000e^{-4}$ mg days, respectively. Day five is the most informative single time under this simplified observation model; replicate independent vessels at multiple times to estimate the initial stock and rate jointly. Destructive sampling uses different experimental units, not repeated measurements on the same vessel. Use the population examples above only if their native assumptions match the design.
+
+**Planned illustrations F32 and F33.** Display two labeled mass compartments, transfer arrows and their units; beside them display observed times, sensitivity and the local information contribution. These are extension design briefs. The core illustrations are provided in the gallery below.
+
+# Advanced workshop: numerical integration and dynamic inference
+
+## Separate the solver error from the measurement error
+
+An initial-value model specifies a state at a known time and a rule for its instantaneous change. The observations can be concentrations, weights or indirect sensor readings. They are not necessarily the states themselves. For example, dry mass may be observed destructively on different plants, while a model tracks the hypothetical average individual over time. The state transition and the observation distribution are distinct mathematical objects. A residual calculated at harvest is not the local truncation error of the numerical integrator. Treating these two errors as interchangeable confuses biological variation with computational approximation.
+
+Consider a nutrient pool $X$ satisfying $\dot X=-kX$ with $X(0)=X_0$. Integrating $dX/X=-k\,dt$ gives $X(t)=X_0\exp(-kt)$ for $X_0>0$. Forward Euler replaces the derivative by a slope at the beginning of the step, giving $X_{j+1}=(1-kh)X_j$. Backward Euler instead uses the unknown endpoint: $X_{j+1}=X_j/(1+kh)$. For the negative linear mode, forward Euler is asymptotically stable if $0<kh<2$, and nonnegative if $kh\leq1$. Backward Euler damps this mode for all positive step lengths but may be inaccurate. Stability and accuracy therefore answer different questions. A stable solver can still distort a biologically important time scale.
+
+**Worked problem.** With $k=3$ per day, $X_0=10$ and $h=1$ day, the forward Euler sequence is $10,-20,40,-80$. These negative pools are artifacts, not evidence of negative nutrient concentrations. Backward Euler produces $10,2.5,0.625,0.15625$. The exact first-day value is $10e^{-3}$, approximately 0.498. Although backward Euler does not oscillate, its first-day prediction is five times the exact value. Step refinement is needed even when the algorithm remains stable.
+
+```{r lab-stiff-modes-12gr2}
+k <- 3; h <- 1; j <- 0:3
+stability_lab <- data.frame(day=j*h, exact=10*exp(-k*j*h),
+                            explicit=10*(1-k*h)^j,
+                            implicit=10/(1+k*h)^j)
+stopifnot(stability_lab$explicit[2]==-20,
+          stability_lab$implicit[2]==2.5)
+stability_lab
+```
+
+A two-pool system with rates 0.03 and 3 per day contains time scales of roughly 33 and one third days. A solver must handle the rapid component even if the primary agronomic interest is the slower one. This difference can lead to stiffness: explicit integration may require steps far smaller than those dictated by the resolution of the slow process. An implicit method has additional algebraic costs and is not automatically superior for every system. Use a solver appropriate to the equations, record its settings and inspect convergence under refined tolerances rather than assigning stiffness from the number of states alone. The teaching comparison above is not an assertion that these algorithms are exposed by every package adapter.
+
+## Direct sensitivities and the parameter gradient
+
+For a differentiable vector field $f(t,x,p)$ and parameter vector $p$, write $S(t)=\partial x(t;p)/\partial p$. Differentiating the state equation gives
+
+\[
+\dot S=f_x S+f_p,\qquad S(0)=\partial x_0/\partial p.
+\]
+
+The initial sensitivity is zero only if the initial state is parameter-independent. For $X=X_0e^{-kt}$, $S_k=-tX$ and $S_{X_0}=e^{-kt}$. If one estimates the logarithm of the rate, the corresponding sensitivity is $kS_k$, by the chain rule. This changes the scaling of numerical information without changing the model prediction. For independent normal measurements of known standard deviation $s_i$ and a sum of squared standardized residuals, the gradient of half the sum is $\sum_i S_i^\top(X_i-y_i)/s_i^2$. A Jacobian computed at the wrong scale can change optimizer steps and uncertainty calculations.
+
+An adjoint is another way to propagate derivatives. For a terminal loss $L(x(T))$ with no explicit parameter term, the column adjoint satisfies $\dot\lambda=-f_x^\top\lambda$, $\lambda(T)=\nabla_x L$. The gradient is $S(0)^\top\lambda(0)+\int_0^T f_p^\top\lambda\,dt$. Discrete measurement losses require additional adjoint jumps, and parameter-dependent events require specialized treatment. This is a theoretical reference, not a claim that the current adapter implements adjoint differentiation. Compare with the direct sensitivity and a finite-difference reference before choosing a method. The [SciMLSensitivity mathematical notes](https://docs.sciml.ai/SciMLSensitivity/stable/sensitivity_math/) provide further derivations.
+
+```{r lab-direct-adjoint-12gr2}
+X0 <- 10; k <- .3; Tfinal <- 4; target <- 2
+XT <- X0*exp(-k*Tfinal)
+loss <- function(rate) .5*(X0*exp(-rate*Tfinal)-target)^2
+direct <- (XT-target)*(-Tfinal*XT)
+adjoint <- integrate(function(t) -(XT-target)*exp(-k*(Tfinal-t))*X0*exp(-k*t),0,Tfinal)$value
+fd <- (loss(k+1e-5)-loss(k-1e-5))/2e-5
+stopifnot(abs(direct-adjoint)<1e-8,abs(direct-fd)<1e-6)
+c(direct=direct,adjoint=adjoint,finite_difference=fd)
+```
+
+## Case study: an interrupted irrigation or fertilization pulse
+
+When inputs change abruptly, define a calendar and an explicit convention at the boundaries. For a pool with constant input $a$ and loss $kX$, the exact interval transition is $e^{-kh}X+a(1-e^{-kh})/k$. A dose delivered instantaneously is instead an event adding a known amount to the state; replacing the event with an averaged continuous input changes the model. If a sample occurs exactly at the pulse, specify whether the measurement precedes or follows it. Misplacing the sample can bias inferred uptake rates.
+
+Suppose a hypothetical pot has 10 mg of a solute, receives a 5 mg pulse after two days, and loses solute at rate 0.2 per day. Just before the pulse its stock is $10e^{-0.4}$. Immediately afterward add 5 mg, then multiply by $e^{-0.6}$ to obtain the stock on day five. This is distinct from assuming the 5 mg was present at day zero. In the latter case the day-five value would be $15e^{-1}$. A difference between these trajectories can be caused purely by calendar semantics, not by biological heterogeneity.
+
+```{r lab-pulse-12gr2}
+pre <- 10*exp(-.2*2); post <- pre+5
+c(pre=pre,post=post,day5=post*exp(-.2*3),all_at_start=15*exp(-1))
+```
+
+## From a single pot to a population
+
+Replicating a trajectory numerically does not replicate the experiment. In a longitudinal design, plant-level random effects may influence initial size and rates, while plot-level weather or irrigation acts at a different level. A destructive harvest yields distinct individuals at different dates; a longitudinal covariance structure for repeated readings on one plant is then not appropriate unless another repeated unit exists. Specify the sampled population and which units contribute independent information. A typical-parameter trajectory and a mean over heterogeneous parameters are generally different because exponentiation is nonlinear. For two equally weighted decay rates 0.1 and 0.5, the mean survival at day five exceeds survival at their mean rate by Jensen's inequality. Prediction for a new pot should account for between-pot variability, not merely uncertainty in the population average. The package population adapter examples remain conditional on nlmixr2 installation and native execution.
+
+A defensible report records the state and observation equations, units, time origin, event conventions, independent experimental units, likelihood, integration tolerances and sensitivity method. Show a reference trajectory before fitting, then examine integration error at the estimated parameters. Refine tolerances until changes are negligible relative to the scientific decision threshold, not merely until a console returns without errors. If a parameter is weakly identified, report its profile or prediction consequences rather than claiming precision from a finite gradient. In a model with an unknown initial nutrient pool and unknown loss, measurements before and after a pulse can be more informative than an additional late observation. Such design claims should be assessed against the actual candidate calendar and observation variance.
+
+## Laboratory extension: order of convergence and a likelihood profile
+
+A fourth-order Runge-Kutta step evaluates four slopes: $k_1=f(t,x)$, $k_2=f(t+h/2,x+hk_1/2)$, $k_3=f(t+h/2,x+hk_2/2)$ and $k_4=f(t+h,x+hk_3)$. The next state is $x+h(k_1+2k_2+2k_3+k_4)/6$. For a smooth scalar linear mode, its amplification factor is the fourth-degree Taylor polynomial for the exponential. Under a fixed final time, and in the asymptotic regime, halving the step reduces global Euler error by roughly two and RK4 error by roughly sixteen. These ratios are not universal near discontinuities, under roundoff domination or for unstable steps. Adaptive solvers use local error estimates to choose a step; output grid spacing is not necessarily the solver step size.
+
+```{r lab-rk4-order-12gr2}
+h <- c(.5,.25,.125,.0625); Tfinal <- 2; k <- .7
+z <- -k*h
+P4 <- 1+z+z^2/2+z^3/6+z^4/24
+exact <- exp(-k*Tfinal)
+e <- abs((1+z)^(Tfinal/h)-exact)
+r <- abs(P4^(Tfinal/h)-exact)
+data.frame(step=h,Euler=e,RK4=r)
+```
+
+The laboratory uses a scalar amplification identity. It does not benchmark wall-clock performance of native solvers. A convergence study should repeat the same continuous problem, event calendar and parameter set. Re-estimating parameters at each tolerance can mask numerical error through parameter compensation; inspect fixed-parameter trajectories first. Then check whether the fitted estimates are sensitive to the selected tolerance. For a likelihood-based analysis, numerical error should be small relative to the observations' scale and the change in objective relevant to inference.
+
+For a Gaussian observation model, a profile can reveal compensation between initial state and decay rate. Conditional on $k$, the least-squares initial amplitude in $y_i=Ae^{-kt_i}+\epsilon_i$ is $\widehat A(k)=\sum_i y_ie^{-kt_i}/\sum_i e^{-2kt_i}$. This follows by setting the derivative of the residual sum of squares with respect to $A$ to zero. The resulting one-dimensional profile is a teaching example of variable projection. A nearly flat profile indicates that multiple rates yield similar fit after changing amplitude. It does not identify a confidence interval unless an appropriate likelihood and cutoff are specified. For data at a single time the profile can be exactly flat because any rate can be offset by a changed amplitude. Adding an early observation can break that equivalence. Use the profile to explain why a finite optimizer return is not sufficient evidence for identification.
+
+```{r lab-ode-profile-12gr2}
+t <- c(0,1,3,6); y <- c(10,8,5.4,3)
+rates <- seq(.05,.6,length.out=100)
+profile <- t(vapply(rates,function(k) {
+ w <- exp(-k*t); A <- sum(y*w)/sum(w*w)
+ c(amplitude=A,SSE=sum((y-A*w)^2))
+},numeric(2)))
+data.frame(rate=rates,profile)[which.min(profile[,"SSE"]),]
+```
+
+These are stipulated synthetic observations. Their purpose is to demonstrate numerical and statistical geometry, not to estimate a crop-specific rate. A report should identify whether uncertainty arises from the state equation, unknown initial values, observation variance or between-unit variation. A random-effects model can address some of the latter, but a misspecified mean equation is not repaired automatically by adding a random coefficient.
+# Capstone case: nutrient release, uptake and the observation model
+
+Consider a hypothetical incubation followed by a greenhouse experiment. A fertilizer source releases soluble nutrient into a pot. The soluble pool can be taken up by roots or lost from the pot. A harvest determines the plant nutrient stock, while a separate extraction estimates the soluble soil pool. All quantities are expressed in milligrams per pot. This is not a fit to the packaged datasets. The case provides a reference against which a numerical implementation could be checked before any actual experiment is analyzed.
+
+## Design a closed reference before introducing losses
+
+Let $F$ be the unreleased fertilizer stock, $S$ the soluble stock and $P$ the plant stock. Start with $F(0)=80$, $S(0)=20$, and $P(0)=0$. In a closed reference system with release rate $a$ and uptake rate $b$, use
+
+$$\dot F=-aF,\qquad \dot S=aF-bS,\qquad \dot P=bS.$$
+
+Both constants have units day$^{-1}$. The three states are not concentrations. The last equation describes a cumulative transfer and does not represent plant growth in grams. Adding the equations gives zero; the sum is exactly 100 mg throughout the reference. If a laboratory reports milligrams per kilogram of soil, multiply by the dry soil mass before comparing with this stock balance. A time-dependent soil mass would require a correspondingly time-dependent observation conversion.
+
+The first state has solution $F(t)=80\exp(-at)$. Multiplying the second equation by the integrating factor $\exp(bt)$ and integrating from zero yields, for unequal rates,
+
+$$S(t)=20e^{-bt}+80a\frac{e^{-at}-e^{-bt}}{b-a}.$$
+
+The plant stock is then $100-F(t)-S(t)$. When $a=b$, the quotient is replaced by $te^{-at}$, giving $S(t)=(20+80at)e^{-at}$. This limiting case is scientifically legitimate. A numerical formula dividing two almost equal numbers may be inaccurate when the rate constants are close, even though the differential equation itself is perfectly regular. A stable implementation uses an exponential difference evaluated with `expm1`, or solves the ODE directly. The special equal-rate limit is also an excellent unit test.
+
+For illustration take $a=0.2$ and $b=0.4$ per day. At day five the soluble stock is approximately 21.31 mg and the fertilizer stock approximately 29.43 mg. The remainder is in the plant stock, about 49.26 mg. At day zero the expressions recover all initial values. As time tends to infinity both transient pools vanish and the plant receives all 100 mg. This asymptote is a consequence of the closed assumptions, not a plausible assertion for all fertilizer experiments. A recovery fraction of 100 percent should not be expected in a real soil where immobilization, leaching and gaseous losses occur.
+
+```{r release-pools-12gr3}
+release <- function(t,a,b,F0=80,S0=20) {
+  F <- F0*exp(-a*t)
+  S <- S0*exp(-b*t) + if (a==b) F0*a*t*exp(-a*t) else
+    F0*a*exp(-a*t)*(-expm1(-(b-a)*t))/(b-a)
+  cbind(F=F,S=S,P=F0+S0-F-S)
+}
+pools <- release(c(0,1,5,10,30),.2,.4)
+stopifnot(max(abs(rowSums(pools)-100))<1e-10,
+          all(pools>=-1e-10),
+          max(abs(release(c(1,5,10),.2,.2)-release(c(1,5,10),.2,.200000001)))<1e-5)
+round(pools,3)
+```
+
+The laboratory above uses an analytic formula rather than any package estimator. In the local package, construct the RHS and call `nl_ode_solve()` with a named state vector, a grid including the true initial time and a nonnegativity and invariant audit. A solver output should be compared against all three analytic pools, not only the final plant amount. A correct sum can coexist with a large redistribution error. The sample-grid check cannot rule out errors between output times. The independent reference is useful precisely because the numerical algorithm and the algebraic solution fail in different ways.
+
+## A loss process changes what is identifiable
+
+Introduce leaching $\ell S$ and its cumulative stock $L$, with $\dot S=aF-(b+\ell)S$ and $\dot L=\ell S$. The previous soluble-pool expression remains valid after replacing $b$ by $b+\ell$. If only $F$ and $S$ are observed, separate uptake and leaching constants are not identifiable. Any pair having the same sum gives exactly the same measured trajectories. Increasing the number of soil extractions may improve estimation of the sum but cannot separate it into its components. This is an algebraic obstruction, independent of the optimizer or sample size. It is resolved by adding a new kind of information, for instance cumulative leachate mass or plant nutrient stock measured with a documented recovery protocol.
+
+**Solved problem.** In a separate calibration, the soluble stock declines from 40 mg to 20 mg in four days, after release has stopped. Find the combined removal rate and the consequences of assuming all removal is uptake. With no input, $S(t)=40\exp[-(b+\ell)t]$. Thus $b+\ell=\log(2)/4$, or about 0.1733 per day. If leaching is known to account for one quarter of disappearance under that regime, then $\ell=0.0433$ and $b=0.1300$ per day. The measured disappearance is 20 mg, of which 15 mg reaches plants and 5 mg reaches leachate. A one-pool analysis assigning all 20 mg to uptake overstates it by 5 mg, or 33.3 percent relative to the actual uptake. This error has nothing to do with the accuracy of numerical integration. An independent leaching fraction must be supported by data, not chosen to make the recovery agree with expectations.
+
+## Sampling and error structure in the greenhouse
+
+Three different measurements may not be available on the same individual pot. Soil extraction may destroy the sample, plant harvest may end the time series and leachate may be collected repeatedly. A dataset with several rows per pot can therefore contain three distinct dependency patterns. Before fitting, label the pot, preparation batch, measurement type, time, and whether the measurement destroys the experimental unit. Do not assign successive destructive observations to a single trajectory just because their treatment labels agree. A trajectory-level fixed-effect fit to treatment means can illustrate the shape of the process, but its uncertainty cannot be treated as a population mixed-model result. In a real experiment, separate the design of the incubation from the greenhouse population and state explicitly which rates are assumed shared.
+
+If analytical measurement standard deviations are known and the deterministic state model is adequate, a Gaussian objective can weight the stock-specific errors by their variances. The number of residuals is not the number of independent experimental units. When observations share a calibration curve, the associated errors may be correlated. The current deterministic `nl_ode_fit()` reference does not infer such a covariance; do not manufacture independence by treating errors as distinct rows. Use an appropriate observation model or restrict the claim to a conditional fit. Fit convergence and a small residual sum of squares should be reported separately from the experimental assumptions.
+
+## Assessment and publication
+
+Ask whether the primary question concerns release speed, recoverable plant stock, or environmental loss. These are distinct estimands. A rate measured in a closed incubation cannot simply be extrapolated to a field water regime. In a manuscript include the initial pool definition, sampling design, measurement units, equations, solver and tolerances, initial condition uncertainty, observation error model and residual diagnostics. If the combined rate is the only identifiable quantity, report that sum and justify why its components were not estimated. This is more informative than presenting apparently precise but arbitrary uptake and leaching estimates.
+
+**Figure brief F32–F33 (optional extension exercise).** Show three pools and a fourth optional loss pool with arrows labelled in mg per day. Mark the observed pools separately from latent pools. A second panel would compare exact and numerical trajectories and display the maximum stock error under refinement, with a separate marker for conservation failure. Neither panel should depict invented experimental observations or imply that the native solver was executed for this workshop.
+
+For sensitivity methods see the [SciMLSensitivity mathematical documentation](https://docs.sciml.ai/SciMLSensitivity/stable/sensitivity_math/). Its adjoint and automatic differentiation methods are background for the reader, not a declaration that the current R interface implements those algorithms.
+
+## Additional exercise: distinguish a half-life from a cumulative recovery time
+
+A first-order soluble pool with no input has half-life $\log(2)/b$. For $b=0.4$ per day the half-life is about 1.73 days. In the coupled release model, however, soluble stock continues to receive nutrient from fertilizer, so this half-life does not describe the time at which the measured soluble stock falls to half its initial value. It describes the survival of material already in the soluble pool under the assumed constant removal hazard. The plant recovery time likewise depends on both rates. A report should identify whether a half-life refers to a compartment-specific process or to a feature of the complete observed trajectory. A fitted exponential curve for total stock cannot be given the compartment-specific interpretation without additional evidence.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F32 | ODE states and flows {#fig-f32}
+
+```{r infographic-f32-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F32. Compartment models distinguish stocks from fluxes; internal transfers cancel in the total mass balance.", fig.alt="Three-panel conceptual diagram: two compartments nutrient pool N1 and N2, transfer F12, input and loss arrows. state equation d(N1+N2)/dt=input−loss. integrate state trajectories over time.", error=FALSE}
+knitr::include_graphics("figures/F32_ode_states_and_flows.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F33 | Dynamic parameter estimation {#fig-f33}
+
+```{r infographic-f33-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F33. Dynamic parameter estimation connects an observation model to numerical trajectories, sensitivities and local information.", fig.alt="Three-panel conceptual diagram: ODE trajectory and direct state observations at times with known positive SD. sensitivities of states to parameters. Gaussian objective, optimizer, local covariance and solver audit.", error=FALSE}
+knitr::include_graphics("figures/F33_dynamic_parameter_estimation.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

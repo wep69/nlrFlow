@@ -1,6 +1,6 @@
 # nlrFlow Phase-E Julia/SciML backend
 
-Version **0.3.0.9000**, blocks **68–74**.
+Development snapshot **0.11.0**, blocks **68–74**.
 
 ## 1. Why Julia is optional
 
@@ -138,7 +138,7 @@ GPU acceleration is not assumed. It should only be enabled when the local Julia 
 
 ## 10. Security and reproducibility
 
-`nlrFlow` executes the bundled Julia runner and, for advanced custom UDEs, may evaluate user-supplied Julia RHS expressions. Treat custom expressions as executable code and do not run untrusted specifications.
+`nlrFlow` executes the bundled Julia runner and deserializes trusted model artifacts for control. Generic custom UDE execution is currently disabled. Never deserialize untrusted artifacts.
 
 ## PINN collocation policy
 
@@ -153,3 +153,11 @@ Because the Julia backend was not available in the build environment, this API c
 ## 13. Dynamic-design and control safeguards
 
 `nl_dynamic_design(..., criterion = "curvature")` uses spacing-aware finite differences, so irregularly spaced candidate dates or depths are not treated as though they were equally spaced. `criterion = "uncertainty"` requires an ensemble of fitted dynamic models rather than using trajectory slope as a proxy for uncertainty. `nl_control()` integrates the control penalty over time and checks that the control schedule covers the start of the fitted horizon and does not extend beyond it. A control result remains a model-conditional experimental design aid, not a field-management prescription.
+
+## Development update 01F.7
+
+`output_dir` is now a parent directory; actual results are in the unique child recorded in `spec$output_dir`. Dry runs do not create the child. Execution requires a completion manifest with SHA-256 and output schema checks. `scientific_status` distinguishes exploratory training and candidate hypotheses from validated science. Fixed-parameter PINNs only; inverse estimation and generic UDE execution are intentionally disabled pending validated adapters. Multi-state training uses magnitude-normalized loss and state-specific RMSE. Local model deserialization for control requires the source hash and matching recorded Julia version and Manifest.toml hash; only use trusted artifacts. See VALIDATION_01F7.md. No Julia runtime was available for this development snapshot.
+
+## 10G consolidation
+
+See `VALIDATION_10G.md` for a unified validation procedure. The probe uses the same cooperative lock as setup and execution. A timed-out process retains the lock until a user confirms no Julia process remains. Setup respects `NLRFLOW_JULIA_PROJECT` by default. Completion requires Julia version, positive thread count and versions for all 18 direct dependencies; launcher and runner SHA-256 fingerprints and the runner copy are recorded. These are local provenance checks, not a full environment lock: mutable path dependencies, package source trees, depots, system libraries, BLAS, hardware, and juliaup's selected binary are not independently hashed. A resolved Manifest and successful imports do not establish API compatibility or scientific validity. No certified Manifest is bundled.

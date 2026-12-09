@@ -1,0 +1,13 @@
+manual,target,label,status
+dot-nl_rng_restore.Rd,.nl_rng_state,.nl_rng_state,local alias present
+dot-nl_rng_state.Rd,.nl_rng_restore,.nl_rng_restore,local alias present
+nl_curve_features.Rd,nl_derive,nl_derive,local alias present
+nl_curve_features.Rd,nl_interpret_parameters,nl_interpret_parameters,local alias present
+nl_wizard.Rd,nl_data,nl_data,local alias present
+nl_wizard.Rd,nl_audit,nl_audit,local alias present
+nl_wizard.Rd,nl_fit,nl_fit,local alias present
+nl_wizard.Rd,nl_diagnose,nl_diagnose,local alias present
+nl_wizard.Rd,nl_plot,nl_plot,local alias present
+nlrFlow-datasets.Rd,nl_data,nl_data(),local alias present
+nlrFlow-datasets.Rd,nl_data,nl_data,local alias present
+pipe.Rd,magrittr:pipe,\%>\%,external package: not verified

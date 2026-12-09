@@ -1,0 +1,5 @@
+vignette,source,url,scope
+v31,Chen et al. (2018),https://papers.neurips.cc/paper_files/paper/2018/hash/69386f6bb1dfed68692a24c8686939b9-Abstract.html,Neural ODE framework
+v32;v35;v36;v40,Rackauckas et al. (2020) preprint,https://arxiv.org/abs/2001.04385,Universal differential equation framework
+v33;v34,Raissi et al. (2019),https://doi.org/10.1016/j.jcp.2018.10.045,Physics-informed neural networks
+v33,van Genuchten (1980),https://doi.org/10.2136/sssaj1980.03615995004400050002x,Soil hydraulic constitutive relations

@@ -10,7 +10,15 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Readers should distinguish discrepancy correction from mechanistic explanation, validate a surrogate on new parameter combinations, propagate joint parameter uncertainty and understand finite-tolerance ABC. Basic probability and nonlinear regression are prerequisites.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
 
 # Mechanistic curve plus residual GP
 
@@ -25,9 +33,20 @@ s<-subset(nl_data("soil_water_retention"),texture=="Clayey"); fs<-nl_fit(data=s,
 # Surrogate validation is mandatory
 
 ```{r surrogate, eval=FALSE}
-X<-expand.grid(A=seq(15,22,length=8),k=seq(.2,.7,length=8));y<-with(X,A*k/exp(1));su1<-nl_surrogate(X,y,"quadratic");nl_surrogate_validate(su1,X,y)
-X2<-data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5));y2<-with(X2,qmax*K*10/(1+K*10));su2<-nl_surrogate(X2,y2,"gp");nl_surrogate_validate(su2,X2,y2)
-X3<-data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2));y3<-with(X3,Amax*alpha*1000/(Amax+alpha*1000));su3<-nl_surrogate(X3,y3,"gp");nl_surrogate_validate(su3,X3,y3)
+X <- expand.grid(A=seq(15,22,length.out=8),k=seq(.2,.7,length.out=8))
+s <- nl_surrogate(X,with(X,A*k/exp(1)),"quadratic")
+V <- expand.grid(A=c(15.5,19.5,21.5),k=c(.23,.45,.68))
+nl_surrogate_validate(s,V,with(V,A*k/exp(1)))
+set.seed(45)
+X <- data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5))
+s <- nl_surrogate(X,with(X,qmax*K*10/(1+K*10)),"gp")
+V <- data.frame(qmax=c(420,570,740),K=c(.08,.18,.37))
+nl_surrogate_validate(s,V,with(V,qmax*K*10/(1+K*10)))
+set.seed(46)
+X <- data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2))
+s <- nl_surrogate(X,with(X,Amax*alpha*1000/(Amax+alpha*1000)),"gp")
+V <- data.frame(Amax=c(55,60,65),alpha=c(.12,.17,.23))
+nl_surrogate_validate(s,V,with(V,Amax*alpha*1000/(Amax+alpha*1000)))
 ```
 
 # Deterministic propagation
@@ -49,3 +68,216 @@ nl_abc(c(.4,.3,.2),function(p)exp(-p[1]*(1:3))+rnorm(3,0,p[2]),function(n)cbind(
 ## Method references
 
 Recent sparse-cubature uncertainty propagation is discussed by @BubelCubature2025. The current `nl_propagate()` implementation is intentionally labelled as a simpler deterministic rule.
+
+
+## 08D: fixed epsilon versus adaptive fraction
+
+A fixed epsilon, with fixed summary scales, defines an explicit finite-tolerance target. The adaptive fraction instead selects a data- and simulation-dependent cutoff; cutoff ties are retained. For sensitivity, keep the simulator, prior, scale and seed unchanged across a grid of thresholds.
+
+```{r abc-fixed, eval=FALSE}
+prior <- function(n) cbind(theta=rnorm(n,0,2))
+sim <- function(p) unname(rnorm(1,p[1],1))
+for(e in c(.1,.5,1)) {
+  z <- nl_abc(1.5,sim,prior,identity,n_sim=100000,scale=1,
+              epsilon=e,seed=8104,strict=TRUE)
+  print(c(epsilon=e,accepted=nrow(z$accepted),mean=mean(z$accepted)))
+}
+```
+
+For this normal-normal example the exact posterior mean and variance are 1.2 and 0.8. At nonzero epsilon, the ABC target is different; the independent quadrature reference quantifies that discrepancy. Failure ledgers, accepted attempt IDs, scaling fallbacks and cutoff ties are returned. Simulator failures may change the target even when the requested acceptance count is achieved. Use `strict=TRUE` for validation; a small cutoff cannot compensate for insufficient summaries or a misspecified simulator.
+
+## Comparing approximate posteriors by SBC (08E)
+
+Use `nl_sbc()` with one prior-predictive generator and named fitting callbacks. For ABC, generate fresh independent simulations from the proper prior, report acceptance failures and do not silently replace a shortage of accepted draws with duplicates. For a fixed tolerance, selecting a predetermined number of independent accepted draws targets the rejection-ABC approximation, not generally the exact posterior. For Laplace, draw from the local Gaussian in the correct coordinates and transform back; for ADVI, draw from the fitted variational distribution. Report fitting warnings and numerical failures. Compare the rank histograms and central rank coverage on shared replicates, with data-dependent quantities such as log likelihood alongside parameters. Wider or narrower intervals may cause departures in opposite directions. See the Bayesian vignette for the callback contract and limitations. The Python 08E reference is analytic/simulation evidence, not a native backend benchmark.
+
+
+## Discrepancy is not a recovered biological mechanism
+
+A mechanistic model may reproduce a broad response pattern but leave structured residuals. A Gaussian-process discrepancy describes a flexible correlated correction on a specified predictor domain. In the two-stage adapter the mechanistic parameters are first estimated and then held fixed while modeling the residual process. This choice makes the interpretation of the original fit explicit, but it does not solve confounding between structural error and parameter error. The discrepancy can absorb unmeasured treatment effects, incorrect variance, measurement bias or missing processes. Its apparent success at interpolation is not causal evidence. Evaluate on new independent units and inspect extrapolation behavior, because GP predictions depend on the chosen covariance kernel and hyperparameters.
+
+## Surrogates and experimental support
+
+A surrogate approximates a costly mapping from parameter combinations to derived quantities. A quadratic response surface may be effective locally when the map is smooth; a GP can represent more flexible functions but relies on its training design and covariance assumptions. Choose the training domain before evaluation and reserve distinct parameter combinations. Distinguish interpolation error from extrapolation stress. Compare the surrogate against the expensive reference model, not against its own training predictions. A small average error can hide unacceptable errors near a dose constraint or in a region that determines the tail of a decision distribution.
+
+For a Gompertz growth curve, maximum absolute growth rate is $A k/e$. Over a positive rectangular parameter domain this is exactly bilinear, and a quadratic response surface with interaction can represent it. The analogous sorption mapping $q K x/(1+Kx)$ is not polynomial in $K$, so a fixed quadratic representation can have approximation bias. These two examples deliberately differ in function complexity. The following held-out laboratory compares a transparent polynomial surrogate with the analytic generator.
+
+```{r surrogate-reference}
+X <- expand.grid(A=seq(15,22,length.out=8),k=seq(.2,.7,length.out=8))
+X$y <- with(X,A*k/exp(1))
+fit <- lm(y~A*k+I(A^2)+I(k^2),X)
+V <- expand.grid(A=c(15.5,19.5,21.5),k=c(.23,.45,.68))
+rmse <- sqrt(mean((predict(fit,V)-with(V,A*k/exp(1)))^2))
+stopifnot(rmse<1e-10)
+```
+
+This result is for a known algebraic map and a base-R regression specification. It is not a benchmark of the optional GP backend or the package surrogate fitter. The three adapter examples above distinguish a held-out grid, interior GP validation and extrapolation stress. Use the same data and metric for candidate comparisons and retain failed solver outputs in the validation ledger.
+
+## Joint propagation and domain restrictions
+
+For a smooth scalar characteristic $h(\theta)$, first-order uncertainty propagation is $\nabla h^\mathsf{T} V\nabla h$, where $V$ is the full parameter covariance. For $h(A,k)=Ak/e$, its gradient is $(k/e,A/e)$. If the estimates are negatively correlated, treating them as independent can exaggerate variance. In other settings it can understate variance. A Gaussian approximation on a physical parameter scale may generate inadmissible negative rates or capacities; use an appropriate coordinate transformation and declare a domain. Rejection or clipping changes the target, and its effect must be reported. Deterministic cubature approximates integrals by a weighted rule; Monte Carlo and quasi-Monte Carlo approximate expectations numerically and require checks of accuracy and uncertainty. None supplies a universally valid confidence interval if the input distribution is inappropriate.
+
+```{r propagation-reference}
+b <- c(A=20,k=.4)
+V <- matrix(c(4,-.06,-.06,.01),2,2)
+g <- c(b[2],b[1])/exp(1)
+c(full=drop(crossprod(g,V%*%g)),independent=sum(g^2*diag(V)))
+```
+
+## ABC targets and the cost of approximation
+
+In rejection ABC, draw a parameter from its prior, simulate data under the declared observation model, calculate summaries, and accept when a distance to the observed summaries is sufficiently small. This avoids direct likelihood evaluation but replaces the target with one that depends on the summaries, distance and tolerance. For $\theta\sim N(0,4)$ and $Y\mid\theta\sim N(\theta,1)$ with observed $Y=1.5$, the exact posterior mean and variance are 1.2 and 0.8. With a positive scalar tolerance $\epsilon$, the ABC likelihood is $\Pr(|Y-1.5|\le\epsilon\mid\theta)$ rather than the point density. As tolerance shrinks, its normalized shape approaches the exact likelihood under suitable regularity. Acceptance becomes rare; a fixed simulation budget may yield too few draws. An adaptive fraction defines a different cutoff, and cannot be interpreted as a fixed prespecified tolerance.
+
+**Exercise 1.** Suppose two simulated response vectors have the same mean and SD but different temporal order. An ABC distance using only those two summaries cannot distinguish their dynamics. Add scientifically informative temporal summaries or use the full appropriate data representation; compare calibration against known references.
+
+**Exercise 2.** A surrogate is accurate on training points but predicts a negative nutrient pool outside its domain. Do not clip the prediction and claim validation. Restrict the deployment domain, add valid reference simulations or use a physically constrained approximation and test again.
+
+**Exercise 3.** A covariance-based simulation rejects many parameter draws for invalid physical values. The reported accepted distribution is conditional on that restriction. Reconsider parameterization, report the rejection fraction and distinguish an intentional prior constraint from an after-the-fact numerical fix.
+
+## Reporting protocol
+
+Document training and validation parameter domains, reference solver tolerances, surrogate errors near scientific thresholds, joint input covariance or posterior draws, and failures of the simulator. In ABC report the summary definitions, scale, distance, accepted fraction, tolerance, seeds and sensitivity analysis. See v12 for SBC and v23 for sensitivity; the reference simulations do not certify optional backend execution.
+
+## Approximation as a separate scientific model
+
+### Design a surrogate for the decision quantity
+
+An expensive dynamic model may return a time trajectory, while the agronomic decision depends on an integral, a maximum or a threshold crossing. Approximating all states and times is not the same task as approximating the final decision quantity. A surrogate trained directly on a growth-rate maximum can be effective when that maximum is smooth over the parameter domain. If the identity of the maximizing time changes or a constraint becomes active, the mapping may develop a kink. A polynomial trained over the full domain can then have small average error but large local decision error. The training design should cover plausible parameter combinations and the neighborhoods relevant to scientific thresholds. Reserve independent combinations for validation, and define the validation distribution according to the eventual use of the surrogate. A rectangular grid provides geometric coverage but may allocate much effort to implausible combinations if inputs are strongly correlated.
+
+A Gaussian-process surrogate specifies a covariance kernel between reference evaluations. For a known zero-mean GP and independent observation noise, with covariance matrix $K$ at training inputs, cross-covariance vector $k_*$ and prior variance $k_{**}$ at a new input, the conditional mean is $k_*^\mathsf{T}(K+\sigma_n^2I)^{-1}y$ and the conditional variance is $k_{**}-k_*^\mathsf{T}(K+\sigma_n^2I)^{-1}k_*$. This is a known-hyperparameter mathematical reference. The conditional variance describes uncertainty under the specified kernel and noise model; it does not automatically represent uncertainty in the physical model, estimated hyperparameters or the true response outside the training domain. A deterministic simulator may use a small numerical nugget for matrix stability, but that value should not be confused with field measurement error. Use linear solves or Cholesky factors rather than explicit matrix inverses for computation. Check duplicate training inputs and near-singular matrices.
+
+### Worked laboratory: an independent GP conditioning calculation
+
+Choose training inputs 0 and 1 and outputs 0 and 1. Let the covariance kernel be $\exp[-(x-x')^2/2]$, prior mean zero and known noise variance 0.01. Compute the posterior latent mean and variance at 0.5 and 3. The first prediction lies within the input interval; the second is an extrapolation. In this stationary zero-mean kernel, the distant predictive mean tends toward zero and its variance tends toward the prior variance. This may be mathematically appropriate for the chosen GP but biologically inappropriate for a saturating response with a positive asymptote. Incorporating a mechanistic mean can improve extrapolation assumptions, but its parameters and discrepancy still require separate validation.
+
+```{r r2-gp-conditioning-reference}
+x <- c(0,1); y <- c(0,1)
+K <- exp(-outer(x,x,"-")^2/2)+diag(.01,2)
+pred <- function(z) {
+ k <- exp(-(z-x)^2/2)
+ c(mean=drop(k%*%solve(K,y)),var=1-drop(k%*%solve(K,k)))
+}
+a <- pred(.5); b <- pred(3)
+stopifnot(a['var']<b['var'],all(c(a['var'],b['var'])>=0))
+rbind(interior=a,extrapolation=b)
+```
+
+This is not an execution of `nl_gp_discrepancy()` or the optional GP surrogate adapter. Use it to verify the meaning of conditional uncertainty and to construct independent checks of native output. A discrepancy GP fitted to residuals after estimating mechanistic parameters is conditional on those estimates unless their uncertainty is propagated. The same pattern can be explained by changes in mechanistic parameters or by a flexible discrepancy, so a small residual error does not identify the missing process. Validate mechanisms using interventions or external information, not just the improved prediction.
+
+### Separate numerical integration error from input uncertainty
+
+For an uncertain input vector $\theta$, the desired mean of a derived quantity may be $E[h(\theta)]$ and its variance $E[h^2]-E[h]^2$. Monte Carlo estimates these expectations by averaging independent draws. Its numerical standard error for the mean is approximately the sample standard deviation divided by the square root of the number of independent draws. This is not the standard deviation of the output distribution. Quasi-Monte Carlo uses a low-discrepancy design and may improve integration for smooth functions, but its deterministic samples do not automatically admit the independent-draw formula for Monte Carlo error. Randomized replicates can be used to estimate numerical variability under the appropriate method. Cubature evaluates weighted points; its accuracy depends on the rule and the function. A rule exact for low-degree polynomials can be inaccurate for thresholds, indicators or sharply curved functions.
+
+For a nonlinear function, substituting the mean of inputs is generally not the same as taking the mean of outputs. Consider $h(A,k)=A(1-e^{-kt})$. If $A$ is fixed and $k$ takes two positive values with equal probability, concavity in $k$ implies that the plug-in response at the mean rate exceeds the average response. A local delta approximation gives a first-order variance but does not fully capture skewness or boundary probability. Joint draws retain correlations among parameters and can propagate asymmetric distributions. If an input is constrained, specify the distribution in appropriate coordinates before sampling. Clipping invalid draws or rejecting them after computing the result changes the implied distribution. Report any invalid inputs or solver failures separately and evaluate whether the intended probability distribution remains represented.
+
+### ABC as an explicitly approximate likelihood
+
+Rejection ABC with a scalar observed summary $s_o$ and fixed tolerance $\epsilon$ weights a parameter by $\Pr(|S(Y)-s_o|\le\epsilon\mid\theta)$. This probability is a smoothed likelihood for the summary. For normal observations and the identity summary, the weight equals a difference of two normal CDFs. Dividing by $2\epsilon$ yields a local average density which converges to the point density as the tolerance tends to zero. For a multidimensional summary, acceptance can decrease rapidly with dimension. Scaling affects the shape of the acceptance region: a variable measured in thousands can dominate a Euclidean distance over a variable measured in fractions unless a meaningful scale is used. A scale estimated from simulation data should be documented and fixed for comparisons. Summary selection should reflect the information required by the scientific quantity, not merely maximize acceptance.
+
+For the conjugate normal example with prior variance 4, observation variance 1 and observed value 1.5, the exact posterior variance is 0.8 and mean 1.2. A positive tolerance corresponds to observing that the simulated response lies in an interval around 1.5 rather than observing its exact value. The approximate posterior can be represented by first sampling a latent observation from its prior predictive distribution truncated to that interval, then sampling the exact posterior conditional on that observation. This alternative derivation is useful for checking ABC weights, means and variances independently of an acceptance sampler. In a more complex simulator this conjugate representation is unavailable; use tractable toy references, SBC and sensitivity across tolerances to evaluate the approximation. High acceptance does not establish accuracy, and a very low acceptance fraction can yield noisy tail probabilities. Report the attempted number of simulations, accepted number, ties, failed simulations, tolerance and summary definitions.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Different errors near a decision boundary
+
+**Question.** A surrogate has held-out prediction errors 0.01, -0.02, 0.01 and 0.40. The last point lies just above an economic threshold. Compute RMSE and discuss deployment.
+
+**Solution.** The RMSE is 0.20037. The median absolute error is 0.015, whereas the maximum error is 0.40.
+
+**Scientific interpretation.** A typical error summary hides the threshold-sensitive failure. The reference solver, not the surrogate alone, must confirm decisions near the boundary.
+
+**Extension for the reader.** Predeclare an acceptable decision error and evaluate additional independent parameter combinations near the threshold. Keep these validation points separate from any adaptive retraining.
+
+### Problem 2: A local delta variance with covariance
+
+**Question.** For $h=Ak/e$, use A=20, k=0.4, variances 4 and 0.01 and covariance +0.1. Calculate first-order variance with and without covariance.
+
+**Solution.** The variance is $(0.4^2(4)+20^2(0.01)+2(0.4)(20)(0.1))/e^2=0.84449$. Omitting covariance gives 0.62796.
+
+**Scientific interpretation.** The sign of covariance controls whether independence overstates or understates local uncertainty. This first-order formula does not capture all higher-order terms.
+
+**Extension for the reader.** Generate joint draws from a scientifically justified input distribution, evaluate the derived quantity for every draw and compare empirical mean and variance with the local approximation.
+
+### Problem 3: Numerical integration precision is a different uncertainty
+
+**Question.** A Monte Carlo propagation of independent inputs produces output SD 3 using 900 successful draws. Estimate the numerical SE of its mean.
+
+**Solution.** The approximate numerical SE is $3/\sqrt{900}=0.1$. The output SD remains 3; increasing simulation size reduces numerical error but does not make the underlying input uncertainty disappear.
+
+**Scientific interpretation.** If draws are dependent, replace the count with an appropriate ESS. If failures are selective, neither calculation guarantees that the output distribution is correctly represented.
+
+**Extension for the reader.** Compare independent randomized integration batches and report failure rates. For deterministic cubature, assess refinement rather than using an independent Monte Carlo formula.
+
+### Problem 4: ABC acceptance and computational effort
+
+**Question.** In 50,000 independent simulations, 250 meet a fixed tolerance. Estimate acceptance probability and its binomial standard error.
+
+**Solution.** The empirical acceptance is 0.005 and its SE is 0.00031544. To obtain about 1,000 accepted simulations in expectation at the same probability would require 200,000 attempts.
+
+**Scientific interpretation.** Acceptance probability is not accuracy of the approximate posterior. A wide tolerance can accept many simulations while giving a poor approximation; a narrow tolerance can leave insufficient draws.
+
+**Extension for the reader.** Compare prespecified tolerance values with the same simulator and prior. Record attempted and accepted counts, simulator failures, summary scales and independent replication.
+
+### Problem 5: Sufficient versus uninformative summaries
+
+**Question.** Two time series are (1,2,3,4) and (4,3,2,1). Compare mean and sample variance, then explain why an ABC distance based solely on these summaries cannot distinguish them.
+
+**Solution.** Both means are 2.5 and both sample variances are 1.6667. The distance based only on those two summaries is zero although the temporal trends are opposite.
+
+**Scientific interpretation.** The summary loses temporal order and may discard information about growth or decay rates. A smaller tolerance does not restore information absent from the summary.
+
+**Extension for the reader.** Add an explicitly justified temporal slope or lag statistic, then check posterior calibration for the rate using simulated datasets. An increased summary dimension may lower acceptance.
+
+### Problem 6: A fixed tolerance changes the likelihood
+
+**Question.** For the normal observation reference with y=1.5, observation SD 1 and candidate theta=1, compute the ABC acceptance probability at tolerance 0.5 and compare its normalized value with the exact point density.
+
+**Solution.** The interval is [1,2]. Acceptance probability is $\Phi(1)-\Phi(0)=0.34134$. Dividing by interval width 1 gives the same value, whereas the point density is 0.35207.
+
+**Scientific interpretation.** The difference is an approximation error due to the finite tolerance, not an error in the simulator. In multidimensional settings the corresponding averaging region also depends on scaling.
+
+**Extension for the reader.** Repeat at tolerances 0.2 and 0.05 and compare the normalized probabilities. The local average approaches the point density in this smooth example, while acceptance becomes rarer.
+
+## Numerical validation and scientific deployment of approximations
+
+### A three-way separation of uncertainties
+
+Suppose an expensive crop model maps uncertain parameters to yield under an irrigation schedule. The first uncertainty is the scientific input distribution: uncertainty about coefficients, environmental forcing and measurement processes. The second is the approximation error of a surrogate relative to the expensive reference. The third is the numerical integration error incurred when estimating expectations or probabilities from finite evaluations. These uncertainties are different and should not be added or reported as though they were automatically independent. If the expensive model itself is misspecified, none of the three calculations captures that structural discrepancy without an additional model. A surrogate can reproduce a wrong reference to high accuracy. Conversely, a scientifically plausible reference model can be poorly approximated by a surrogate trained on insufficient combinations. Record the reference equations and solver settings before benchmarking the approximation.
+
+When the scientific decision depends on the probability that yield exceeds a threshold, evaluate not only the surrogate's RMSE but its disagreement with the reference on either side of that threshold. Even a uniformly small continuous error can create substantial classification error if much of the input distribution produces values near the threshold. If a verified absolute error bound is available, predictions farther from the threshold than that bound have a provably stable classification relative to the reference; predictions near the threshold need direct evaluation. An empirical maximum error on a finite validation set is not a universal bound. It can nevertheless identify regions needing extra reference simulations. If new training points are added adaptively in those regions, reserve another independent validation set for final assessment. Reusing the adaptive design points for final performance estimates creates optimism.
+
+### Laboratory: a nonlinear integration reference with known moments
+
+Take $A=20$ fixed and let the positive rate $k$ follow a gamma distribution with shape 4 and rate 10. For $h(k)=A(1-e^{-kt})$ at $t=5$, the gamma Laplace transform gives $E[e^{-tk}]=(10/(10+t))^4$ and $E[e^{-2tk}]=(10/(10+2t))^4$. Hence the mean response is $20[1-(10/15)^4]$ and the variance is $400[(10/20)^4-(10/15)^8]$. These are exact moments under the stated input law. A plug-in response at mean rate 0.4 is different because the response is nonlinear. The following code estimates the same moments from a fixed Monte Carlo sample, and also evaluates the integrals directly. The analytic and quadrature results can be compared at a tight numerical tolerance; the Monte Carlo estimate should instead be assessed against its sampling variability.
+
+```{r r2-cubature-reference}
+A <- 20; tt <- 5; shape <- 4; rate <- 10
+lap <- function(t) (rate/(rate+t))^shape
+m <- A*(1-lap(tt)); v <- A^2*(lap(2*tt)-lap(tt)^2)
+h <- function(k) A*(-expm1(-k*tt))
+q1 <- integrate(function(k) h(k)*dgamma(k,shape,rate=rate),0,Inf)$value
+q2 <- integrate(function(k) (h(k)-m)^2*dgamma(k,shape,rate=rate),0,Inf)$value
+stopifnot(abs(q1-m)<1e-6,abs(q2-v)<1e-6)
+set.seed(1226); z <- h(rgamma(10000,shape,rate=rate))
+c(exact_mean=m,exact_variance=v,mc_mean=mean(z),mc_se=sd(z)/sqrt(length(z)))
+```
+
+This reference isolates numerical propagation from estimation of the input distribution. In a real application, rates and capacities may be jointly uncertain, and the gamma law may not be scientifically justified. Do not fit a convenient distribution to a few marginal estimates without checking support and dependence. Use validated posterior draws or a justified joint approximation and retain their pairing. If the reference solver fails for some input draws, determine whether the failure indicates an inadmissible input, a numerical problem, or a physically meaningful outcome such as crop failure. These outcomes need different handling. Reporting only the successful evaluations as though they were the original distribution can bias expectations and risk estimates. A useful failure ledger contains input coordinates, solver status, attempted retries, and the reason for any exclusion.
+
+### Approximate Bayesian computation: compare two targets rather than just two runtimes
+
+For the conjugate normal reference, the prior predictive observation has mean zero and variance five. Under fixed tolerance around an observed value, the accepted observation distribution is that normal law conditioned on the acceptance interval. Conditional on a given observation $Y$, the exact posterior for the parameter has mean $0.8Y$ and variance 0.8. The ABC posterior mean therefore equals 0.8 times the mean of the truncated prior predictive observation, and its variance equals $0.8+0.64\operatorname{Var}(Y\mid\text{accepted})$. This identity offers an independent check of rejection ABC. A larger tolerance typically increases the variation of the accepted observations and changes the approximate posterior. A small tolerance approaches the exact observation-conditioned distribution, but fewer simulations are accepted for the same budget.
+
+Use the following exercise to plan a benchmark. Select several fixed tolerances before simulation and derive the corresponding approximate posterior moments by numerical integration. For each tolerance, simulate independent parameters and observations under the prior and observation model, then compare accepted-sample moments with the deterministic reference. Report the simulation error using the accepted sample count when the accepted draws are independent. If the simulator or fitting algorithm fails selectively, this comparison no longer targets the stated approximation. If an adaptive acceptance fraction is used instead, report the realized cutoff and the dependence introduced by selecting the closest simulations. Do not interpret a fraction-selected sample as though it used a fixed prespecified tolerance. For a more complex problem with insufficient summaries, the exact posterior need not be recovered even as tolerance approaches zero. This is why testing only the numerical acceptance rule is inadequate.
+
+### An audit sheet for reference models, surrogates and ABC
+
+List the input parameter ranges, distributions and units, the reference solver and its numerical tolerances, the training combinations, validation combinations and intended deployment distribution. Report error metrics by meaningful input region, including threshold-sensitive failures, rather than only one overall score. For discrepancy models, document the mechanistic fit and whether its uncertainty was propagated. For numerical integration, state the rule or sampling scheme and the precision diagnostic appropriate to it. For ABC, record the prior, simulator, observed summaries, scaling, distance, cutoff, acceptance and failures. For comparative calibration use the same prior-predictive datasets and test quantities, without using the true parameters in the fitting callback. Identify which calculations are native package results, independent mathematical references, or hypothetical examples. This record permits an independent researcher to reproduce the approximation study and to judge whether its accuracy is sufficient for the scientific question, without interpreting good numerical agreement as proof of a biological mechanism.
+
+
+## Complementary reading for the extended laboratories
+
+- [Rasmussen and Williams (2006), Gaussian Processes for Machine Learning](https://gaussianprocess.org/gpml/chapters/). GP regression and covariance.
+

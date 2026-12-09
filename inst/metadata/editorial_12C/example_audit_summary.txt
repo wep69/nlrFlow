@@ -1,0 +1,8 @@
+Scientific functions: 93
+Real calls: 289
+Minimum three calls: 93 / 93
+Guarded topics: 36
+Roxygen matches (whitespace-normalized): 93 / 93
+Review source differences: []
+Modes: {'scientific application candidate': 228, 'inspection': 30, 'dry-run contract': 15, 'adapter fixture': 15, 'negative control': 1}
+Native execution and scientific acceptance: NOT RUN / PENDING

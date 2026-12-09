@@ -8,17 +8,20 @@ nl_report(
   object,
   file = "nlrFlow_report.md",
   title = "nlrFlow nonlinear regression report",
-  include_session = TRUE
+  include_session = TRUE,
+  context = NULL
 )
 }
 \arguments{
-\item{object}{An \code{nlrfit}.}
+\item{object}{An \code{nlrfit}, supported SciML result, or typed Phase 11 interpretation result.}
 
 \item{file}{Markdown output file.}
 
 \item{title}{Report title.}
 
 \item{include_session}{Include session information.}
+
+\item{context}{Optional named character vector of researcher-supplied context for typed Phase 11 results only; not verified evidence.}
 }
 \value{
 The report path invisibly.
@@ -26,10 +29,16 @@ The report path invisibly.
 \description{
 Writes a concise scientific report containing specification, coefficients, fit metrics, diagnostics, warnings, and reproducibility information.
 }
+\details{
+Interpretation reports preserve stored scales, metadata and limitations. Detailed sampled grids can be exported separately with \code{nl_table()}. No new inferential or causal claims are generated.
+}
 \examples{
 \dontrun{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_report(f,tempfile(fileext=".md"))
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_report(f,tempfile(fileext=".md"),"Soil fertility nonlinear report")
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_report(f,tempfile(fileext=".md"),"Soil infiltration nonlinear report")
+f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
+     nl_report(f,tempfile(fileext=".md"))
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
+     nl_report(f,tempfile(fileext=".md"),"Soil fertility nonlinear report")
+f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
+     nl_report(f,tempfile(fileext=".md"),"Soil infiltration nonlinear report")
 }
 }

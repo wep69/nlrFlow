@@ -4,7 +4,9 @@
 \alias{nl_propagate}
 \title{Deterministic uncertainty propagation by cubature-like sigma points}
 \usage{
-nl_propagate(estimate, vcov, fun, level = 0.95, jitter = 1e-10)
+nl_propagate(estimate, vcov, fun, level = 0.95, jitter = 1e-10,
+ method = c("cubature", "mc", "qmc"), n = 1024L, batches = 8L,
+ seed = 42L, transform = identity, domain = function(b) TRUE)
 }
 \arguments{
 \item{estimate}{Named parameter estimate vector.}
@@ -15,7 +17,13 @@ nl_propagate(estimate, vcov, fun, level = 0.95, jitter = 1e-10)
 
 \item{level}{Confidence level for normal-approximation intervals.}
 
-\item{jitter}{Small diagonal regularization used if the covariance is nearly singular.}
+\item{jitter}{Relative tolerance for negative eigenvalues due to roundoff; no diagonal ridge is added.}
+\item{method}{Cubature (default), Gaussian Monte Carlo (mc), or randomly shifted Halton (qmc).}
+\item{n}{Points per simulation batch.}
+\item{batches}{Independent batches or shifts; at least four.}
+\item{seed}{Integer simulation seed; caller RNG state is restored.}
+\item{transform}{Deterministic map from Gaussian coordinates to named physical parameters; estimate and covariance must already be on the Gaussian coordinate scale.}
+\item{domain}{Predicate for admissible physical parameters; invalid points abort.}
 }
 \value{
 An \code{nlr_propagation} object with transformed center, mean, covariance,
@@ -35,4 +43,8 @@ f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); sf <- nl_fit(data=
 nl_propagate(coef(sf),vcov(sf$fit),function(b) -log(.5)/b["k"])
 s <- subset(nl_data("soil_infiltration"),management=="NoTill"); si <- nl_fit(data=s,model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls")
 nl_propagate(coef(si),vcov(si$fit),function(b) b["Vmax"]*.5)
+nl_propagate(c(a=2),matrix(.04,1),identity,method="mc",n=128)
+nl_propagate(c(logK=0),matrix(.04,1),identity,method="qmc",n=128,
+  transform=function(z)c(K=exp(unname(z[1]))))
+nl_propagate(c(a=2,b=3),diag(c(.1,.2)),function(z)c(sum=sum(z),product=prod(z)))
 }

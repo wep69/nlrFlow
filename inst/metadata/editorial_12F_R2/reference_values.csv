@@ -1,0 +1,24 @@
+vignette,quantity,value
+v13,initial rate SD,0.3687817782917155
+v13,half response time,2.3104906018664844
+v16,nested RMSE,0.10445402356454442
+v16,AICc 1,56.92307692307692
+v16,BIC 1,60.203592144986466
+v16,AICc 2,55.6
+v16,BIC 2,59.604789526648624
+v16,AICc 3,57.5
+v16,BIC 3,62.005986908310774
+v22,population shifted coverage,0.36110619667306604
+v23,minimum target variance,0.9026688004877305
+v23,D first,4.0
+v23,D second,40.0
+v23,maximin first,4.0
+v23,maximin second,40.0
+v23,average first,4.0
+v23,average second,40.0
+v28,alternative at x=3,5.056964470628461
+v28,Python fixed-library polynomial 1 RMSE,45.40888627566041
+v28,Python fixed-library polynomial 2 RMSE,106.22899122462586
+v28,Python fixed-library rational RMSE,0.08650466359704893
+v29,batch selected 1,100.0
+v29,batch selected 2,120.0

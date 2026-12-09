@@ -4,7 +4,9 @@
 \alias{nl_start}
 \title{Generate starting values}
 \usage{
-nl_start(data, response, predictor, model)
+nl_start(data, response, predictor, model,
+  strategy = c("heuristic", "adaptive", "random", "lhs", "grid", "varpro"),
+  control = list(), diagnostics = FALSE)
 }
 \arguments{
 \item{data}{Data frame.}
@@ -14,16 +16,28 @@ nl_start(data, response, predictor, model)
 \item{predictor}{Predictor column.}
 
 \item{model}{Registered model name.}
+
+\item{strategy}{Heuristic, adaptive single search, random, Latin hypercube, grid or variable projection.}
+
+\item{control}{Named search options: iter, seed, radius, maxit, lower, upper, weights, grid_limit. Defaults: iter 24 (adaptive 1, grid 3), seed 20260817, radius 2, maxit 500, lower -Inf, upper Inf, weights NULL, grid_limit 4096. Grid uses iter levels per coordinate plus the anchor; otherwise iter is the total number of starts.}
+
+\item{diagnostics}{Logical; return the search report instead of a named start list.}
 }
 \value{
-A named list of starting values.
+A named list of starting values, or a search report when diagnostics is TRUE.
 }
 \description{
 Creates data-informed starting values for a registered nonlinear model. The values are intended as initialization, not scientific estimates.
+}
+\details{
+Optional searches require complete finite data. They enforce open separable bounds and reject coupled constraint violations. Variable projection uses unconstrained weighted QR, rejecting inadmissible solutions; it is not constrained linear least squares. The result is an initialization proposal, not a fitted inferential object or a global optimum. The default heuristic remains the automatic initializer. For Michaelis-Menten, the legacy proposal is compared with a deterministic positive coarse profile and the lowest finite scaled residual loss is retained. Other heuristics are unchanged. Refits recompute starts from their own data only.
 }
 \examples{
 okra <- nl_data("okra_growth_means")
 nl_start(okra,"fruit_length","day_after_flowering","richards")
 fert <- nl_data("soil_fertility_p"); nl_start(fert,"grain_yield_Mg_ha","P2O5_kg_ha","mitscherlich")
 phys <- nl_data("plant_physiology_light"); nl_start(phys,"A_umol_CO2_m2_s","PAR_umol_m2_s","nonrectangular_hyperbola")
+# Optional transformed search on a synthetic saturation curve
+d <- data.frame(x=seq(0,10,length.out=20)); d$y <- 8*d$x/(2+d$x)
+nl_start(d,"y","x","michaelis_menten",strategy="varpro",control=list(iter=3))
 }

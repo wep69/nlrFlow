@@ -1,0 +1,14 @@
+reference,computed,stated,tolerance,status
+CS02 logistic half response,10.0,10,1e-08,PASS
+CS02 logistic peak derivative,1.6666666666666667,1.67,0.005,PASS
+CS02 light compensation,44.44444444444444,44.44,0.005,PASS
+CS02 light compensation root,0.0,0,1e-08,PASS
+CS05 normal posterior mean,1.8823529411764706,1.8824,5e-05,PASS
+CS05 normal posterior SD,0.48507125007266594,0.4851,5e-05,PASS
+CS06 margin at 0,800,800,1e-08,PASS
+CS06 margin at 50,1050,1050,1e-08,PASS
+CS06 margin at 100,1000.0,1000,1e-08,PASS
+CS07 exponential remaining pool,16.529888822158657,16.53,0.005,PASS
+CS08 first curve derivative at zero,3.0,3,1e-08,PASS
+CS08 second curve derivative at zero,3.0,3,1e-08,PASS
+CS08 feasible policy count,3,3,1e-08,PASS

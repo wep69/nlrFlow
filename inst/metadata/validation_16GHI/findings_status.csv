@@ -1,0 +1,7 @@
+phase,id,finding,status
+16G,NIST,Original five nonmatching attempts preserved; additional data-derived multistart benchmark,INDEPENDENT_REFERENCE_PASS_NATIVE_PENDING
+16H,SCIML_ZERO,Zero-scale mechanistic reference separated from learning,PATCHED_NATIVE_PENDING
+16H,SCIML_DEFAULT,Adam Default limited to budget evidence; never success,PATCHED_NATIVE_PENDING
+16H,SCIML_FLOAT,Float64 network params and states in neural ODE/UDE,PATCHED_NATIVE_PENDING
+16H,SCIML_ALIAS,Reject zero-byte or unreadable executable paths,PATCHED_NATIVE_PENDING
+16I,OPTIONAL,Real absence profile for selected optional backends,PREPARED_NATIVE_PENDING

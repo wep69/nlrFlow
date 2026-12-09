@@ -1,0 +1,17 @@
+PASS: prior manifest and archive identity
+PASS: all previous paths retained
+PASS: NAMESPACE unchanged
+PASS: scientific R code unchanged outside roxygen
+PASS: Julia files unchanged
+PASS: vignettes unchanged
+PASS: 74-block manifest unchanged
+PASS: 93 scientific topics with at least three non-comment calls
+PASS: 289 inventory calls align with summary
+PASS: 93 source/example synchronizations
+PASS: script hashes match
+PASS: native pending on every row
+PASS: 25 editorial repair records
+PASS: version synchronized
+PASS: historical scientific backlog untouched
+PASS: 124 help files
+Native R/Julia/Stan NOT RUN; scientific acceptance PENDING

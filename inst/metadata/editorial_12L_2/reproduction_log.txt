@@ -1,0 +1,5 @@
+10/10 SVG SHA-256 hashes reproduced in the same environment.
+10/10 CairoSVG renders generated (1500 x 1000).
+F08 integral glyph corrected and final rendering inspected.
+97/97 audit checks passed: 42 mathematical/data, 55 structural.
+Native R/Julia NOT RUN.

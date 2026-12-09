@@ -21,6 +21,8 @@
 #' criteria are available. This is a local design and should be repeated across
 #' plausible parameter scenarios when prior uncertainty is substantial.
 #'
+#' The greedy scoring rule uses a ridge; the unregularized rank is computed from the sensitivity rows before forming the information matrix. This does not establish global optimality.
+#'
 #' @param formula Nonlinear response formula.
 #' @param data_template One-row data frame containing non-predictor covariates.
 #' @param parameters Named nominal nonlinear parameter vector.
@@ -39,12 +41,18 @@
 #' @export
 nl_design <- function(formula,data_template,parameters,predictor,candidates,n_points,
                       criterion=c("D","A","E","c"),sigma=1,c_vector=NULL,existing=NULL) {
-  criterion<-match.arg(criterion);b<-unlist(parameters);if(is.null(names(b)))stop("parameters must be named.",call.=FALSE);if(!predictor%in%names(data_template))stop("predictor must be present in data_template.",call.=FALSE);cand<-sort(unique(as.numeric(candidates)));if(n_points<1||n_points>length(cand))stop("n_points must be between 1 and the number of unique candidates.",call.=FALSE);p<-length(b);M<-matrix(0,p,p);rownames(M)<-colnames(M)<-names(b)
-  info_at<-function(x){d<-data_template[rep(1,1),,drop=FALSE];d[[predictor]]<-x;g<-.nl_prediction_gradient(formula,d,b);tcrossprod(g)/sigma^2}
+  criterion<-match.arg(criterion);b<-unlist(parameters);.nl_finite_vector(b,"parameters",named=TRUE);.nl_finite_vector(candidates,"candidates");.nl_count(n_points,"n_points");if(!is.null(existing)) .nl_finite_vector(existing,"existing");if(!is.numeric(sigma)||length(sigma)!=1L||!is.finite(sigma)||sigma<=0)stop("sigma must be positive and finite.",call.=FALSE);if(!is.data.frame(data_template)||nrow(data_template)!=1L)stop("data_template must have one row.",call.=FALSE);if(criterion=="c"){.nl_finite_vector(c_vector,"c_vector");if(length(c_vector)!=length(b))stop("c_vector must match parameters.",call.=FALSE);if(!is.null(names(c_vector))){if(anyDuplicated(names(c_vector))||!setequal(names(c_vector),names(b)))stop("c_vector names must match parameters.",call.=FALSE);c_vector<-c_vector[names(b)]}};if(!predictor%in%names(data_template))stop("predictor must be present in data_template.",call.=FALSE);cand<-sort(unique(as.numeric(candidates)));if(n_points<1||n_points>length(cand))stop("n_points must be between 1 and the number of unique candidates.",call.=FALSE);p<-length(b);M<-matrix(0,p,p);rownames(M)<-colnames(M)<-names(b)
+  info_at<-function(x){d<-data_template[rep(1,1),,drop=FALSE];d[[predictor]]<-x;g<-as.numeric(.nl_local_jacobian(formula,d,b,sqrt(.Machine$double.eps)));tcrossprod(g)/sigma^2}
   if(!is.null(existing))for(x in existing)M<-M+info_at(x)
   remaining<-cand;sel<-numeric(0);traj<-data.frame(step=integer(),point=numeric(),score=numeric())
   for(k in seq_len(n_points)){scores<-vapply(remaining,function(x).nl_design_score(M+info_at(x),criterion,c_vector),numeric(1));j<-which.max(scores);x<-remaining[j];M<-M+info_at(x);sel<-c(sel,x);traj<-rbind(traj,data.frame(step=k,point=x,score=scores[j]));remaining<-remaining[-j]}
-  structure(list(selected=sel,information=M,trajectory=traj,criterion=criterion,parameters=b,predictor=predictor,candidates=cand,existing=existing,sigma=sigma),class="nlr_design")
+  all_points <- c(existing,sel)
+  design_rows <- data_template[rep(1L,length(all_points)),,drop=FALSE]; design_rows[[predictor]] <- all_points
+  J <- .nl_local_jacobian(formula,design_rows,b,sqrt(.Machine$double.eps))/sigma
+  geometry <- .nl_jacobian_geometry(J)
+  rank <- geometry$rank
+  if(rank<p) warning("Selected design has rank-deficient unregularized information.",call.=FALSE)
+  structure(list(selected=sel,information=M,trajectory=traj,criterion=criterion,parameters=b,predictor=predictor,candidates=cand,existing=existing,sigma=sigma,information_rank=rank,full_rank=rank==p,design_geometry=geometry,score_ridge=1e-10,scope="greedy local iid design; ridge used for scoring, not evidence of identifiability"),class="nlr_design")
 }
 
 #' Select the next informative nonlinear measurement
@@ -76,57 +84,88 @@ nl_next_measurement <- function(formula,data_template,parameters,predictor,candi
 
 #' Fit a continuous-time stochastic state-space model through ctsmTMB
 #'
-#' Accepts either a preconfigured `ctsmTMB` model or a builder function that
-#' receives a fresh model created by the current `ctsmTMB` constructor (`newModel()` when available, otherwise the exported R6 generator). This keeps process equations,
-#' observation equations, process diffusion and measurement variance explicit.
-#'
+#' Retains native state and observation outputs without interchanging prior,
+#' posterior and smoothed estimates. A returned object is not proof of convergence.
 #' @param model A configured ctsmTMB R6 model, or a function that configures and returns one.
-#' @param data Time-ordered data frame with a `t` column and required observations/inputs.
-#' @param method Filtering/estimation method passed to `model$estimate` when supported.
-#' @param ... Additional arguments to `model$estimate`.
-#' @return An `nlr_state_space` object.
+#' @param data Numeric data frame with strictly increasing finite t; NA observations are forwarded unchanged. Input-specific missingness is checked by the backend.
+#' @param method Filtering/estimation method passed unchanged to model$estimate.
+#' @param ... Additional arguments to model$estimate.
+#' @return An nlr_state_space object with native fit, time grid, missingness and backend evidence.
 #' @examples
 #' \dontrun{
-#' builder <- function(m){m$addSystem(dx~theta*(mu-x)*dt+sigma_x*dw);m$addObs(y~x);m$setVariance(y~sigma_y^2);m$setParameter(theta=c(initial=1,lower=.001,upper=20),mu=c(initial=1,lower=-10,upper=10),sigma_x=c(initial=.1,lower=1e-5,upper=5),sigma_y=.1);m$setInitialState(list(mean=1,cov=.01));m}
-#' # nl_state_space(builder, agronomy_sensor_series)
-#' # nl_state_space(builder, soil_moisture_series)
-#' # nl_state_space(builder, physiology_time_series)
+#' builder <- function(m) {
+#'   m$addSystem(dx~theta*(mu-x)*dt+sigma_x*dw)
+#'   m$addObs(y~x); m$setVariance(y~sigma_y^2)
+#'   m$setParameter(theta=c(initial=1,lower=.01,upper=10),mu=1,
+#'     sigma_x=c(initial=.2,lower=.001,upper=2),sigma_y=.1)
+#'   m$setInitialState(list(mean=1,cov=.04)); m
+#' }
+#' set.seed(71)
+#' make_data <- function(t, sx=.2, sy=.1) {
+#'   x <- numeric(length(t)); x[1] <- rnorm(1,1,.2)
+#'   for(i in 2:length(t)) {
+#'     a <- exp(-(t[i]-t[i-1])); x[i] <- 1+a*(x[i-1]-1)+
+#'       rnorm(1,0,sx*sqrt((1-a^2)/2))
+#'   }
+#'   data.frame(t=t,y=x+rnorm(length(t),0,sy))
+#' }
+#' regular <- make_data(seq(0,12,by=.2))
+#' irregular <- make_data(c(0,cumsum(runif(60,.1,.4))))
+#' gaps <- make_data(seq(0,18,by=.3)); gaps$y[seq(8,55,7)] <- NA
+#' fit1 <- nl_state_space(builder,regular)
+#' fit2 <- nl_state_space(builder,irregular)
+#' fit3 <- nl_state_space(builder,gaps)
 #' }
 #' @export
 nl_state_space <- function(model,data,method="ekf",...) {
+  .nl_ss_data(data)
+  if(!is.character(method)||length(method)!=1L||is.na(method)||!nzchar(method)) stop("method must be one nonempty string.",call.=FALSE)
   .nl_require("ctsmTMB","continuous-time stochastic state-space models")
-  m<-model
-  if(is.function(model)){
+  m <- model
+  if(is.function(model)) {
     ns <- asNamespace("ctsmTMB")
-    ctor <- if(exists("newModel", envir=ns, inherits=FALSE)) get("newModel", envir=ns, inherits=FALSE) else NULL
-    m <- if(is.function(ctor)) ctor() else get("ctsmTMB", envir=ns, inherits=FALSE)$new()
-    m<-model(m);if(is.null(m))stop("Builder function must return the configured ctsmTMB model.",call.=FALSE)
+    ctor <- if(exists("newModel",envir=ns,inherits=FALSE)) get("newModel",envir=ns,inherits=FALSE) else NULL
+    m <- if(is.function(ctor)) ctor() else get("ctsmTMB",envir=ns,inherits=FALSE)$new()
+    m <- model(m)
   }
-  if(is.null(m$estimate)||!is.function(m$estimate))stop("model must be a configured ctsmTMB object or builder function.",call.=FALSE)
-  fit<-m$estimate(data,method=method,...)
-  structure(list(fit=fit,model=m,data=data,method=method,call=match.call()),class="nlr_state_space")
+  if(!inherits(m,"ctsmTMB")||!is.function(m$estimate)) stop("model must be a configured ctsmTMB object or builder returning one.",call.=FALSE)
+  identity <- .nl_backend_identity("ctsmTMB",method=method,backend=m$estimate)
+  run <- .nl_backend_call(m$estimate(data,method=method,...),identity)
+  f <- run$value; if(is.null(f)) stop("ctsmTMB returned no fit.",call.=FALSE)
+  status <- .nl_ss_status(f)
+  if(status$state!="converged") warning("State-space native convergence not established: ",status$state,call.=FALSE)
+  structure(list(fit=f,model=m,data=data,method=method,call=match.call(),
+    time=data$t,missing_by_column=colSums(is.na(data)),fit_status=status,
+    state_scope="Native state outputs; prior, posterior and smoothed are distinct; no generic prediction intervals.",
+    backend_record=.nl_backend_record(identity,convergence=status$state,evidence=status$evidence,
+      warnings=run$warnings,details=list(elapsed_seconds=run$elapsed_seconds,native_code=status$code))),class="nlr_state_space")
 }
 
 #' Decompose process and observation uncertainty in a state-space fit
 #'
-#' Summarizes latent-state uncertainty, normalized innovations, and available
-#' parameter estimates corresponding to process- and measurement-noise terms.
-#' The function does not force identifiability: when both noise sources are weakly
-#' identified it flags the issue for sensitivity analysis or external calibration.
-#'
-#' @param object An `nlr_state_space` object.
-#' @param process_parameters Optional names of process-noise parameters.
-#' @param observation_parameters Optional names of observation-noise parameters.
-#' @return An `nlr_error_decomposition` object.
+#' Classifies explicitly named native noise parameters, without converting
+#' diffusion coefficients into measurement variances or claiming variance shares.
+#' Correlation is a practical confounding screen, not identifiability proof.
+#' @param object An nlr_state_space object.
+#' @param process_parameters Optional unique process-noise parameter names.
+#' @param observation_parameters Optional unique observation-noise parameter names, disjoint from process names.
+#' @param fixed_parameters Optional named numeric vector of known fixed values omitted by the backend; user-declared, not independently verified.
+#' @return An nlr_error_decomposition object with parameter table, native covariance if usable, native states and innovations, and limitations.
 #' @examples
-#' \dontrun{
-#' # nl_error_decompose(soil_state_fit,"sigma_x","sigma_y")
-#' # nl_error_decompose(physiology_state_fit,c("sigma_growth","sigma_env"),"sigma_sensor")
-#' # nl_error_decompose(agronomy_state_fit,"sigma_process","sigma_obs")
-#' }
+#' # Synthetic adapter fixtures (not fitted models):
+#' f <- structure(list(fit=list(par.fixed=c(sx=.2,sy=.1),nll=2,
+#'   convergence=0)),class="nlr_state_space")
+#' nl_error_decompose(f,"sx","sy")
+#' g <- structure(list(fit=list(par.fixed=c(sx=.3),nll=3,
+#'   convergence=0)),class="nlr_state_space")
+#' nl_error_decompose(g,"sx","sy",fixed_parameters=c(sy=.1))
+#' nl_error_decompose(f,process_parameters="sx")
 #' @export
-nl_error_decompose <- function(object,process_parameters=NULL,observation_parameters=NULL) {
-  if(!inherits(object,"nlr_state_space"))stop("object must be returned by nl_state_space.",call.=FALSE);f<-object$fit;pars<-f$par.fixed%||%numeric();proc<-pars[intersect(process_parameters%||%character(),names(pars))];obs<-pars[intersect(observation_parameters%||%character(),names(pars))];nr<-tryCatch(f$residuals$normalized,error=function(e)NULL);state<-tryCatch(f$states,error=function(e)NULL);warn<-character();if(length(proc)>0&&length(obs)>0&&any(!is.finite(c(proc,obs))))warn<-c(warn,"Non-finite noise parameter estimate detected.");if(length(proc)==0&&length(obs)==0)warn<-c(warn,"No process/observation parameter names supplied; decomposition is descriptive only.");structure(list(process_parameters=proc,observation_parameters=obs,normalized_innovations=nr,states=state,warnings=warn,fit=f),class="nlr_error_decomposition")
+nl_error_decompose <- function(object,process_parameters=NULL,observation_parameters=NULL,fixed_parameters=NULL) {
+  if(!inherits(object,"nlr_state_space")) stop("object must be returned by nl_state_space.",call.=FALSE)
+  out <- .nl_ss_decompose(object$fit,process_parameters,observation_parameters,fixed_parameters)
+  out$fit <- object$fit
+  structure(out,class="nlr_error_decomposition")
 }
 
 #' Diagnose mechanistic-model discrepancy with a Gaussian process
@@ -148,9 +187,10 @@ nl_error_decompose <- function(object,process_parameters=NULL,observation_parame
 #' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); ff<-nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_gp_discrepancy(ff,"P2O5_kg_ha")
 #' s<-subset(nl_data("soil_water_retention"),texture=="Clayey"); fs<-nl_fit(data=s,model="van_genuchten",response="water_content_cm3_cm3",predictor="pressure_head_kPa",engine="nls"); nl_gp_discrepancy(fs,"pressure_head_kPa")
 #' }
+#' @details Requires verified NLS estimation rows; uses aligned raw residuals.
 #' @export
 nl_gp_discrepancy <- function(object,predictors,newdata=NULL,covtype="matern5_2",...) {
-  .nl_require("DiceKriging","Gaussian-process discrepancy diagnostics");if(!inherits(object,"nlrfit"))stop("object must be an nlrfit.",call.=FALSE);if(!all(predictors%in%names(object$data)))stop("All predictors must be columns in fitted data.",call.=FALSE);r<-as.numeric(stats::residuals(object$fit));X<-as.data.frame(object$data[,predictors,drop=FALSE]);gp<-DiceKriging::km(design=X,response=r,covtype=covtype,nugget.estim=TRUE,control=list(trace=FALSE),...);nd<-newdata%||%object$data;mech<-as.numeric(stats::predict(object$fit,newdata=nd));pg<-stats::predict(gp,newdata=as.data.frame(nd[,predictors,drop=FALSE]),type="UK",se.compute=TRUE,cov.compute=FALSE);structure(list(gp=gp,mechanistic=mech,discrepancy=as.numeric(pg$mean),discrepancy_se=as.numeric(pg$sd),corrected=mech+as.numeric(pg$mean),predictors=predictors,newdata=nd,method="sequential mechanistic + GP discrepancy diagnostic"),class="nlr_gp_discrepancy")
+  .nl_require("DiceKriging","Gaussian-process discrepancy diagnostics");if(!inherits(object,"nlrfit"))stop("object must be an nlrfit.",call.=FALSE);if(!all(predictors%in%names(object$data)))stop("All predictors must be columns in fitted data.",call.=FALSE);s<-.nl_require_sample(object);.nl_require_design_adapter(object);r<-s$rows$residual;X<-as.data.frame(object$data[s$used_rows,predictors,drop=FALSE]);gp<-DiceKriging::km(design=X,response=r,covtype=covtype,nugget.estim=TRUE,control=list(trace=FALSE),...);nd<-newdata%||%object$data[s$used_rows,,drop=FALSE];mech<-as.numeric(stats::predict(object,newdata=nd));pg<-stats::predict(gp,newdata=as.data.frame(nd[,predictors,drop=FALSE]),type="UK",se.compute=TRUE,cov.compute=FALSE);structure(list(gp=gp,mechanistic=mech,discrepancy=as.numeric(pg$mean),discrepancy_se=as.numeric(pg$sd),corrected=mech+as.numeric(pg$mean),predictors=predictors,training_row_map=s$rows,newdata=nd,method="sequential mechanistic + GP discrepancy diagnostic"),class="nlr_gp_discrepancy")
 }
 
 #' Fit a surrogate for an expensive nonlinear simulator
@@ -167,8 +207,8 @@ nl_gp_discrepancy <- function(object,predictors,newdata=NULL,covtype="matern5_2"
 #' @examples
 #' \dontrun{
 #' X<-expand.grid(A=seq(15,22,length=8),k=seq(.2,.7,length=8)); y<-with(X,A*k/exp(1)); nl_surrogate(X,y,"quadratic")
-#' X2<-data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5)); y2<-with(X2,qmax*K*10/(1+K*10)); nl_surrogate(X2,y2,"gp")
-#' X3<-data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2)); y3<-with(X3,Amax*alpha*1000/(Amax+alpha*1000)); nl_surrogate(X3,y3,"gp")
+#' set.seed(44); X2<-data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5)); y2<-with(X2,qmax*K*10/(1+K*10)); nl_surrogate(X2,y2,"gp")
+#' set.seed(45); X3<-data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2)); y3<-with(X3,Amax*alpha*1000/(Amax+alpha*1000)); nl_surrogate(X3,y3,"gp")
 #' }
 #' @export
 nl_surrogate <- function(parameters,response,method=c("gp","quadratic"),...) {
@@ -190,9 +230,23 @@ nl_surrogate <- function(parameters,response,method=c("gp","quadratic"),...) {
 #' @return A data frame of validation metrics and predictions.
 #' @examples
 #' \dontrun{
-#' X<-expand.grid(A=seq(15,22,length=8),k=seq(.2,.7,length=8));y<-with(X,A*k/exp(1));s<-nl_surrogate(X,y,"quadratic");nl_surrogate_validate(s,X,y)
-#' X2<-data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5));y2<-with(X2,qmax*K*10/(1+K*10));s2<-nl_surrogate(X2,y2,"gp");nl_surrogate_validate(s2,X2,y2)
-#' X3<-data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2));y3<-with(X3,Amax*alpha*1000/(Amax+alpha*1000));s3<-nl_surrogate(X3,y3,"gp");nl_surrogate_validate(s3,X3,y3)
+#' # Growth rate: quadratic surrogate, distinct test grid.
+#' X <- expand.grid(A=seq(15,22,length.out=8),k=seq(.2,.7,length.out=8))
+#' s <- nl_surrogate(X,with(X,A*k/exp(1)),"quadratic")
+#' V <- expand.grid(A=c(15.5,19.5,21.5),k=c(.23,.45,.68))
+#' nl_surrogate_validate(s,V,with(V,A*k/exp(1)))
+#' # Sorption: GP, new parameter combinations inside the training domain.
+#' set.seed(45)
+#' X <- data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5))
+#' s <- nl_surrogate(X,with(X,qmax*K*10/(1+K*10)),"gp")
+#' V <- data.frame(qmax=c(420,570,740),K=c(.08,.18,.37))
+#' nl_surrogate_validate(s,V,with(V,qmax*K*10/(1+K*10)))
+#' # Photosynthesis: GP prediction on an extrapolation stress test.
+#' set.seed(46)
+#' X <- data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2))
+#' s <- nl_surrogate(X,with(X,Amax*alpha*1000/(Amax+alpha*1000)),"gp")
+#' V <- data.frame(Amax=c(55,60,65),alpha=c(.12,.17,.23))
+#' nl_surrogate_validate(s,V,with(V,Amax*alpha*1000/(Amax+alpha*1000)))
 #' }
 #' @export
 nl_surrogate_validate <- function(object,parameters,response,level=.95) {

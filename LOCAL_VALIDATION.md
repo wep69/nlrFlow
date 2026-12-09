@@ -1,3 +1,19 @@
+> Current development snapshot: 0.12.0.9009 (12F-R2); see `VALIDATION_12F_R2.md` and `inst/metadata/editorial_12F_R2/editorial_status.md`. Six English prediction, design and discovery vignettes meet the approximate editorial length guide. Native scientific acceptance remains open. Earlier records are historical.
+
+> Current development snapshot: 0.12.0.9004 (12D); see `VALIDATION_12D.md` and `inst/metadata/editorial_12D/vignette_revision_inventory.csv`. Seven introductory teaching vignettes revised; length targets and native rendering remain pending. Earlier records below are historical.
+
+> Current development snapshot: 0.12.0.9002 (12B); see `VALIDATION_12B.md` and `inst/metadata/editorial_12B/manual_audit_summary.txt`. Static manual audit complete; native documentation and scientific acceptance remain pending. Earlier records below are historical.
+
+> Current snapshot: 0.11.0.9002 (11B); see `VALIDATION_11B.md` for the current validation status.
+
+# Current reference: 0.3.1 (01G)
+
+Use `REFERENCE_01G.md` and `VALIDATION_01G.md` first. The following reports are retained as historical evidence only.
+
+# Current workflow: 0.3.0.9008
+
+Use VALIDATION_01F8.md and tools/validate_release.R first. The following baseline instructions are retained for optional-backend setup; version-specific paths and expectations are historical.
+
 # Detailed local validation protocol for nlrFlow 0.3.0.9000
 
 Target platform: Windows 10/11 with R >= 4.2. Use a clean library whenever possible.
@@ -325,3 +341,16 @@ Prefer `Status: OK`. Any package-code ERROR is release-blocking. Warnings/notes 
 ## 31. Release decision
 
 Do not label version 0.3.0.9000 CRAN-ready or Phase-E numerically certified until core tests, claimed optional backends, all 43 vignettes, frozen simulations, SciML recovery/ablation tests, output validation and `R CMD check --as-cran` pass in a clean environment. Preserve complete logs, `sessionInfo()`, Julia `Project.toml`/`Manifest.toml`, Julia version and all random seeds.
+
+## Phase 11F reporting validation
+
+See `VALIDATION_11F.md` for the new test file and the Windows 11 workflow.
+
+## Phase 11G interpretation consolidation
+
+See `VALIDATION_11G.md` and `tools/validate_interpretation_11g.R`. Independent reference replay is reproducible with `tools/replay_interpretation_11g.py`; native acceptance and all 38 gates remain pending.
+
+
+## Phase 12G mechanistic and SciML vignettes
+
+See `VALIDATION_12G.md`. Run the independent references and separate-process native rendering; optional backend examples require explicit execution in a validated local environment.

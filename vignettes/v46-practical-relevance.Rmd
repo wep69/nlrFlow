@@ -1,0 +1,253 @@
+---
+resource_files:
+  - figures/F39_practical_relevance.png
+title: "Uncertainty and Practical Relevance"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Uncertainty and Practical Relevance}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
+```
+
+# Objectives and scope
+
+Statistical significance, biological importance and an operational decision answer different questions. A small but precisely estimated yield increase can be unimportant for a farm, while an imprecisely estimated improvement can be commercially promising but not yet supported. Equivalence requires evidence that the effect lies between scientifically acceptable boundaries. Failure to reject zero is insufficient. This tutorial covers the implemented frequentist Wald and descriptive posterior paths in `nl_practical_effect()`. The method does not estimate a model, audit MCMC, choose margins or automatically decide farm policy. Examples use fictional values, not fertilizer recommendations. Native package execution is pending.
+
+For a fuller background on two one-sided tests, see Daniël Lakens (2017), *Equivalence Tests: A Practical Primer for t Tests, Correlations, and Meta-Analyses*, [doi:10.1177/1948550617697177](https://doi.org/10.1177/1948550617697177). This tutorial's multiple-claim implementation goes beyond a single TOST and must be understood from its own contract.
+
+# 1. Select practical margins in physical units
+
+Let $\Delta$ be target minus reference, oriented so that larger is desirable. Choose a lower boundary $L<0$ and upper boundary $U>0$ before observing the effects. For grain yield, a margin might reflect measurement resolution, economic break-even costs or agronomic tolerances. For time to maturity or water consumption, smaller may be desirable, so reverse the effect or use a justified alternative formulation before analysis. The boundaries need not be symmetric. The method requires them to straddle zero on the analysis scale. A choice based only on the observed standard error makes practical meaning sample-dependent and should not be called prespecified.
+
+Suppose a hypothetical grain study uses $L=-0.3$, $U=0.3$ Mg/ha. These values are teaching choices. A real tolerance would require stakeholder justification, a specified production environment and an assessment of yield quality, costs and risk. Equivalent yield is not equivalent nutrient loss, profit, quality or sustainability. Multiple objectives can require separate margins and a decision rule specified independently of their statistical classification.
+
+# 2. Wald equivalence and other claims
+
+Given estimate $\hat\Delta$, standard error $s>0$ and degrees of freedom $\nu$, define
+
+$$t_L=(\hat\Delta-L)/s,\qquad t_U=(\hat\Delta-U)/s.$$
+
+The lower one-sided p-value is $1-F_\nu(t_L)$ and the upper is $F_\nu(t_U)$, where $F_\nu$ is the t cumulative distribution (normal reference for infinite degrees of freedom). The TOST p-value is their maximum. Both boundary nulls must be rejected for equivalence. Without family adjustment, at level .05 this corresponds to a 90% two-sided interval fully within the boundaries, with strict decision inequalities. The conventional two-sided 95% interval answers a different question.
+
+The implemented five claims per effect are equivalence, benefit above $U$, harm below $L$, noninferiority above $L$, and difference from zero. Their p-values have different nulls. In particular, noninferiority does not exclude an effect larger than $U$; it is not equivalence. The package adjusts across all five claims per effect by default using Holm. Its reported pointwise 95% and TOST intervals are unadjusted. Classification uses adjusted p-values, so do not infer the adjusted classification from those intervals alone. Selecting `adjust="none"` for a classroom derivation is not a recommendation to ignore multiplicity in a real analysis.
+
+```{r tost-reference}
+e <- .06; s <- .05; nu <- 24; L <- -.3; U <- .3
+pL <- pt((e-L)/s,nu,lower.tail=FALSE)
+pU <- pt((e-U)/s,nu)
+ci90 <- e+c(-1,1)*qt(.95,nu)*s
+stopifnot(max(pL,pU)<.05,ci90[1]>L,ci90[2]<U)
+c(pL=pL,pU=pU,tost=max(pL,pU),ci90)
+```
+
+# 3. Three distinct experimental outcomes
+
+Consider three estimates of Mg/ha with 24 residual degrees of freedom: 0.06 (SE .05), 0.80 (SE .15) and 0.05 (SE .35). The first is precise relative to the practical region; the second may support benefit beyond the upper boundary; the third has a large uncertainty interval and cannot establish equivalence or a worthwhile gain. The specific adjusted decisions depend on the declared family, so inspect the actual p-values. None of these scenarios warrants a causal interpretation if the estimate came from a confounded observational model.
+
+```{r three-effects}
+E <- data.frame(estimate=c(.06,.8,.05),se=c(.05,.15,.35),df=24,
+                row.names=c("small_precise","large","small_imprecise"))
+res <- nl_practical_effect(E,-.3,.3,prespecified=TRUE)
+res$summary
+res$family_size
+res$note
+```
+
+The flag `prespecified=TRUE` declares that the analyst chose margins and family before examining the effect. It is not a verified timestamp. For an actual study preserve a protocol, date and version; never claim independent verification based on a logical flag alone. Examine estimation uncertainty, residual assumptions and degrees of freedom before using Wald decisions. Near parameter boundaries, ratio singularities or weakly identified parameters, local normality may be inadequate. Bootstrap or likelihood-based methods may be necessary; the current interface does not silently switch to them.
+
+A common mistake is to conclude equality because a wide interval contains zero. For $\hat\Delta=0$ and $s=0.35$, the conventional interval includes both practically meaningful harm and benefit. A precise estimate of $\hat\Delta=0.12$ with $s=.03$ may instead reject zero yet remain inside the practical bounds. Statistical difference and practical equivalence can both hold. The proper interpretation is that a nonzero difference was detected but its magnitude satisfies the stated criterion under the inference method. A p-value is not the probability that the null hypothesis is true.
+
+# 4. Ratio effects and typed handoff
+
+A yield ratio of 1.02 is not an additive difference of 1.02. With acceptable ratios 0.90 and 1.10, supply boundaries $\log .90$ and $\log 1.10$. They are asymmetric on the log scale. A log ratio of $\log 1.02$ is the effect, and its standard error is on that same scale. Do not mix an exponentiated estimate with the original log standard error. For a typed `nlr_curve_contrast` object, the package inherits the stored scale and verifies that the two representations agree; the row identity is preserved. Mixed additive quantities require per-row lower and upper margins in their own dimensions. Refer to V45 for the shared covariance and fit conditions.
+
+```{r ratio-effect}
+rr <- nl_practical_effect(data.frame(estimate=log(1.02),se=.02,df=40),
+                          log(.9),log(1.1),scale="log_ratio",
+                          prespecified=TRUE)
+rr$summary
+```
+
+Reversing a ratio effect for lower-is-better outcomes requires negating the log effect and swapping and negating the boundaries. Reciprocal limits are $1/1.10$ and $1/0.90$ rather than 0.90 and 1.10. On the original positive scale, report exponentiated estimates and bounds with a clear note that testing used the log scale. A ratio analysis is not appropriate for net signed response crossing zero. The typed handoff safeguards scale alignment, not the substantive appropriateness of the margins.
+
+# 5. Descriptive posterior relevance
+
+For aligned posterior draws $\Delta^{(s)}$, empirical probability of practical equivalence is the fraction strictly inside $(L,U)$. The fractions below $L$, above $U$ and equal to either boundary are reported separately. They sum to one, subject to rounding. The noninferiority fraction is the fraction strictly above $L$ and may overlap other categories. It should not be added to the other four masses. The implemented equal-tailed empirical quantiles use type 1, not a highest-density interval. The function does not convert a posterior probability into a p-value or a binary decision. For real draws, first audit convergence, effective sample sizes, divergences and Monte Carlo error as appropriate. Preserve joint draw rows when calculating a contrast from two posterior predictions. Subtracting their posterior medians is not the same as obtaining the median of the draw-wise differences.
+
+```{r posterior-boundaries}
+# Deliberately discrete reference values, not a fitted posterior.
+D <- matrix(c(-.3,-.1,0,.1,.3,.5),ncol=1,dimnames=list(NULL,"yield"))
+pp <- nl_practical_effect(D,-.3,.3,method="posterior")
+pp$summary
+stopifnot(sum(D>-.3&D<.3)==3,sum(D==-.3|D==.3)==2)
+```
+
+For this teaching fixture, the interior mass is 3/6, benefit mass 1/6, harm mass zero and boundary mass 2/6. The lower boundary observation does not count as noninferiority; the upper boundary observation does. Exact equality may be uncommon in a continuous posterior but matters for discrete teaching cases and rounded draws. Do not round before classifying real posterior draws. A posterior probability of equivalence of .95 is not automatically a universal decision threshold. Any action rule should account for costs of mistaken conclusions and be prespecified.
+
+# 6. Exercises and scientific report
+
+**Problem 1.** A 90% unadjusted interval lies entirely inside the margins, yet a Holm-adjusted equivalence p-value exceeds .05. Solution: the unadjusted TOST supports equivalence at its individual level; the declared family-adjusted claim does not. Report both with their actual labels, not a contradiction.
+
+**Problem 2.** A water-saving treatment has target/reference water use of 0.85. Solution: with larger-is-better orientation, analyze its reciprocal or negate the log ratio and transform boundaries consistently. A simultaneous yield criterion requires its own scientific margin and joint decision design.
+
+**Problem 3.** Two posterior effects each have .95 interior mass. Solution: these marginal probabilities do not establish .95 joint interior mass. Compute the fraction of aligned rows where both effects lie inside their regions. That joint calculation is an independent analysis, not a returned package decision.
+
+In the report, provide the estimand, orientation, original units, analysis scale, chosen boundaries and their rationale, uncertainty source, family size, adjustment method and status of prespecification. Export `nl_table(res)` for the exact stored results. Planned figure F39 will contrast precise-small, uncertain-small and large effects, and show posterior interior/boundary regions separately. It is not yet produced.
+
+# 7. Designing a practical claim before seeing the effect
+
+The practical region expresses a scientific tolerance, not a property of a particular sample. A useful elicitation starts by specifying the treatment direction, outcome definition, observation horizon and deployment population. Suppose a greenhouse trial compares a low-input nutrient strategy with conventional management. The primary concern is maintaining harvest yield while reducing nutrient input. The investigator may decide that a loss greater than a particular Mg/ha is unacceptable. If the sole yield claim is noninferiority, an upper equivalence bound is not part of the scientific question even though the current interface takes a pair of boundaries for its five-claim summary. A higher yield is not a failure of noninferiority. If the aim is interchangeability of two laboratory measurement procedures, both positive and negative differences may be unacceptable and equivalence is the relevant claim. These questions require different interpretations of the same estimate.
+
+Economic reasoning can inform a margin, but cannot be reduced to one universal number. For a hypothetical low-input strategy that saves 90 currency units per hectare, and a crop price of 300 currency units per Mg, a deterministic break-even loss in yield is $90/300=.30$ Mg/ha if all other costs, quality and risks are equal. This calculation is a teaching illustration, not a recommendation. If additional labor costs 30 currency units per hectare, the net saving becomes 60 and the break-even loss is .20 Mg/ha. If lower nutrient use reduces environmental harm, the acceptable loss may be influenced by a separate environmental objective. If crop price is uncertain, break-even loss varies with it. A protocol can report the scenarios that informed the chosen margin and may include a sensitivity analysis using other justified tolerances, clearly labeled as such.
+
+```{r economic-margin-r2}
+price <- c(200,300,450); saving <- 90-30
+loss <- saving/price
+stopifnot(abs(loss[2]-.2)<1e-12,all(diff(loss)<0))
+data.frame(price,net_saving=saving,break_even_loss=loss)
+```
+
+A statistical tolerance based on the observed standard deviation alone is not a replacement for scientific reasoning. A more variable experiment does not automatically permit larger unacceptable yield losses. Standardized effect sizes can be useful for cross-study comparisons, but when management decisions concern physical units, the physical-scale margin is often more interpretable. Measurement repeatability and calibration can establish which differences are resolvable, not necessarily which differences are economically or biologically important. A margin must also be tied to the response: a threshold in Mg/ha cannot be reused for an AUC in Mg day/ha or a rate in Mg/ha/day. The typed handoff requires separate margin values for mixed additive quantities but cannot verify the supplied physical reasoning.
+
+## 7.1. Precision and equivalence feasibility
+
+For a single unadjusted Wald TOST with symmetric margins $(-m,m)$, equivalence requires
+
+$$|\hat\Delta|+t_{1-\alpha,\nu}s<m.$$
+
+Even a point estimate exactly zero cannot establish equivalence if the half-width exceeds the margin. This provides a useful planning diagnostic. For $m=.3$, residual degrees of freedom 24, and level .05, the standard error at the center must be strictly less than $.3/t_{.95,24}$. With a large uncertainty, collecting more independent experimental units or improving measurement precision may be necessary. Multiplicity adjustment can further increase the precision requirement. The formula describes feasibility at an observed estimate, not the probability of passing TOST in repeated experiments.
+
+```{r precision-r2}
+m <- .3; crit <- qt(.95,24)
+se_limit <- m/crit
+stopifnot(se_limit<.2,se_limit>.15)
+se <- c(.05,.15,.25)
+can_equiv_at_zero <- crit*se<m
+stopifnot(identical(can_equiv_at_zero,c(TRUE,TRUE,FALSE)))
+data.frame(se,half_width=crit*se,can_equiv_at_zero)
+```
+
+Under a known standard error $s$ and normal estimator distribution $\hat\Delta\sim N(\Delta,s^2)$, the unadjusted symmetric equivalence acceptance region for the estimate is $(-m+z_{1-\alpha}s,m-z_{1-\alpha}s)$. If that interval is empty, power is zero. Otherwise the power at true effect $\Delta$ is the difference of two normal cumulative probabilities after standardization. This calculation is an independent planning reference, not the package's power engine. In real small samples, estimated variances, unequal group sizes, clustering and nonnormality can require a different power calculation. A sample-size target should be based on the experimental unit and realistic residual variability, not the number of fitted grid coordinates.
+
+```{r equivalence-power-reference-r2}
+power_eq <- function(delta,se,m=.3,alpha=.05){
+ lo <- -m+qnorm(1-alpha)*se; hi <- m-qnorm(1-alpha)*se
+ if(lo>=hi) return(0)
+ pnorm((hi-delta)/se)-pnorm((lo-delta)/se)
+}
+stopifnot(power_eq(0,.25)==0,power_eq(0,.05)>.99)
+stopifnot(abs(power_eq(.1,.08)-power_eq(-.1,.08))<1e-12)
+sds <- c(.4,.6)
+# Equal independent groups; known common SD; hypothetical zero difference.
+plan <- expand.grid(n_per_group=c(10,20,40,80),sd=sds)
+plan$se <- plan$sd*sqrt(2/plan$n_per_group)
+plan$power <- mapply(function(s)power_eq(0,s),plan$se)
+plan
+```
+
+An observed equivalence result does not imply high power for a different endpoint or population. Conversely, a wide inconclusive interval is not evidence that the treatments differ substantially; it means the experiment did not resolve the prespecified question. If a trial has insufficient precision, it is preferable to report the unresolved result and plan an improved experiment rather than enlarge the margin after observing the confidence interval. The margin and sample size decisions should be archived with a versioned protocol.
+
+# 8. Statistical significance, practical benefit and family adjustment
+
+Consider the five claims for one effect. A statistically detectable positive difference can be smaller than the practical upper margin. A very large positive effect can satisfy noninferiority and benefit while failing equivalence. A negative effect can be statistically detectable and still fall within the equivalence region if precisely measured. A result can be inconclusive for all substantive directions. These possibilities are not logical contradictions because each test has a different null. A table that supplies only one label such as significant or nonsignificant loses the information needed to distinguish them.
+
+The following hypothetical normal-reference exercise uses symmetric margins .3 and four effects. It computes the five p-values explicitly, then applies Holm across the entire family of 20 p-values. The input estimates and standard errors are chosen for demonstration. The purpose is to compare an independently calculated reference with the interpretation of the stored package results, not to recommend any particular adjustment family for every research problem.
+
+```{r five-claim-family-r2}
+E <- c(small_precise=.12,large=.8,negative=-.55,uncertain=.05)
+S <- c(.03,.1,.08,.35); L <- -.3; U <- .3
+pL <- pnorm((E-L)/S,lower.tail=FALSE)
+pU <- pnorm((E-U)/S)
+P <- cbind(equivalence=pmax(pL,pU),benefit=pnorm((E-U)/S,lower.tail=FALSE),
+           harm=pnorm((E-L)/S),noninferiority=pL,difference=2*pnorm(-abs(E/S)))
+Q <- matrix(p.adjust(as.vector(P),method="holm"),nrow=nrow(P),dimnames=dimnames(P))
+stopifnot(all(Q+1e-15>=P),Q["small_precise","equivalence"]<.05,
+          Q["large","benefit"]<.05,Q["negative","harm"]<.05,
+          all(Q["uncertain",]>.05))
+Q
+```
+
+The choice of claim family matters. In an analysis with a single prespecified primary noninferiority claim, one may use a procedure designed specifically for that claim rather than assert that the package's five-claim family is universally necessary. The current interface reports the five claims and its specified adjustment across them; disclose this if using it. An adjusted classification must be derived from the adjusted p-values, not from the displayed unadjusted TOST interval. A result may have an individual 90 percent interval inside the practical region but fail the family-adjusted equivalence test. The appropriate language is that the individual analysis supports equivalence but the declared family-level criterion was not met.
+
+For a simultaneous multi-outcome claim, the logical structure matters as much as the number of outcomes. To claim that all endpoints are within their margins, a global intersection claim is different from asserting equivalence for each endpoint separately or asserting equivalence for at least one endpoint. Use an inference procedure that matches the intended error criterion. Do not interpret a vector of marginal confidence intervals as a joint confidence region. The current implementation's adjustment is explicit and finite; it is not a universal multiple-objective decision engine. A bespoke protocol should state which conclusions are confirmatory and which are exploratory.
+
+# 9. Relative effects and changing direction
+
+For two positive means, the log ratio is often natural because swapping the reference negates the log effect. Suppose a low-input strategy yields 98 percent of the reference, and consumes 85 percent of the reference water. On the original scales, yield ratio .98 is near one and water ratio .85 is favorable if lower water consumption is desirable. A joint decision needs both directions represented correctly. For water savings, use the reciprocal ratio $1/.85\approx1.1765$ or equivalently $-\log(.85)$ on the analysis scale. If the acceptable original water-use ratio range is (.8,1.05), reversing the direction gives $(1/1.05,1/.8)$, not the original boundaries. Negate the log boundaries in reverse order. The standard error of the log effect is unchanged by sign reversal, provided it was already computed correctly on the log scale.
+
+```{r orientation-r2}
+ratio <- .85; bounds <- c(.8,1.05)
+log_effect <- log(ratio)
+reversed <- -rev(log(bounds))
+stopifnot(abs(exp(-log_effect)-1/ratio)<1e-12,
+          max(abs(exp(reversed)-1/rev(bounds)))<1e-12)
+```
+
+A margin of ten percent in each direction on the original scale is not symmetric on the log scale. A symmetric log margin $\pm\log(1.1)$ corresponds to the reciprocal lower bound $1/1.1$, approximately .9091, and upper bound 1.1. A lower ratio of .9 and upper of 1.1 is a different region and may be scientifically appropriate; do not force symmetry unless justified. When a response can be zero or negative, the ratio may be undefined or scientifically misleading. Use an additive scale or a separately justified transformation. For net photosynthesis near its compensation point, an apparent large percent change can correspond to a very small absolute flux difference and can change sign. An additive physical margin is usually more interpretable for that question.
+
+# 10. Joint posterior draws and decision uncertainty
+
+Posterior practical relevance uses aligned draw-wise effects. Consider six hypothetical posterior draws for two outcomes, yield and water saving. Suppose each outcome has five of six draws inside its own region. If their exceptional draws occur on different rows, the joint interior probability is four of six; if they occur on the same row, it is five of six. Marginal probabilities alone do not distinguish these possibilities. More generally, for two events with probabilities $p_1,p_2$, their joint probability lies between $\max(0,p_1+p_2-1)$ and $\min(p_1,p_2)$. Multiplying marginals assumes independence, which may not hold for outcomes from the same posterior model. The current function reports marginal region fractions. The following joint exercise is an independent post-processing calculation, not a new package feature.
+
+```{r posterior-joint-r2}
+D <- cbind(yield=c(.05,.1,-.05,0,.12,.4),water=c(.4,.1,.02,0,-.1,.12))
+inside <- D>-.3&D<.3
+stopifnot(all(colMeans(inside)==5/6),mean(apply(inside,1,all))==4/6)
+D2 <- D; D2[,2] <- rev(D2[,2])
+stopifnot(all(colMeans(D2>-.3&D2<.3)==5/6),mean(apply(D2>-.3&D2<.3,1,all))==5/6)
+```
+
+The second matrix deliberately changes the pairing while preserving the marginal samples, to demonstrate why independently sorting or permuting the draws is invalid for real posterior effects. Use the original joint posterior rows from the model, including correlations between predicted outcomes. For MCMC draws, the nominal number of rows is not the effective number of independent observations. The Monte Carlo standard error of a region probability depends on autocorrelation in its indicator sequence. For independent draws with probability .95 and 1000 effective independent draws, the approximate binomial standard error is $\sqrt{.95(.05)/1000}\approx.00689$. This is a reference approximation; a real chain can require an indicator-specific ESS calculation. Precision of a posterior region probability does not establish correctness of the prior, likelihood, or sampling model.
+
+## 10.1. Decision loss as an additional scientific layer
+
+An action can be justified by expected utility rather than a universal posterior probability threshold. Suppose a decision incurs a loss of 100 units when an unacceptable yield loss occurs, while declining the low-input strategy costs 10 units when it would have been acceptable. With a posterior probability $p$ of an unacceptable yield loss, expected loss of adoption in this simplified binary model is $100p$; expected loss of refusal is $10(1-p)$. Adoption minimizes this hypothetical loss when $p<10/110$. This illustrative threshold is not a package default, and a real decision can have graded consequences, uncertainty in costs and multiple constraints. A probability of equivalence is not automatically a sufficient statistic for optimal agronomic decisions. Report the model, region probabilities and the separate loss assumptions.
+
+**Problem 4.** With an estimate of zero and an unadjusted 90 percent interval $[-.4,.4]$, can equivalence be declared for margins $(-.3,.3)$? Solution: no; the interval extends beyond both boundaries. It also does not establish a meaningful difference from zero. More precise data are needed to resolve the claim.
+
+**Problem 5.** A yield difference of +.8 Mg/ha is precisely estimated and the upper practical margin is .3. Solution: evidence may support benefit and noninferiority but not equivalence. The magnitude exceeds the declared region; a favorable effect is not a failure of the treatment.
+
+**Problem 6.** Two endpoints have marginal interior probabilities .9 and .8. Solution: without their joint dependence, the joint probability can be anywhere from .7 to .8. Under independence it would be .72, but that assumption requires justification. Compute joint probabilities from aligned draws when available.
+
+**Problem 7.** A ratio estimate is 1.05 with standard error .02 on the log scale. Solution: use $\log(1.05)$ and .02 for inference on that scale. The reciprocal effect is $-\log(1.05)$ with unchanged SE and reciprocally transformed margins. Do not submit 1.05 with a log-scale SE as an additive effect.
+
+In a manuscript, report the primary hypothesis, direction, margin rationale, exact effect units, inference procedure and multiplicity family. Provide the actual estimates and intervals rather than only labels. Keep posterior probabilities and frequentist adjusted p-values in separate sections, because they answer different questions. For a management recommendation, report economic or ecological assumptions separately from the statistical evidence. The hypothetical calculations here are independent references; native package execution, actual posterior diagnostics and rendering are pending.
+
+## 10.2. A two-endpoint agronomic decision protocol
+
+Consider a hypothetical irrigation trial in which the candidate strategy is intended to save water without materially reducing yield. Define yield difference as candidate minus reference in Mg/ha and water saving as reference minus candidate in mm, so positive values are desirable for both. Suppose the investigators declare a yield noninferiority margin of -.2 Mg/ha and require water saving greater than 15 mm. These are hypothetical criteria, not field recommendations. A result can support yield noninferiority without demonstrating sufficient water saving, or show a large saving while yield remains uncertain. A conclusion that the strategy meets both criteria requires evidence for both parts of the declared rule. Neither the absence of a significant yield loss nor a statistically detectable water saving of just 1 mm satisfies the stated scientific aim.
+
+Suppose illustrative yield and saving estimates are -.04 Mg/ha and 22 mm, with SE .06 and 5 mm. Under a known normal reference, the one-sided lower confidence limits at level .95 are -.04 minus $1.645(.06)$, approximately -.139, and 22 minus $1.645(5)$, approximately 13.78. The yield limit exceeds -.2, but the saving limit does not exceed 15. Therefore the two unadjusted individual criteria do not both pass. A family-level procedure may impose further conditions; it cannot make the unsupported water-saving claim stronger merely by adjustment. This independent example is not a call to `nl_practical_effect()` with a positive lower margin, which would violate its straddle-zero boundary contract. A saving benefit can be expressed using its positive upper boundary and a separate justified negative lower boundary for the five-claim interface.
+
+```{r irrigation-decision-r2}
+E <- c(yield=-.04,saving=22); S <- c(.06,5)
+LB <- E-qnorm(.95)*S
+stopifnot(LB[1]>-.2,LB[2]<15)
+```
+
+If repeated seasons are relevant to deployment, estimate uncertainty appropriate to the season-level or plot-level experimental structure. A margin justified for a high-value irrigated crop may not be transferable to a rainfed crop or a different market price. Report the population and production environment in which the criteria were defined. A successful practical claim does not replace the evaluation of long-term soil effects, economic volatility or the feasibility of implementing the strategy. These are additional scientific or management considerations rather than hidden parts of the p-value.
+
+## 10.3. Reporting exploratory margin sensitivity
+
+An analyst can present a sensitivity curve showing the smallest symmetric margin that would contain an unadjusted confidence interval. For an interval with endpoints $l,u$, that threshold is $\max(|l|,|u|)$, with a strict inequality required for containment in an open practical region. This is a description of precision, not a scientifically justified tolerance. For an interval $[-.12,.24]$, the smallest boundary magnitude approached is .24. A declared margin of .20 would not support equivalence, even if a post hoc margin of .25 would. Label any margin-sensitivity analysis exploratory and preserve the primary decision. It is inappropriate to select the margin solely to obtain the desired conclusion.
+
+If the study uses a ratio scale, the corresponding sensitivity should be calculated on the log scale or with explicitly asymmetric original-scale boundaries. Round only for display. If posterior probabilities are shown across different candidate regions, use the same aligned draws and maintain strict boundary definitions. The resulting curve describes the dependence of the posterior region fraction on the chosen tolerance; it is not a calibration proof and does not certify that the chosen region is scientifically defensible. This sensitivity analysis is most useful when stakeholders have already identified a plausible range of tolerances.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F39 | Practical relevance {#fig-f39}
+
+```{r infographic-f39-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F39. Frequentist equivalence and Bayesian practical relevance are different inferential procedures that require prespecified scientifically meaningful margins.", fig.alt="Three-panel conceptual diagram: horizontal difference scale with prespecified lower and upper equivalence margins and a confidence interval entirely inside. separate interval overlapping a margin, inconclusive. posterior density with shaded ROPE, probability mass not a p-value.", error=FALSE}
+knitr::include_graphics("figures/F39_practical_relevance.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

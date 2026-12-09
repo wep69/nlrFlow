@@ -4,7 +4,7 @@
 \alias{nl_register_engine}
 \title{Register a custom fitting engine}
 \usage{
-nl_register_engine(name, fit_fn, predict_fn, validate_fn = NULL)
+nl_register_engine(name, fit_fn, predict_fn, validate_fn = NULL, version = "unspecified")
 }
 \arguments{
 \item{name}{Engine name (e.g., "torch", "jax")}
@@ -13,8 +13,11 @@ nl_register_engine(name, fit_fn, predict_fn, validate_fn = NULL)
 
 \item{predict_fn}{Function(object, newdata) that returns predictions}
 
-\item{validate_fn}{Function(object) that returns a list with diagnostics, or NULL}
+\item{validate_fn}{Function(object) returning a diagnostic list with optional scalar logical \code{converged}, or NULL. The callback is an adapter assertion.}
+\item{version}{Adapter version string, or "unspecified".}
 }
+\value{TRUE invisibly on successful registration.}
+\details{Built-in names and duplicate registrations are refused. New fits capture their adapter for prediction.}
 \description{
 Adds a new backend engine that can be used with \code{nl_fit()}.
 }

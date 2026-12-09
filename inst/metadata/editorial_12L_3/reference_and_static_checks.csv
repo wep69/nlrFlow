@@ -1,0 +1,111 @@
+group,check,status
+SVG,F11 ratio 3:2,PASS
+SVG,F11 vector paths and no raster,PASS
+SVG,F11 title and accessible description,PASS
+SVG,F11 text and footer,PASS
+SVG,F11 no scripts or external href,PASS
+SVG,F12 ratio 3:2,PASS
+SVG,F12 vector paths and no raster,PASS
+SVG,F12 title and accessible description,PASS
+SVG,F12 text and footer,PASS
+SVG,F12 no scripts or external href,PASS
+SVG,F13 ratio 3:2,PASS
+SVG,F13 vector paths and no raster,PASS
+SVG,F13 title and accessible description,PASS
+SVG,F13 text and footer,PASS
+SVG,F13 no scripts or external href,PASS
+SVG,F14 ratio 3:2,PASS
+SVG,F14 vector paths and no raster,PASS
+SVG,F14 title and accessible description,PASS
+SVG,F14 text and footer,PASS
+SVG,F14 no scripts or external href,PASS
+SVG,F15 ratio 3:2,PASS
+SVG,F15 vector paths and no raster,PASS
+SVG,F15 title and accessible description,PASS
+SVG,F15 text and footer,PASS
+SVG,F15 no scripts or external href,PASS
+SVG,F16 ratio 3:2,PASS
+SVG,F16 vector paths and no raster,PASS
+SVG,F16 title and accessible description,PASS
+SVG,F16 text and footer,PASS
+SVG,F16 no scripts or external href,PASS
+SVG,F17 ratio 3:2,PASS
+SVG,F17 vector paths and no raster,PASS
+SVG,F17 title and accessible description,PASS
+SVG,F17 text and footer,PASS
+SVG,F17 no scripts or external href,PASS
+SVG,F18 ratio 3:2,PASS
+SVG,F18 vector paths and no raster,PASS
+SVG,F18 title and accessible description,PASS
+SVG,F18 text and footer,PASS
+SVG,F18 no scripts or external href,PASS
+SVG,F19 ratio 3:2,PASS
+SVG,F19 vector paths and no raster,PASS
+SVG,F19 title and accessible description,PASS
+SVG,F19 text and footer,PASS
+SVG,F19 no scripts or external href,PASS
+SVG,F20 ratio 3:2,PASS
+SVG,F20 vector paths and no raster,PASS
+SVG,F20 title and accessible description,PASS
+SVG,F20 text and footer,PASS
+SVG,F20 no scripts or external href,PASS
+STATIC,20 distinct SVG files,PASS
+STATIC,100 exports,PASS
+STATIC,48 vignettes,PASS
+STATIC,124 Rd files,PASS
+STATIC,all mapped source files exist,PASS
+F11,gross origin,PASS
+F11,net origin,PASS
+F11,compensation,PASS
+F11,initial slope,PASS
+F11,monotonic and below asymptote,PASS
+F11,net asymptote,PASS
+F12,QQ coordinates ordered,PASS
+F12,upper tail above reference and lower below,PASS
+F12,highlighted leverage and influence within schematic scales,PASS
+F13,constant pair mean,PASS
+F13,constant standardized residual,PASS
+F13,varying pair mean,PASS
+F13,varying standardized residual,PASS
+F13,constant spread,PASS
+F13,varying spread,PASS
+F14,row partition leaks groups,PASS
+F14,group split has no shared groups,PASS
+F14,both train and test present,PASS
+F15,quadrature at time 0,PASS
+F15,bounded marginal at 0,PASS
+F15,quadrature at time 4,PASS
+F15,bounded marginal at 4,PASS
+F15,quadrature at time 8,PASS
+F15,bounded marginal at 8,PASS
+F15,quadrature at time 10,PASS
+F15,bounded marginal at 10,PASS
+F15,quadrature at time 12,PASS
+F15,bounded marginal at 12,PASS
+F15,quadrature at time 16,PASS
+F15,bounded marginal at 16,PASS
+F15,quadrature at time 20,PASS
+F15,bounded marginal at 20,PASS
+F15,marginal differs from typical away from symmetry point,PASS
+F16,CDF at quantile 0.1,PASS
+F16,CDF at quantile 0.5,PASS
+F16,CDF at quantile 0.9,PASS
+F16,ordered quantiles,PASS
+F16,mean above median,PASS
+F16,Huber continuity at threshold,PASS
+F16,check loss asymmetric,PASS
+F17,censored records retained,PASS
+F17,censored count,PASS
+F17,truncated count,PASS
+F17,truncated density integral,PASS
+F18,measurement relation,PASS
+F18,response relation,PASS
+F18,nonlinear latent and measured function differ,PASS
+F19,row count preserved,PASS
+F19,replacement can repeat rows,PASS
+F19,unique sampled copy ids,PASS
+F19,all whole trajectories retained,PASS
+F19,B repeated as separate copies,PASS
+F20,prediction wider under stated Gaussian example,PASS
+F20,variance addition,PASS
+F20,central Gaussian nominal probability,PASS

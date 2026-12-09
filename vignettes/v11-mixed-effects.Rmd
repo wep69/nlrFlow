@@ -1,4 +1,7 @@
 ---
+resource_files:
+  - figures/F14_experimental_dependence.png
+  - figures/F15_nonlinear_mixed_effects.png
 title: "Nonlinear mixed-effects models"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,6 +15,13 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
+## Learning objectives and prerequisites
+
+Readers should explain population and unit-specific nonlinear curves, separate fixed and random parameters, identify the independent experimental unit, and describe predictions for existing versus new groups. Review the GNLS tutorial first.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
+
 ```{r eval=FALSE}
 a <- nl_data("agronomy_growth")
 # Fixed cultivar effects may act on nonlinear parameters; random effects preserve block/subject structure.
@@ -19,3 +29,240 @@ nl_mixed(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,fixed=list(Asym~cultivar,k~
 nl_capabilities()
 nl_teach("logistic")
 ```
+
+
+## Hierarchical response models
+
+A nonlinear mixed-effects model can represent biological heterogeneity through unit-specific parameters: $y_{ij}=f(t_{ij},\theta_i)+\epsilon_{ij}$, with $\theta_i$ determined by fixed treatment effects and random deviations. The random effects are latent, not observed unit-level coefficients. Their distribution describes a population of units under the model. Measurement errors describe deviations from a unit's trajectory, potentially with a separate variance and correlation law. A plant, animal or soil core supplies a trajectory; a block may represent shared experimental conditions. Model the allocation and measurement structure, not just the most convenient ID column.
+
+For a positive rate, the parameterization $k_i=\exp(\beta+b_i)$ avoids negative rates under a Gaussian random effect $b_i$. If $b_i\sim N(0,\omega^2)$, then $\exp(\beta)$ is the median rate, not its mean, which equals $\exp(\beta+\omega^2/2)$. Likewise the expected trajectory across random effects generally differs from the trajectory at mean or zero random effects. This is a consequence of nonlinearity, not a software discrepancy. The prediction question must specify whether the group is already measured, new, or averaged over the target population.
+
+## Worked calculation: typical versus marginal trajectory
+
+Let $k$ take values 0.1 and 0.5 with equal probability in a two-point illustrative population, and let $f(t,k)=10(1-e^{-kt})$. At time 5, the population response is the average of the two curves, whereas the plug-in response uses the mean rate 0.3. Concavity in $k$ means the plug-in response is larger. The two-point example is chosen for transparency and is not the Gaussian random effect law fitted by `nlme`.
+
+```{r mixed-population-reference}
+f <- function(t,k) 10*(1-exp(-k*t))
+mu <- mean(f(5,c(.1,.5)))
+plug <- f(5,.3)
+stopifnot(plug>mu)
+c(population=mu,plug_in=plug)
+```
+
+## Laboratory: random asymptotes in repeated plants
+
+Use a synthetic trial with a plant-specific positive asymptote and common rate. The example assigns treatments to plants, not rows. The optional `nlme` engine estimates Gaussian random deviations on the log asymptote in the specified model. A random intercept on the response would describe a different biology.
+
+```{r mixed-plant-lab, eval=FALSE}
+set.seed(1211)
+u <- data.frame(plant=factor(1:24),tr=factor(rep(c("A","B"),each=12)),
+                b=rnorm(24,0,.15))
+d <- merge(expand.grid(plant=u$plant,t=seq(1,20,length.out=10)),u,by="plant")
+d$y <- exp(log(10)+.2*(d$tr=="B")+d$b)*(1-exp(-.2*d$t))+rnorm(nrow(d),0,.2)
+fit <- nl_mixed(y~exp(a)*(1-exp(-exp(lk)*t)),d,
+                fixed=list(a~tr,lk~1),random=a~1|plant,
+                start=c(log(10),.2,log(.2)))
+summary(fit$fit)
+```
+
+Inspect native convergence, estimated random-effect covariance, residual scale and the precision of fixed effects. A variance estimated close to zero is a boundary problem, not ordinary evidence that units are identical. Adding a random rate and covariance requires information on the rising part of the curve for each unit. Partial pooling improves stability only under its distributional assumptions. Too few groups or narrow within-group time windows can leave fixed and random effects poorly identified. Do not fit separate curves per plant, extract parameters, and analyze them as equally precise independent measurements without accounting for their different estimation uncertainty.
+
+## Prediction and validation protocol
+
+For an existing plant, early observations may inform its conditional random effect. For an unseen plant, that estimate is unavailable. Prediction can set random effects to zero to describe a typical unit, integrate over their population distribution to describe a marginal mean, or simulate a new random effect and new observation to describe predictive variability. Distinguish all three. Holding out random rows from an existing plant does not evaluate generalization to a new plant. A grouped split holds out entire plants; if the deployment target is a new farm, the group split should occur at the farm level. The current `nl_cv` contract does not implement arbitrary NLME refitting, so an external design-aware workflow is required. Do not claim that the fixed-effect `nl_curve_contrast` adapter handles NLME inference.
+
+## Solved exercises
+
+**Exercise 1.** A trial has five blocks, two plots per treatment per block and six dates per plot. Are the dates six replicates? No. Dates are repeated measurements; plot IDs and block structure determine independent experimental information. Define the unit-level target and account for both design and residual dependence.
+
+**Exercise 2.** A new-group prediction interval excludes random-effect uncertainty because the random effect was set to zero. What is the correct interpretation? It is conditional on a zero deviation, not a predictive interval for a randomly drawn unit. Simulate the new-unit effect and observation error under a justified model to address the latter target.
+
+**Exercise 3.** An optimizer reports success with a nearly singular random-effects covariance. Should all estimated correlations be interpreted biologically? No. Investigate parameter scaling, model redundancy, within-unit coverage, boundary estimates and alternatives. A numerical solution is not a guarantee of estimability.
+
+## Further reading and planned figures
+
+Consult the [nlme reference manual](https://CRAN.R-project.org/package=nlme) for fixed and random formula syntax. Planned F14 will show block, plot and repeated observation IDs. Planned F15 will contrast typical, unit-specific and population-averaged curves without claiming they coincide. The native backend, covariance and prediction examples remain to be executed. Proceed to the Bayesian tutorial for posterior treatment of random effects.
+
+## Deriving a hierarchical likelihood and understanding pooling
+
+### From conditional curves to the likelihood of the population
+
+For independent experimental units indexed by $i$, let the latent parameter deviation be $b_i$ with density $p(b_i\mid\Omega)$ and let the vector of measurements have conditional density $p(y_i\mid b_i,\beta,\Sigma_i)$. The marginal likelihood for fixed parameters and variance components is the product of integrals $\int p(y_i\mid b_i,\beta,\Sigma_i)p(b_i\mid\Omega)\,db_i$. Unlike a model with only linear predictors and Gaussian components, the integrals need not have closed form when the curve is nonlinear in $b_i$. Numerical approximations, linearizations, quadrature and stochastic approximation can lead to different computational behavior. The actual estimator is defined by the backend, not by the word mixed alone. A convergence message should be interpreted in the context of the method, tolerance and gradient or likelihood evidence that it provides. The package includes distinct native routes; they do not establish that every random-effect distribution or residual structure is implemented by every engine.
+
+The covariance $\Omega$ describes variation of latent parameters across units. The covariance $\Sigma_i$ describes residual dependence within the unit after conditioning on its trajectory. A random asymptote can induce increasing covariance between late measurements, even if conditional measurement errors are independent. A random time shift induces strong covariance in the transition region of a sigmoid, where the derivative with respect to time is large. Residual AR correlation may also create dependence, but it has a different biological interpretation. With few measurements per unit, several mechanisms can fit the same observed covariance. Estimate only a scientifically motivated structure and report whether information is sufficient to separate its components. Do not interpret a correlation between two estimated empirical random effects as the population random-effect correlation without accounting for shrinkage and estimation uncertainty.
+
+### A transparent conditional Gaussian reference
+
+For a curve with known shape $g(t)$ and a normally distributed random amplitude, write $Y_{ij}=(A+b_i)g(t_j)+e_{ij}$, with $b_i\sim N(0,\omega^2)$ and independent $e_{ij}\sim N(0,\sigma^2)$. The residual vector after subtracting the fixed curve is $r_i=y_i-Ag_i$. Completing the square shows that the conditional distribution of $b_i$ given its observations has variance $v_i=(\omega^{-2}+g_i^\mathsf{T}g_i/\sigma^2)^{-1}$ and mean $m_i=v_i g_i^\mathsf{T}r_i/\sigma^2$. This is exact conditional on the known hyperparameters. It is a useful reference because the shape is nonlinear in time but the amplitude enters linearly. A fully nonlinear model with positive lognormal amplitude does not have this exact conditional normal law. The example does not impose positivity and should not be deployed where negative amplitudes are unacceptable.
+
+The independent unit-specific least-squares deviation estimate is $\widehat b_i=g_i^\mathsf{T}r_i/(g_i^\mathsf{T}g_i)$. Its conditional mean after pooling is multiplied by the shrinkage factor $\omega^2 g_i^\mathsf{T}g_i/(\sigma^2+\omega^2g_i^\mathsf{T}g_i)$. The factor tends to one for a highly informative trajectory and tends to zero when the measurements say little about the amplitude. It depends on the design through the shape values, not just the number of observations. Two plants observed at four dates can receive very different pooling if one is measured early and the other late. This is not a defect; it is the consequence of estimating latent variables under the population model. However, if the population distribution is wrong or treatment effects are omitted, pooling toward a common mean can introduce systematic errors.
+
+## Worked laboratory: early versus late observations
+
+Take $g(t)=1-e^{-0.2t}$, $A=10$, $\omega=1$ and $\sigma=0.5$. For two hypothetical plants with identical true deviations of 2, construct observations exactly equal to their expected conditional curves. Use early times 1, 2, 3 and 4 for one plant and late times 12, 16, 20 and 24 for the other. The least-squares deviation is 2 in both datasets. The conditional Gaussian mean differs because the late times contain more information about amplitude. This is a deliberately noiseless reference dataset evaluated under a noisy measurement model; the calculation is not an estimate of field-level variability.
+
+```{r r2-hierarchical-pooling-reference}
+post <- function(t) {
+  g <- -expm1(-.2*t); r <- 2*g
+  v <- 1/(1+sum(g^2)/.25); m <- v*sum(g*r)/.25
+  c(unpooled=sum(g*r)/sum(g^2),conditional=m,variance=v)
+}
+z <- rbind(early=post(1:4),late=post(c(12,16,20,24)))
+stopifnot(z["early","conditional"]<z["late","conditional"],
+          z["early","variance"]>z["late","variance"])
+z
+```
+
+For an existing plant and a future time $t_*$, the conditional mean of its latent curve is $(A+m_i)g(t_*)$ and the variance conditional on the hyperparameters is $v_i g(t_*)^2$. A new measurement adds $\sigma^2$. For a new independent plant, replace $m_i$ by zero and $v_i$ by $\omega^2$; no prior measurements of that new plant are available. To estimate a population mean, integrate across the population distribution rather than simulating one new plant and treating its trajectory as the mean. In this linear-in-amplitude example the typical and marginal means coincide; with a lognormal amplitude they do not. Fixed-effect and variance-component uncertainty must also be propagated for a full analysis of estimated population quantities. The simple formulas cannot be attached directly to an arbitrary `nl_mixed()` result.
+
+### Specify random effects before adding covariance parameters
+
+A practical starting model may allow a random amplitude with a common rate and inflection time. Plot trajectories for each unit and determine whether differences principally concern scale, horizontal displacement, or shape. A random rate may require observations during the steep portion of the curve. A random time shift cannot be identified well if all measurements occur after saturation. A full covariance matrix for three random parameters contains six unique variance and covariance terms; a diagonal matrix contains three. Estimating a correlation near one or negative one can signal that the selected random-effect directions are weakly separated. It can also reflect a real population pattern, but interpreting it requires independent evidence and sensitivity to covariance parameterization. Standard likelihood-ratio tests involving zero variances have boundary complications; routine chi-squared reference distributions may be inappropriate. Prefer a carefully justified test, simulation or profile analysis rather than an automatic significance statement.
+
+For nested blocks and plants, decide which levels are random and which levels represent fixed experimental strata. Crossed factors such as farms and laboratories are not nested merely because one identifier is listed first. A model with random block effects should not assign the same block number across unrelated farms unless that grouping is intentional. Use globally unique identifiers or a verified nesting specification. In incomplete experiments, missingness may depend on latent growth or mortality; a conventional mixed likelihood is not automatically valid under informative dropout. Record whether a plant stopped contributing because of an outcome-related event, a scheduled destructive measurement or a lost record. These situations require different interpretation and potentially different models.
+
+## A design-aware analysis and reporting sequence
+
+For an independent validation dataset, define whether new groups are truly new, whether some early measurements will be available and whether the target is a population mean or new-observation distribution. Fix a training-only pipeline for starts, model selection and covariate scaling. For each held-out group, record the predictions for the declared target and their errors; if the method cannot return the target, mark it unavailable rather than substituting a conditional prediction. Use equal group weights when the target is a randomly selected unit. If groups differ substantially in size, also report row-weighted metrics for comparison, but do not mix their interpretations. Include predicted trajectories with uncertainty and observed units where possible. When treatment is allocated at plot level, inference and validation should reflect plot-level independence even when plant-level trajectories are modeled. Treatment comparisons between marginal curves require joint integration over random effects; fixed-effect differences are not automatically equivalent to marginal response contrasts.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Median and mean of a positive random rate
+
+**Question.** A log rate has fixed mean log 0.2 and random-effect SD 0.5. Calculate the median rate and marginal mean rate.
+
+**Solution.** The median is 0.2 and the mean is $0.2e^{0.5^2/2}=0.22663$. Their difference follows from the lognormal transform, not estimation bias.
+
+**Scientific interpretation.** The mean of the rate is not the rate of the mean trajectory. Time to a response fraction is an inverse-rate function and has another induced distribution.
+
+**Extension for the reader.** Simulate random rates and calculate the time to half saturation for each plant. Compare the population median half-time with the half-time computed at the mean rate.
+
+### Problem 2: Random amplitude induces time-dependent covariance
+
+**Question.** A conditional curve is $(A+b)g(t)$ with variance of b equal to 4 and independent observation variance 0.25. At two dates shape values are 0.2 and 0.8. Compute marginal covariance and variances.
+
+**Solution.** The covariance is $4(0.2)(0.8)=0.64$. Variances are $4(0.2)^2+0.25=0.41$ and $4(0.8)^2+0.25=2.81$. The correlation is 0.59626.
+
+**Scientific interpretation.** The same random amplitude induces dependence and heteroscedasticity even with independent conditional errors. An additional residual AR structure should be justified, not added automatically.
+
+**Extension for the reader.** At early times the random amplitude contributes little to response variability; late measurements identify it more strongly. Design the schedule according to the random parameters of interest.
+
+### Problem 3: Shrinkage with one weak measurement
+
+**Question.** For a random amplitude with SD 2 and measurement SD 1, consider a single residual r=1 at shape value 0.25. Compute the unpooled and pooled deviation under the Gaussian reference.
+
+**Solution.** The unpooled estimate is 4. The posterior conditional variance is $1/(1/4+0.25^2)=3.2$ and its mean is $3.2(0.25)=0.8$. The shrinkage factor is 0.2.
+
+**Scientific interpretation.** This conditional mean is not a directly measured coefficient. It combines a population model and weak information from one measurement. Using it as an error-free observation in a second analysis would be misleading.
+
+**Extension for the reader.** Add a measurement at shape value 0.9, derive the new conditional variance, and explain why the timing provides additional amplitude information.
+
+### Problem 4: Population versus individual prediction
+
+**Question.** A random-amplitude model has population mean 10, random-amplitude variance 1, observation variance 0.25 and shape value 0.8. An existing plant has conditional deviation mean 1.5 and variance 0.2. Compare the two latent mean predictions and observation variances.
+
+**Solution.** The new-plant mean is 8 and its future observation variance is $0.8^2+0.25=0.89$. The existing-plant mean is 9.2 and its future observation variance is $0.2(0.8)^2+0.25=0.378$.
+
+**Scientific interpretation.** Both calculations condition on known population parameters. The smaller existing-plant variance reflects information already available about that plant, not necessarily better generalization.
+
+**Extension for the reader.** For an external validation of new plants, do not estimate their random effects from the held-out outcomes. For within-plant forecasting, use only measurements available before the forecast time.
+
+### Problem 5: A near-singular random-effects covariance
+
+**Question.** Suppose standardized random deviations in two parameters have correlation 0.99. Compute the covariance eigenvalues and condition number.
+
+**Solution.** The eigenvalues are 1.99 and 0.01; the condition number is 199. A direction has much smaller estimated population variability than the other.
+
+**Scientific interpretation.** This pattern could arise from compensating parameters or a real population constraint. With few groups, estimated correlations can be very unstable. Boundary inference requires special care.
+
+**Extension for the reader.** Compare a diagonal covariance and a model using an explicitly meaningful shared latent factor. Assess whether independent measurements can distinguish those directions.
+
+### Problem 6: Unit-specific differences with different dates
+
+**Question.** Two plants each have three measurements. Shape values for plant A are 0.1,0.2,0.3 and for B are 0.7,0.8,0.9. Under the Gaussian amplitude reference, compare the contributions to information for known unit-specific amplitude.
+
+**Solution.** The sums of squared shape values are 0.14 and 1.94, a ratio of 13.857. The same count of dates supplies very different information.
+
+**Scientific interpretation.** Pooling and standard errors depend on design. Treating independently estimated plant amplitudes as equally reliable discards that information.
+
+**Extension for the reader.** For a random inflection time the informative dates differ; use sensitivity curves rather than simply maximizing late observations.
+
+### Problem 7: Two-level replication
+
+**Question.** An experiment includes six blocks, two treatment plots per block and four plants per plot, measured at five times. Count blocks, plots, plants and readings.
+
+**Solution.** There are six blocks, twelve plots, forty-eight plants and 240 readings. If treatment is assigned to plots, the 240 readings are not 240 independent treatment allocations.
+
+**Scientific interpretation.** The correct model may represent block, plot and plant variation, but the available number of independent levels limits how many covariance parameters can be estimated. A highly complex random-effect structure is not automatically identifiable.
+
+**Extension for the reader.** Draw a nesting diagram and state which unit is held out for new-plot prediction versus new-farm prediction. If there are only six blocks, discuss uncertainty in a block-level validation.
+
+### Problem 8: Correlation of empirical effects after pooling
+
+**Question.** Suppose random amplitude and rate are truly independent, but the fitted curve at early times depends mainly on their product. Why might empirical unit-level estimates appear negatively correlated?
+
+**Solution.** An increase in amplitude can be offset by a decrease in rate with little change in early predicted response. The likelihood ridge and shrinkage influence the joint empirical estimates. Their sample correlation is not a direct estimate of the underlying population covariance.
+
+**Scientific interpretation.** To separate estimation geometry from biological correlation, use simulated data with the actual time design, known independent random effects, and the same fitting procedure. Compare recovered population covariance, not only scatterplots of predicted effects.
+
+**Extension for the reader.** Add measurements near the inflection and late phase and repeat the simulation. If the apparent correlation persists, examine model misspecification and other sources of shared variation.
+
+## Planning a hierarchical growth experiment and validating the estimands
+
+### Separate treatment allocation from measurement hierarchy
+
+Consider a field trial with cultivars randomized to plots within blocks. Several marked plants per plot are measured through time. A plot may share local soil conditions, management and treatment allocation. A plant can also differ from neighboring plants in its own amplitude or time of rapid growth. A hierarchical model may therefore contain both plot-level and plant-level deviations, but the treatment effect remains tied to plot-level allocation. Adding thousands of observations within a small number of plots cannot create new independent allocations. The uncertainty of treatment comparisons depends on the between-plot information and the covariance induced by repeated measurements. In a randomized complete-block design, the investigator may condition on the particular blocks or model them as representative of a broader population, depending on the question. These alternatives define different sources of generalization. State the intended target before declaring random effects.
+
+Repeated nondestructive measurements on the same plant should retain a plant identifier. In a destructive sampling experiment, different plants may be harvested at each date, even if they belong to one plot. The latter design does not create individual plant trajectories across dates. A plant-specific serial correlation fitted across destructive samples with unrelated identifiers would be a scientific error. A plot-level curve can still represent shared conditions, and plot-level repeated sampling may require dependence modeling. Create a data dictionary describing the treatment assignment unit, observation unit, repeated unit and any subsampling. Include the sampling times, missing-data reasons and measurement units. A hierarchical software interface cannot infer these distinctions from the response formula alone.
+
+### A second transparent reference: a shared block and individual deviations
+
+For two treatments measured in each block at a fixed time, suppose the latent response difference is $\delta$ and the responses are $Y_{Aj}=\mu_A+B_j+e_{Aj}$ and $Y_{Bj}=\mu_B+B_j+e_{Bj}$. With independent blocks, a shared block deviation of variance $v_B$ and independent residuals of variance $v_e$, the within-block difference cancels the block term. Its variance is $2v_e$. An analysis ignoring pairing may instead use marginal variances of both responses, summing to $2(v_B+v_e)$. This overstates the variance of the paired difference in this idealized reference. In a nonlinear model with treatment-specific sensitivity to the block effect, cancellation may be incomplete. The correct covariance must be derived from the fitted model and contrast, not from an assumption that all blocks affect both curves equally.
+
+```{r r2-mixed-block-reference}
+vB <- 1.5; ve <- .4
+V <- matrix(c(vB+ve,vB,vB,vB+ve),2)
+a <- c(-1,1)
+stopifnot(all.equal(drop(crossprod(a,V%*%a)),2*ve))
+c(paired=drop(crossprod(a,V%*%a)),independent=sum(diag(V)))
+```
+
+For actual treatment-specific nonlinear curves, evaluate the contrast at a common time or a derived characteristic using the joint parameter uncertainty. The current package does not supply an automatic marginal NLME contrast covering arbitrary nested random effects. A valid external calculation may integrate random effects under an explicitly fitted distribution and propagate fixed and variance parameters through a bootstrap or posterior simulation appropriate to the design. Do not combine two independently generated sets of marginal summaries if the fits share data or parameters. If treatments have different random-effect distributions, the population-averaged contrast requires integrating each treatment distribution separately, including any covariance from shared blocks.
+
+### Diagnostics for variance components and conditional residuals
+
+Inspect conditional residuals after accounting for the estimated unit effects, and compare them with marginal residuals where the backend provides them. Conditional residuals can look small when a complex random-effects structure has absorbed substantial variation; that is not a guarantee of prediction for new plants. Examine whether the distribution of predicted random effects appears compatible with the assumed population law, remembering that the predictions are shrunken and have unequal precision. A normal quantile plot of empirical effects is not a direct test of the latent distribution. A predictive simulation that replicates the full grouping and observation schedule can be more informative. Compare observed and simulated distributions of unit-level maxima, early slopes and late responses. If a fitted model reproduces the average curve but not the between-plant variation, identify which part of the model is inadequate.
+
+Variance-component estimates close to zero, correlations near one in absolute value and unstable fits across reasonable starts all deserve investigation. A more parsimonious covariance structure can be useful if the data do not support a full matrix. However, deleting a random effect merely to obtain a convergence message can change the scientific model and the uncertainty of fixed effects. Record the sequence of model revisions and the reason for each. When comparing different fixed-effect structures, check the likelihood convention and ensure that the comparison is meaningful for the specific estimator. When comparing random-effect structures with boundary parameters, ordinary asymptotic tests may require correction or simulation. If a random effect is not estimable, report that limitation rather than concluding that the underlying source of biological variation is absent.
+
+### An external prediction practicum
+
+Create three distinct validation questions from the same experimental layout. First, predict a future measurement on a plant with known early measurements. Second, predict the latent curve of a new plant in a previously observed plot. Third, predict the observation of a plant in a new plot and block. Each task changes the available information about random effects and shared environmental deviations. A row-wise split can be appropriate for certain interpolation questions, but it would leak group-specific information when evaluating the third task. Use a grouped split reflecting the deployment unit and keep all preprocessing and model selection inside the training partition. Calculate the appropriate population or conditional prediction in each case. If the native prediction method cannot represent new-group uncertainty, mark that target unavailable rather than using a zero-deviation curve as a predictive distribution. The report should show the number of independent held-out groups, their sizes, the scoring weights and a summary of failures. This approach makes the validation question reproducible even when the underlying computation must be performed outside the current adapter.
+
+
+## Complementary reading for the extended laboratories
+
+- [Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS](https://doi.org/10.1007/b98882). Hierarchical nonlinear models.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F14 | Experimental dependence {#fig-f14}
+
+```{r infographic-f14-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F14. Experimental dependence affects inference, resampling and the definition of a valid prediction split.", fig.alt="Three-panel conceptual diagram: three blocks, each containing repeated measurements from identified plots. row split crosses plot boundaries (warning). held-out complete plots or groups for new-group prediction.", error=FALSE}
+knitr::include_graphics("figures/F14_experimental_dependence.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F15 | Nonlinear mixed effects {#fig-f15}
+
+```{r infographic-f15-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F15. For nonlinear mixed models, the curve at typical parameters and the population-averaged response need not coincide.", fig.alt="Three-panel conceptual diagram: common fixed-effect parameter curve and individual conditional curves. random effects distribution feeding conditional trajectories. marginal response averages curves over random effects, not simply curve at mean parameters.", error=FALSE}
+knitr::include_graphics("figures/F15_nonlinear_mixed_effects.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

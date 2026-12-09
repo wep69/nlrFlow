@@ -1,0 +1,21 @@
+12L.2 returncode=0
+Counter({('SVG', 'PASS'): 51, ('MATHEMATICAL', 'PASS'): 42, ('STATIC', 'PASS'): 4})
+TOTAL 97 / 97
+
+
+12L.3 returncode=0
+Counter({('STRUCTURE', 'PASS'): 55, ('REFERENCE', 'PASS'): 55})
+TOTAL 110 / 110
+
+
+12L.4 returncode=0
+Counter({('STRUCTURE', 'PASS'): 75, ('REFERENCE', 'PASS'): 71})
+TOTAL 146 / 146
+FAILURES []
+
+
+12L.5 returncode=0
+Counter({('STRUCTURE', 'PASS'): 85, ('REFERENCE', 'PASS'): 62})
+TOTAL 147 / 147
+FAILURES []
+

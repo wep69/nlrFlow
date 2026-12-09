@@ -1,0 +1,59 @@
+check,status
+row_balanced optimizer,PASS
+row_balanced simplex,PASS
+row_balanced analytic weights,PASS
+row_balanced duality gap,PASS
+row_balanced no worse than vertices,PASS
+unit_balanced optimizer,PASS
+unit_balanced simplex,PASS
+unit_balanced analytic weights,PASS
+unit_balanced duality gap,PASS
+unit_balanced no worse than vertices,PASS
+boundary optimizer,PASS
+boundary simplex,PASS
+boundary analytic weights,PASS
+boundary duality gap,PASS
+boundary no worse than vertices,PASS
+three_interior optimizer,PASS
+three_interior simplex,PASS
+three_interior analytic weights,PASS
+three_interior duality gap,PASS
+three_interior no worse than vertices,PASS
+identical optimizer,PASS
+identical simplex,PASS
+identical analytic weights,PASS
+identical duality gap,PASS
+identical no worse than vertices,PASS
+model0 full convergence,PASS
+model0 AICc correction,PASS
+model0 BIC penalty,PASS
+model0 fold0 convergence,PASS
+model0 fold0 strict chronology,PASS
+model0 fold1 convergence,PASS
+model0 fold1 strict chronology,PASS
+model0 fold2 convergence,PASS
+model0 fold2 strict chronology,PASS
+model1 full convergence,PASS
+model1 AICc correction,PASS
+model1 BIC penalty,PASS
+model1 fold0 convergence,PASS
+model1 fold0 strict chronology,PASS
+model1 fold1 convergence,PASS
+model1 fold1 strict chronology,PASS
+model1 fold2 convergence,PASS
+model1 fold2 strict chronology,PASS
+AICc normalized,PASS
+AICc shift invariant,PASS
+AICc lower IC larger weight,PASS
+future optimizer,PASS
+future duality gap,PASS
+future simplex,PASS
+distinct mixture mean,PASS
+distinct mixture variance,PASS
+distinct nonnegative,PASS
+same mixture mean,PASS
+same mixture variance,PASS
+same nonnegative,PASS
+single mixture mean,PASS
+single mixture variance,PASS
+single nonnegative,PASS

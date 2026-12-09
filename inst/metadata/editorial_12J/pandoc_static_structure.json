@@ -1,0 +1,21 @@
+{
+  "mode": "static parse; R chunk headers temporarily normalized to plain R fences; no knitting or rendering",
+  "pandoc_version": "pandoc 3.1.11.1",
+  "blocks": {
+    "EN": {
+      "CodeBlock": 33,
+      "Header": 32,
+      "Para": 89,
+      "Table": 4,
+      "OrderedList": 1
+    },
+    "PT": {
+      "CodeBlock": 33,
+      "Header": 32,
+      "Para": 89,
+      "Table": 4,
+      "OrderedList": 1
+    }
+  },
+  "equal": true
+}

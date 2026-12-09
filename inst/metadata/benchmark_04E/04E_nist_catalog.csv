@@ -1,0 +1,28 @@
+case,difficulty,status,source
+Misra1a,Lower,FIXTURE_TRANSCRIBED; independent reference executed; native R NOT RUN,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Chwirut2,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Chwirut1,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Lanczos3,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Gauss1,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Gauss2,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+DanWood,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Misra1b,Lower,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Kirby2,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Hahn1,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Nelson,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+MGH17,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Lanczos1,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Lanczos2,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Gauss3,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Misra1c,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Misra1d,Average,FIXTURE_TRANSCRIBED; independent reference executed; native R NOT RUN,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Roszman1,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+ENSO,Average,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+MGH09,Higher,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Thurber,Higher,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+BoxBOD,Higher,FIXTURE_TRANSCRIBED; independent reference executed; native R NOT RUN,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Rat42,Higher,FIXTURE_TRANSCRIBED; independent reference executed; native R NOT RUN,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+MGH10,Higher,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Eckerle4,Higher,FIXTURE_TRANSCRIBED; independent reference executed; native R NOT RUN,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Rat43,Higher,FIXTURE_TRANSCRIBED; independent reference executed; native R NOT RUN,https://itl.nist.gov/div898/strd/nls/nls_main.shtml
+Bennett5,Higher,PENDING acquisition and formula verification,https://itl.nist.gov/div898/strd/nls/nls_main.shtml

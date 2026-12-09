@@ -4,23 +4,35 @@
 \alias{nl_contrast}
 \title{Linear contrasts of nonlinear parameters}
 \usage{
-nl_contrast(object, L, level = 0.95)
+nl_contrast(object, L = NULL, level = 0.95, covariance = "model", cluster = NULL, null = 0,
+adjust = "none", joint = FALSE, functional = NULL, gradient = NULL, design_confirmed = FALSE)
 }
 \arguments{
 \item{object}{An \code{nlrfit}.}
 
-\item{L}{Numeric contrast vector or matrix with columns matching coefficient names.}
+\item{L}{Numeric contrast vector or matrix with columns matching coefficient names; NULL for functional contrasts.}
 
 \item{level}{Confidence level.}
+\item{covariance}{Covariance type from vcov.nlrfit.}
+\item{cluster}{Explicit cluster column without declared design.}
+\item{null}{Scalar or vector of null values.}
+\item{adjust}{P-value adjustment method.}
+\item{joint}{Request a full-rank joint Wald F test.}
+\item{functional}{Deterministic differentiable function of named coefficients.}
+\item{gradient}{Optional named Jacobian function checked numerically.}
+\item{design_confirmed}{Explicit confirmation of mean specification and independent units for supported designs.}
 }
 \value{
 A data frame of frequentist contrast estimates/SEs/Wald intervals and p-values, or posterior contrast summaries for \code{brms} fits.
 }
 \description{
-Computes user-specified linear contrasts. Frequentist fits use the estimated variance-covariance matrix; \code{brms} fits use posterior draws and posterior probabilities.
+Linear and smooth nonlinear contrasts. Local numerical checks use three step sizes and extrapolated one-sided slopes with a roundoff allowance; passing is not proof of differentiability. Pointwise Wald intervals and separate Bonferroni intervals for the specified finite family. Joint tests require full-rank contrast covariance. Declared designs require explicit confirmation; no randomization test is implied.
 }
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_contrast(f,c(Asym=1,k=0,xmid=0))
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_contrast(f,c(Asym=1,delta=-1,k=0))
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_contrast(f,c(Vmax=1,Km=0))
+f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
+     nl_contrast(f,c(Asym=1,k=0,xmid=0))
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
+     nl_contrast(f,c(Asym=1,delta=-1,k=0))
+f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
+     nl_contrast(f,c(Vmax=1,Km=0))
 }

@@ -1,0 +1,14 @@
+from pathlib import Path
+import csv,re,hashlib,sys,tarfile
+p=Path(__file__).resolve().parents[1]; m=p/'inst/metadata/bayes_08C'; read=lambda f:(p/f).read_text(); rows=lambda f:list(csv.DictReader(f.open()))
+s=read('R/advanced.R'); c=read('R/bayes-loo-contract.R'); checks=rows(m/'08C_reference_checks.csv'); backlog=rows(m/'08C_backlog_update.csv')
+g={'version':'Version: 0.8.0.9003\n' in read('DESCRIPTION'),'citation version':'version: 0.8.0.9003\n' in read('CITATION.cff'),'90 exports':len(re.findall(r'^export\(',read('NAMESPACE'),re.M))==90,'74 blocks':len(rows(p/'inst/metadata/74_BLOCKS_IMPLEMENTATION.csv'))==74,'63 reference checks':len(checks)==63 and all(z['status']=='PASS' for z in checks),'36 exact pointwise records':len(rows(m/'08C_exact_pointwise.csv'))==36,'6 reference model summaries':len(rows(m/'08C_exact_models.csv'))==6,'38 open backlog items':len(backlog)==38 and all(z['status'].startswith('OPEN') for z in backlog),'five R test blocks prepared':read('tests/testthat/test-bayes-loo-contract-08c.R').count('test_that(')==5,'native not run':'Native R NOT RUN' in read('VALIDATION_08C.md'),'explicit independent unit gate':'independent_rows=FALSE' in s and 'isTRUE(independent_rows)' in s,'native rows and likelihood replay':all(x in c for x in ['brms::standata','brms::log_lik','reverse_rows','rownames(native)','sd$Y']),'same ordered data':'identical(a$data,b$data)' in c,'native LOO weighting and ranking':all(x in s for x in ['loo::loo','loo::loo_compare','loo::loo_model_weights']),'missing evidence withheld':all(x in s for x in ['all(is.na(repair_errors))','identical(x$status,"pass")','comparison <- weights <- NULL']),'repair paths':all(x in s for x in ['moment_match=moment_match,reloo=reloo','initial_diagnostics','repair_errors']),'manual arguments synchronized':all(x in read('man/nl_bayes_compare.Rd') for x in ['independent_rows','seed','save_psis']),'backend registry updated':'08C: independent continuous rows only' in read('R/backend-registry.R'),'reference script and native driver present':(p/'tools/benchmark_bayes_08c.R').is_file()}
+if len(sys.argv)>1:
+ with tarfile.open(sys.argv[1]) as t:old={x.name.removeprefix('nlrFlow/'):t.extractfile(x).read() for x in t.getmembers() if x.isfile()}
+ manifest=list(csv.DictReader(old['inst/metadata/SOURCE_FILE_MANIFEST.csv'].decode().splitlines()))
+ g['08B archive exact manifest']=set(old)=={z['relative_path'] for z in manifest}|{'inst/metadata/SOURCE_FILE_MANIFEST.csv'} and all(hashlib.sha256(old[z['relative_path']]).hexdigest()==z['sha256'] and len(old[z['relative_path']])==int(z['bytes']) for z in manifest)
+ g['all previous paths preserved']=all((p/k).is_file() for k in old)
+ g['namespace byte-identical']=old['NAMESPACE']==(p/'NAMESPACE').read_bytes()
+ print('Previous files:',len(old))
+for k,v in g.items():print('PASS' if v else 'FAIL',k)
+print(f'{sum(g.values())}/{len(g)} static conditions; native R NOT RUN'); assert all(g.values())

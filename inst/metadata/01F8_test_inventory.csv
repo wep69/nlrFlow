@@ -1,0 +1,19 @@
+﻿file,origin,test_that_blocks,skip_calls,runtime
+test-advanced-numeric-01f6.R,01F,11,0,NOT RUN
+test-advanced-science.R,baseline,5,1,NOT RUN
+test-bootstrap.R,baseline,1,0,NOT RUN
+test-bridge-contract-01f7.R,01F,7,0,NOT RUN
+test-core-fit.R,baseline,2,0,NOT RUN
+test-diagnostics.R,baseline,1,0,NOT RUN
+test-fit-specification-01f1.R,01F,6,1,NOT RUN
+test-interface-contract.R,baseline,10,4,NOT RUN
+test-model-math-01f2.R,01F,10,0,NOT RUN
+test-numerical-golden.R,baseline,9,0,NOT RUN
+test-object-contract-01f5.R,01F,9,0,NOT RUN
+test-optional-backends.R,baseline,1,0,NOT RUN
+test-phase-d1-core.R,baseline,5,0,NOT RUN
+test-phase-d2-discovery.R,baseline,4,0,NOT RUN
+test-phase-e-sciml.R,baseline,17,0,NOT RUN
+test-registry.R,baseline,2,0,NOT RUN
+test-uncertainty-01f3.R,01F,10,0,NOT RUN
+test-validation-01f4.R,01F,12,0,NOT RUN

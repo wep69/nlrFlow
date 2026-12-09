@@ -1,0 +1,69 @@
+check,status
+logistic initial,PASS
+logisticLSODA success,PASS
+logisticLSODA grid,PASS
+logisticLSODA exact,PASS
+logisticLSODA refinement,PASS
+logisticLSODA sign contract,PASS
+logisticRadau success,PASS
+logisticRadau grid,PASS
+logisticRadau exact,PASS
+logisticRadau refinement,PASS
+logisticRadau sign contract,PASS
+mineralization initial,PASS
+mineralizationLSODA success,PASS
+mineralizationLSODA grid,PASS
+mineralizationLSODA exact,PASS
+mineralizationLSODA refinement,PASS
+mineralizationLSODA sign contract,PASS
+mineralizationRadau success,PASS
+mineralizationRadau grid,PASS
+mineralizationRadau exact,PASS
+mineralizationRadau refinement,PASS
+mineralizationRadau sign contract,PASS
+two_pool initial,PASS
+two_poolLSODA success,PASS
+two_poolLSODA grid,PASS
+two_poolLSODA exact,PASS
+two_poolLSODA refinement,PASS
+two_poolLSODA sign contract,PASS
+two_poolLSODA mass,PASS
+two_poolRadau success,PASS
+two_poolRadau grid,PASS
+two_poolRadau exact,PASS
+two_poolRadau refinement,PASS
+two_poolRadau sign contract,PASS
+two_poolRadau mass,PASS
+stiff initial,PASS
+stiffLSODA success,PASS
+stiffLSODA grid,PASS
+stiffLSODA exact,PASS
+stiffLSODA refinement,PASS
+stiffLSODA sign contract,PASS
+stiffRadau success,PASS
+stiffRadau grid,PASS
+stiffRadau exact,PASS
+stiffRadau refinement,PASS
+stiffRadau sign contract,PASS
+forcing initial,PASS
+forcingLSODA success,PASS
+forcingLSODA grid,PASS
+forcingLSODA exact,PASS
+forcingLSODA refinement,PASS
+forcingLSODA sign contract,PASS
+forcingRadau success,PASS
+forcingRadau grid,PASS
+forcingRadau exact,PASS
+forcingRadau refinement,PASS
+forcingRadau sign contract,PASS
+backward initial,PASS
+backwardLSODA success,PASS
+backwardLSODA grid,PASS
+backwardLSODA exact,PASS
+backwardLSODA refinement,PASS
+backwardLSODA sign contract,PASS
+backwardRadau success,PASS
+backwardRadau grid,PASS
+backwardRadau exact,PASS
+backwardRadau refinement,PASS
+backwardRadau sign contract,PASS

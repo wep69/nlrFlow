@@ -1,0 +1,37 @@
+Previous files: 1255
+Changed: 9
+Added: 20
+Removed: 0
+Final files: 1275
+Protected paths unchanged: 346
+Changed paths:
+CITATION.cff
+DESCRIPTION
+FINAL_MANIFEST.md
+IMPLEMENTATION_SUMMARY.md
+NEWS.md
+README.md
+infographics/README.md
+inst/CITATION
+inst/metadata/SOURCE_FILE_MANIFEST.csv
+Added paths:
+VALIDATION_12L_4.md
+inst/infographics/F21_bayesian_workflow.svg
+inst/infographics/F22_mcmc_diagnostic_signals.svg
+inst/infographics/F23_sbc_ranks.svg
+inst/infographics/F24_psis_loo.svg
+inst/infographics/F25_predictive_validation.svg
+inst/infographics/F26_hierarchical_conformal.svg
+inst/infographics/F27_model_combination.svg
+inst/infographics/F28_parameter_identifiability.svg
+inst/infographics/F29_global_sensitivity.svg
+inst/infographics/F30_optimal_sampling.svg
+inst/metadata/editorial_12L_4/asset_review_ledger.csv
+inst/metadata/editorial_12L_4/editorial_status.md
+inst/metadata/editorial_12L_4/figure_manifest.csv
+inst/metadata/editorial_12L_4/reference_and_static_checks.csv
+inst/metadata/editorial_12L_4/reproduction_log.txt
+inst/metadata/editorial_12L_4/runtime_versions.txt
+inst/metadata/editorial_12L_4/source_integrity.txt
+tools/audit_infographics_12l4.py
+tools/build_infographics_12l4.py

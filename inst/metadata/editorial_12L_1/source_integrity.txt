@@ -1,0 +1,4 @@
+Previous source manifest entries verified: 1159
+Protected prior paths byte-identical: 357
+Original infographic plan byte-identical: True
+No R/Rscript/Julia executable found.

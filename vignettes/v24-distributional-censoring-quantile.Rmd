@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F17_censoring_and_truncation.png
 title: "Distributional Nonlinear Regression: Quantiles, Variance, Censoring and Truncation"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,14 +12,29 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Readers should define conditional quantile and mean-variance models, distinguish censored from truncated data, derive individual likelihood contributions and interpret errors in measured predictors. Familiarity with Gaussian likelihood and v09 is assumed.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
 
 `nl_quantile_mixed()` exposes the SAEM implementation in `qrNLMM` for nonlinear mixed-effects quantile regression. It is useful when treatment differences occur in lower or upper conditional quantiles rather than only in the conditional mean.
 
 ```{r qnlmm, eval=FALSE}
-a <- nl_data("agronomy_growth"); nl_quantile_mixed(a$biomass_Mg_ha,a$day,interaction(a$cultivar,a$block,drop=TRUE),initial,exprNL,tau=c(.1,.5,.9))
-p <- nl_data("plant_physiology_light"); nl_quantile_mixed(p$A_umol_CO2_m2_s,p$PAR_umol_m2_s,p$plant_id,initial,exprNL,tau=.5)
-s <- nl_data("soil_infiltration"); nl_quantile_mixed(s$cumulative_infiltration_mm,s$time_min,interaction(s$management,s$block,drop=TRUE),initial,exprNL,tau=.9)
+library(nlrFlow)
+a <- nl_data("agronomy_growth")
+e <- expression((fixed[1]+random[1])/(1+exp((fixed[2]-x)/fixed[3])))
+nl_quantile_mixed(a$biomass_Mg_ha,a$day,interaction(a$cultivar,a$block),c(18,50,12),e,tau=.5)
+p <- nl_data("plant_physiology_light")
+e <- expression((fixed[1]+random[1])*x/(fixed[2]+x)-fixed[3])
+nl_quantile_mixed(p$A_umol_CO2_m2_s,p$PAR_umol_m2_s,p$plant_id,c(30,400,1),e,tau=.25)
+s <- nl_data("soil_infiltration")
+e <- expression((fixed[1]+random[1])*x/(fixed[2]+x))
+nl_quantile_mixed(s$cumulative_infiltration_mm,s$time_min,interaction(s$management,s$block),c(140,30),e,tau=c(.25,.5,.75))
 ```
 
 The experimental `nl_quantile_mixed_robust()` is deliberately labeled a sensitivity estimator. Its smooth pinball objective has linear tails and penalized group-specific parameter deviations, but it is not claimed to reproduce the contaminated generalized asymmetric Laplace model from the recent literature.
@@ -52,3 +69,235 @@ nl_truncated(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)
 ## Method references
 
 Likelihood-based nonlinear mixed quantiles follow @Galarza2020. The resistant cGAL development of @Burger2025 is a benchmark only and is not claimed as the implementation behind `nl_quantile_mixed_robust()`.
+
+## 07C contract
+
+The native SAEM result retains the requested quantile identity and input provenance, but does not certify native fitted-row order or stochastic convergence. The penalized sensitivity fit records smooth loss, ridge penalty, and tie-aware descriptive scores; it refuses nonconverged optimization. Compare penalties only on a consistent parameter scale. Never interpret either group-conditional curve as a marginal population quantile.
+
+## 07D observation mechanisms
+
+Censoring retains the row but not its exact response; truncation removes rows outside the declared selection region. The likelihoods are different even if the numerical limits coincide. For censoring, the fitted mean is the latent conditional Gaussian mean, not a substitute for the missing response. For truncation, the fitted mean is the pre-selection mean, not the conditional mean of selected observations. The fit stores individual log likelihoods, all scale-start objective values and optimizer codes; it does not certify a global maximum. `log_inclusion_probability` is available for truncation. Local Hessian covariance is conditional on the assumed independent Gaussian mechanism, and is not a coverage guarantee.
+
+```{r obs07d, eval=FALSE}
+# Artificial left censoring: demonstration, not evidence of actual assay limits.
+d <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey")
+L <- min(d$sorbed_P_mg_kg)+.1*diff(range(d$sorbed_P_mg_kg))
+d$status <- ifelse(d$sorbed_P_mg_kg<L,"left","none")
+d$sorbed_P_mg_kg[d$status=="left"] <- NA_real_
+fit <- nl_censored(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),d,c(qmax=600,K=.2),"status",NA_real_,L,10)
+fit$attempts
+sum(fit$log_likelihood_rows)
+```
+
+For an interval-censored observation, record both active limits. Inactive bounds may be missing. No row with a missing active limit is accepted. Dependence, unknown selection thresholds, informative censoring beyond the supplied mechanism and non-Gaussian observation models require distinct estimators. Do not compare censoring and truncation via ordinary NLS AIC.
+
+
+## Model the observation mechanism, not just the response curve
+
+A nonlinear mean model can be scientifically correct while the measurement model is incorrect. In a soil assay, a response below a detection limit is not observed exactly; the record tells us only that it lies below a known threshold. For truncation, observations outside the selection interval do not appear in the dataset at all. In a sensor calibration study, the predictor itself may be measured with error. These mechanisms have different likelihoods and cannot be repaired by replacing all suspicious values with zero or half the detection limit.
+
+For a latent Gaussian response with conditional mean $\mu$ and SD $\sigma$, exact observations contribute the normal density. A left-censored record at upper bound $U$ contributes $\Phi((U-\mu)/\sigma)$; a right-censored record at lower bound $L$ contributes the survival probability. An interval-censored record contributes the probability mass between its bounds. Censoring is handled on the probability scale even if the observed output is a numeric flag. At far-tail intervals, subtracting two probabilities close to one may cause cancellation. Stable log-CDF and log-survival differences are needed. Known active bounds and observation identities must be preserved.
+
+For a truncated record observed only when $L<Y<U$, divide the Gaussian density by the probability of inclusion. Its conditional mean generally differs from $\mu$; for left truncation at $L$, it is $\mu+\sigma\phi(z)/(1-\Phi(z))$ where $z=(L-\mu)/\sigma$. The pre-selection curve is a different estimand from this selected-population mean.
+
+## Worked observation reference
+
+Let $\mu=5$ and $\sigma=2$. The probability of a record below 3 is about 0.1587. The probability of a record between 3 and 7 is about 0.6827. If only responses above 5 are retained, the conditional mean is $5+2\sqrt{2/\pi}$, about 6.596, even though the latent mean remains 5.
+
+```{r observation-reference}
+mu <- 5; s <- 2
+c(left=pnorm(3,mu,s),interval=pnorm(7,mu,s)-pnorm(3,mu,s),
+  inclusion=pnorm(5,mu,s,lower.tail=FALSE),
+  selected_mean=mu+s*sqrt(2/pi))
+```
+
+## Laboratory: deliberate synthetic censoring and truncation
+
+The true response is a saturation curve plus independent Gaussian errors. Generate the full latent sample, record the mechanism, and retain only what the hypothetical laboratory would observe. The truth is retained here only for teaching evaluation, never used as a predictor in a fitted observation model.
+
+```{r observation-lab, eval=FALSE}
+set.seed(1224)
+d <- data.frame(x=rep(seq(.5,20,length.out=20),each=4))
+d$y <- 10*d$x/(4+d$x)+rnorm(nrow(d),0,.5)
+L <- 3
+cens <- d; cens$status <- ifelse(cens$y<L,"left","none")
+cens$y[cens$status=="left"] <- NA_real_
+f1 <- nl_censored(y~A*x/(K+x),cens,c(A=9,K=3),"status",-Inf,L,.5)
+trunc <- subset(d,y>L)
+f2 <- nl_truncated(y~A*x/(K+x),trunc,c(A=9,K=3),L,Inf,.5)
+```
+
+Check the recorded individual likelihoods and optimizer attempts, then compare the latent curves against the simulation reference. Do not directly rank these two fits using AIC as if their likelihoods described the same observation process and rows. A failed fit can reflect too few exact values, weak identification of scale or an inappropriate mean shape. The implemented independent Gaussian mechanism does not handle unknown detection thresholds or informative selection automatically.
+
+## Mean-variance and quantile targets
+
+A joint mean-variance model specifies the conditional response center and a positive scale law. In `nl_mean_variance()` the variance formula actually models log SD, so a fitted value of that submodel must be exponentiated to obtain SD and converted to variance as exp(2 * log SD). Heterogeneity may be linked to fitted mean, soil class or other measured conditions. The Gaussian log likelihood includes both the squared standardized residual and the scale normalization term. A quantile model instead directly represents a conditional quantile and need not specify a Gaussian variance law. A penalized group-conditional quantile is not an integrated population quantile. Its smoothing and ridge penalty alter the objective and require sensitivity analysis. Check group sizes, parameter scales, quantile identity, convergence and the interpretation of any group effect before drawing biological conclusions.
+
+## Functional measurement error example
+
+Suppose a latent true concentration is $x^*$, the recorded concentration is $x$, and the response is $y$. With known independent Gaussian SDs $s_x,s_y$, the functional criterion includes $(x-x^*)^2/s_x^2+(y-f(x^*))^2/s_y^2$. The latent concentrations are nuisance quantities. The 07D route assumes the known SDs and does not estimate a structural predictor distribution. A study with highly uncertain calibration SDs needs a different model or sensitivity analysis. For the linear special case $f(x)=a+b x$, the profiled latent predictor is $(x/s_x^2+b(y-a)/s_y^2)/(1/s_x^2+b^2/s_y^2)$. This gives an independent reference for an optimization implementation.
+
+**Solved exercise.** For $x=2$, $y=7$, $a=1$, $b=2$ and both SDs equal to 1, the profiled true predictor is 2.8. The residual in $x$ is -0.8 and the residual in $y$ is 0.4. The squared criterion is 0.8. Simply using the recorded predictor gives a criterion of 4. This is a hypothetical fixed-coefficient calculation, not a fitted agronomic result.
+
+## Reporting and planned figure
+
+Report the number and type of censored records, thresholds and their provenance; for truncation, describe the selection population; for measurement error, document the external calibration and units of both SDs. F17 will show the retained rows and probability mass for censoring versus the selected response distribution for truncation. No figure has been created yet. Follow v22 for further measurement-error and conformal methods.
+
+## A unified observation-process likelihood
+
+### Distinguish measurement, reporting and recruitment
+
+A latent biological response may be well described by a smooth dose-response model even when the recorded response is not observed exactly. A laboratory detection limit produces a statement about an interval; a recruitment threshold determines which units enter the dataset; a noisy calibration device changes the measured predictor. These mechanisms cannot be handled by a common substitution rule. In particular, replacing nondetects by half the detection limit creates artificial exact observations and can bias both the mean and spread of a nonlinear curve. Removing nondetects changes the sampled population. Treating a noisy predictor as exact can distort the shape and uncertainty of the response. Begin by recording the mechanism for each observation and the units of its bounds or measurement error.
+
+For a latent Gaussian response $Y_i\sim N(\mu_i,\sigma_i^2)$ with density $f_i$ and CDF $F_i$, an exact observation contributes $f_i(y_i)$, a left-censored observation contributes $F_i(U_i)$, a right-censored observation contributes $1-F_i(L_i)$, and an interval-censored observation contributes $F_i(U_i)-F_i(L_i)$. Contributions are densities or probabilities according to the observation type; their logarithms add under independence. An interval of zero width has probability zero in a continuous model and must not be used to represent an exact observation. The recorded limit is not an observed response at that value. The likelihood calculation should evaluate log probabilities in a numerically stable way, particularly in the extreme tails. Subtraction of two nearly equal CDF values may lose precision. Use a tail representation or a stable log difference rather than flooring all small probabilities at an arbitrary constant, which can flatten the objective and change the fitted parameters.
+
+Truncation is different. Suppose a unit is included only if $a_i<Y_i<b_i$. The conditional density for an observed exact response in that interval is $f_i(y_i)/[F_i(b_i)-F_i(a_i)]$. Its denominator depends on the mean and variance, so it cannot be omitted as a constant. A sample with a lower inclusion threshold will generally have an observed conditional mean above the latent mean. If the number of excluded units and their information are known, the appropriate likelihood might instead include those selection indicators; that is a different observation contract. The package implements explicit censoring and truncation routes subject to independent Gaussian assumptions and known limits. Informative dropout, correlated observation errors and arbitrary selection mechanisms require separate methods.
+
+### Predict the right population
+
+For a lower-truncated normal response with threshold $a$, define $z=(a-\mu)/\sigma$ and $\lambda=\phi(z)/(1-\Phi(z))$. The observed conditional mean equals $\mu+\sigma\lambda$ and the conditional variance equals $\sigma^2[1+z\lambda-\lambda^2]$. These follow by integration of the standardized density and its moments. At a threshold equal to the latent mean, the observed distribution is a shifted half-normal. If the goal is biomass in all planted individuals, prediction should refer to the latent or unconditional population; if the goal is biomass among individuals selected for sale, the conditional distribution is relevant. Neither target can be chosen solely by a better residual plot. The package may return a latent point prediction rather than all characteristics of the observed truncated distribution. Compute additional quantities explicitly and label their conditioning; do not relabel latent predictions as selected-population expectations.
+
+## Worked laboratory: exact, censored and truncated contributions
+
+Take a reference response with mean 5 and SD 2. An exact value of 4 has a density; a nondetect at upper limit 3 has a probability; an interval from 3 to 7 has a different probability; and a value of 6 observed only if the response exceeds 5 has a conditional density. Compute each log contribution and compare their numerical values. The contributions are not directly ranked as measurements of goodness of fit because the observation contracts and units differ. Instead, check the correct formula for each observation and sum only the contributions associated with the actual dataset.
+
+```{r r2-observation-reference}
+mu <- 5; s <- 2
+z <- c(exact=dnorm(4,mu,s,log=TRUE),
+       left=pnorm(3,mu,s,log.p=TRUE),
+       interval=log(pnorm(7,mu,s)-pnorm(3,mu,s)),
+       truncated=dnorm(6,mu,s,log=TRUE)-pnorm(5,mu,s,lower.tail=FALSE,log.p=TRUE))
+stopifnot(all.equal(exp(z['truncated']),2*dnorm(6,mu,s),check.attributes=FALSE))
+z
+```
+
+If a real data file stores a detection-limit flag and a numeric field containing the limit, keep both fields. The likelihood must know which numeric entries are exact. If a truncated dataset contains observed responses outside the declared inclusion interval, investigate the recording convention before fitting. A valid optimizer can otherwise return a result for an invalid model. For an interval-censored observation whose latent mean lies far outside the interval, use stable probability calculations and inspect whether the corresponding contribution is extremely small because of a scientifically implausible mean or because of numerical underflow. Failed optimization should remain visible rather than replacing bounds or omitting extreme records.
+
+### Functional measurement error and its geometry
+
+In a functional errors-in-variables model, each true predictor $x_i^*$ is treated as an unknown fixed latent quantity. Under independent known Gaussian measurement SDs $s_x,s_y$, the criterion for one pair is $(x_i-x_i^*)^2/s_x^2+(y_i-f(x_i^*,\theta))^2/s_y^2$. A structural model instead assigns a probability distribution to true predictors and integrates or samples them. These are different inferential assumptions. For the linear reference $f(x)=a+bx$, minimizing over $x^*$ gives
+
+$$x^*=\frac{x/s_x^2+b(y-a)/s_y^2}{1/s_x^2+b^2/s_y^2}.$$
+
+The profile criterion becomes $(y-a-bx)^2/(s_y^2+b^2s_x^2)$. This derivation holds for known variances and a functional latent predictor, not for a generic marginalized likelihood with random predictors. For nonlinear curves the profile may have more than one local optimum, especially with nonmonotonic responses. Use physically meaningful predictor domains and inspect latent shifts. If the original measurement error is expressed as a percentage, absolute standard deviations may vary with the predictor; converting units changes both the measurement and its standard deviation. The package route currently requires known independent errors. Correlated errors and estimated calibration uncertainty require separate treatment.
+
+### Distributional models must preserve the normalization
+
+If the mean and scale depend on predictors, a Gaussian model with $\log\sigma_i=z_i^\mathsf{T}\gamma$ has a log likelihood involving both standardized residuals and $\log\sigma_i$. A larger fitted variance can reduce the residual term while reducing the density through normalization. Model the scale when it has a meaningful scientific role, such as variability in nutrient uptake increasing with dose. Conditional quantiles of that Gaussian model follow from its fitted mean and standard deviation; direct quantile regression targets the quantile without requiring that Gaussian law. A location-scale model may be easier to interpret if the whole distribution is scientifically relevant, but its tails can be misspecified. A direct quantile model can be valuable at a specified tail but may produce crossing curves when fitted independently. Select the model according to the observation process and scientific target, not by a numerical ranking of incompatible objectives.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Detection probability at different doses
+
+**Question.** A nutrient assay has detection limit 2 and known SD 1. Latent means at two doses are 1 and 4. Compute the probability of a nondetect.
+
+**Solution.** The probabilities are $\Phi(1)=0.84134$ and $\Phi(-2)=0.02275$. Nondetection is much more likely at the lower mean.
+
+**Scientific interpretation.** Replacing every nondetect by one constant introduces a dose-dependent distortion of the latent response. The likelihood uses the probability of its observation mechanism.
+
+**Extension for the reader.** Simulate the assay under both doses and retain the censoring flag. Compare the censoring-aware estimate to the substitution-based fit without claiming that either benchmark is a field result.
+
+### Problem 2: Upper quantification limit
+
+**Question.** A sensor reports only that a response exceeds 10. Assume a latent normal mean 9 and SD 2. Calculate the likelihood contribution.
+
+**Solution.** The probability is $1-\Phi(0.5)=0.30854$ and its log is -1.1759. The report is a right-censored observation, not an exact value of 10.
+
+**Scientific interpretation.** For a predicted mean far below the limit, a small tail probability may be scientifically informative; do not floor it arbitrarily. Use a stable log survival function.
+
+**Extension for the reader.** If the sensor instead discards such responses entirely and the dataset contains only below-limit observations, the mechanism is truncation and the likelihood must change.
+
+### Problem 3: Selection changes observed moments
+
+**Question.** A saleable plant must have latent normal biomass above 5. For mean 5 and SD 2, compute the conditional mean and variance among selected plants.
+
+**Solution.** At a zero standardized threshold, $\lambda=\sqrt{2/\pi}$. The selected mean is 6.5958; variance is 1.4535.
+
+**Scientific interpretation.** The selected population has a larger mean and smaller spread than the original population in this example. A naive model of the selected data does not automatically recover latent production.
+
+**Extension for the reader.** State whether the research question concerns all planted plants or saleable plants. Report the threshold and conditioning explicitly.
+
+### Problem 4: An interval rather than an exact assay
+
+**Question.** A latent normal response has mean 6 and SD 1.5. The measurement is reported as between 5 and 7. Compute the interval probability.
+
+**Solution.** The contribution is $\Phi(2/3)-\Phi(-2/3)=0.49501$. The midpoint density has different units and is not this probability.
+
+**Scientific interpretation.** If interval widths vary by instrument or sample, the likelihood should retain each observation-specific interval. An exact observation is modeled by a density rather than a zero-width interval.
+
+**Extension for the reader.** Consider how rounding to the nearest unit creates intervals centered on recorded values; evaluate whether the reporting process is accurately represented.
+
+### Problem 5: Known error on both axes
+
+**Question.** A calibration pair records x=2, y=7 with a linear reference y=1+2x. Known SDs are 0.5 on x and 1 on y. Compute the profiled true x and minimized criterion.
+
+**Solution.** The latent x is $(2/0.25+2(7-1))/(1/0.25+4)=2.5$. The minimized criterion is $(7-1-4)^2/(1+4(0.25))=2$.
+
+**Scientific interpretation.** The shift is a consequence of the relative measurement precisions and the response slope. It is not evidence of a known true concentration of 2.5.
+
+**Extension for the reader.** Repeat when predictor SD is 0.1. The estimated latent predictor stays closer to its measured value; a nonlinear profile may require multiple starts.
+
+### Problem 6: Response and variance units under conversion
+
+**Question.** Convert a response expressed in grams to milligrams. Its Gaussian mean is 2 grams and SD 0.1 grams; a detection limit is 0.2 grams.
+
+**Solution.** The mean becomes 2000 mg, SD 100 mg and detection limit 200 mg. The standardized censoring limit remains $(0.2-2)/0.1=-18$. The censoring probability is unchanged.
+
+**Scientific interpretation.** A density for an exact value changes numerically under unit conversion because of its units. Likelihood comparisons require the same response scale and observation identities.
+
+**Extension for the reader.** Apply the same conversion to predictor SDs in a measurement-error model. Do not convert only the point measurements while retaining the old scale parameters.
+
+## Study design and sensitivity analysis for incomplete observation processes
+
+### Reconstruct what could have been observed
+
+Suppose a soil nutrient experiment records values below a detection limit as nondetects and values above an upper quantification limit as above range. Before fitting any curve, construct an observation ledger containing the unit identifier, treatment, predictor, measurement type, lower and upper bound, and the instrument or laboratory batch. A row may be exact, left censored, right censored, interval censored or unavailable for a different reason. These labels are scientifically distinct. A sample lost during transport does not necessarily imply a low nutrient concentration. A plant that dies before measurement may create informative missingness, and a record omitted because of a protocol failure may require a different analysis population. A likelihood for censoring cannot repair a missing-data process that was not recorded. The first task is therefore to understand the data-generating and reporting procedures rather than to choose a numerical replacement for missing values.
+
+If detection limits change across laboratory batches, preserve each known bound rather than replacing them with a global threshold. If the limits are estimated with substantial uncertainty, the current known-bound assumption may be inadequate. Examine whether the batch also affects calibration, residual variance or the mean response; a treatment assigned entirely to one laboratory batch is confounded with that batch. The independent Gaussian likelihood in the current adapter does not represent arbitrary correlated or informative censoring. In a repeated plant experiment, censoring events may be correlated because responses share latent plant-level effects. Multiplying independent marginal probabilities can then overstate information. An appropriate hierarchical likelihood integrates the joint observation process conditional on shared effects. This extension is not automatically supplied by a fixed-effect censored fit.
+
+### A numerical experiment on selection and substitution
+
+For a latent Gaussian response with mean $\mu$ and SD $s$, let the reporting rule replace each value below $a$ by the constant $a/2$. The expected substituted observation equals $\mu\Pr(Y\ge a)+s\phi(z)+(a/2)\Pr(Y<a)$ where $z=(a-\mu)/s$. The formula follows from the first moment above the truncation point. When the mean changes across doses, the bias of substitution also changes. This makes it particularly problematic in dose-response estimation: the substituted values can distort the slope and saturation shape, not merely shift an intercept. For example, a low dose close to the detection threshold may have a substantial substitution bias, whereas a high dose far above the threshold may have very little. A substitution rule used for descriptive tabulation should not be silently equated to a likelihood for the latent response.
+
+```{r r2-censor-substitution-reference}
+mu <- c(1,2,4,6); s <- 1; a <- 2; z <- (a-mu)/s
+sub_mean <- mu*pnorm(z,lower.tail=FALSE)+s*dnorm(z)+(a/2)*pnorm(z)
+sel_mean <- mu+s*dnorm(z)/pnorm(z,lower.tail=FALSE)
+stopifnot(all(sel_mean>mu))
+data.frame(latent_mean=mu,censor_probability=pnorm(z),
+           substitution_mean=sub_mean,selected_mean=sel_mean)
+```
+
+These are population expectations under a hypothetical known normal model. They are not fitted curves or estimates of bias from a particular agronomic dataset. A more extensive simulation could generate independent units at several doses, apply the detection and selection rules explicitly, and compare estimates from the full latent sample, censored likelihood, truncated likelihood and naive substitution. Keep the true latent sample only for simulation assessment; a real censored analysis cannot use unobserved values in initialization or validation. Evaluate bias, interval coverage and failed fits across outer replications. The test should include weak and strong censoring as well as a deliberately misspecified latent distribution. This distinguishes correctness of the implemented likelihood from sensitivity to the distributional assumption.
+
+### Known measurement variances: why sensitivity to calibration matters
+
+In the functional measurement-error model, a latent shift is penalized according to the precision of the predictor measurement. If the predictor SD is very small, the fit approaches the ordinary model conditional on the observed predictor. If it is large relative to response error, many latent shifts may be possible, and the apparent curvature of the response may become weakly identified. Consider a saturation curve measured in concentrations that are estimated from an assay. High concentrations may have larger absolute calibration errors than low concentrations. The scientific input to the model is the per-observation SD in the same units as the concentration, not a generic coefficient of variation interpreted as an absolute SD. If the predictor and response share a calibration factor, their errors may be correlated. The current independent-error criterion does not incorporate that covariance. A custom joint likelihood or independent calibration measurements may be necessary.
+
+A useful sensitivity study varies known or externally estimated measurement SDs across plausible calibration scenarios while retaining the same observed data and mean family. Report changes in scientifically meaningful landmarks, such as half saturation or maximum response, and inspect the corresponding latent predictor shifts. Do not treat the spread across arbitrary calibration scenarios as an ordinary confidence interval. If measurement variances are unknown and estimated jointly with latent predictors, identifiability and likelihood formulation require particular care. The functional model with one latent true predictor per observation can have incidental-parameter issues; it is not equivalent to a structural random-predictor model. The package's known-variance scope should be stated explicitly in any application.
+
+### Reporting quantities for an applied observation-process analysis
+
+For a censored fit report the latent response model, error distribution, observation types and counts by treatment, the actual bounds, and optimizer diagnostics. For a truncated fit report the inclusion event, whether information on excluded units is available, and whether predictions describe the latent or selected population. For measurement error report the calibration study, units, assumed independence, known SDs and summary of latent shifts. For a joint mean-variance fit, distinguish the coefficient of the mean model from the coefficient of the scale model. If direct quantiles are estimated, identify their conditional target and avoid applying Gaussian likelihood criteria unless a valid common normalized likelihood exists. In every case identify how the experimental unit affects uncertainty. A model that correctly calculates a left-tail probability can still be inappropriate if the sampling hierarchy or measurement mechanism was incorrectly specified. These reporting requirements help separate an implementation check from scientific validation of the full analysis.
+
+
+## Complementary reading for the extended laboratories
+
+- [Stan User’s Guide, Truncated or Censored Data](https://mc-stan.org/docs/2_38/stan-users-guide/truncation-censoring.html). Observation mechanisms and log-probability contributions.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F17 | Censoring and truncation {#fig-f17}
+
+```{r infographic-f17-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F17. Censoring preserves partial information on a recorded observation, whereas truncation changes which observations enter the sample.", fig.alt="Three-panel conceptual diagram: latent distribution and left threshold L. censoring retains a record marked Y≤L for values below L. left truncation excludes below-threshold records from observed sample.", error=FALSE}
+knitr::include_graphics("figures/F17_censoring_and_truncation.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

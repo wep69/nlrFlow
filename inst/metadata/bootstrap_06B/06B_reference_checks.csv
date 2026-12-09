@@ -1,0 +1,13 @@
+check,status
+weighted enumeration 00,PASS
+whole unequal cluster 00,PASS
+weighted enumeration 01,PASS
+whole unequal cluster 01,PASS
+weighted enumeration 10,PASS
+whole unequal cluster 10,PASS
+weighted enumeration 11,PASS
+whole unequal cluster 11,PASS
+all scenarios retained,PASS
+all intervals finite,PASS
+attempt denominator,PASS
+all summaries retain 300,PASS

@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F30_optimal_sampling.png
 title: "Dynamic Optimal Measurement Design in Agronomy"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # The next measurement is part of the model
@@ -22,7 +25,7 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 fruit <- nl_data("sciml_fruit_growth")
 f1 <- subset(fruit,fruit_id==unique(fruit_id)[1])
 fit <- nl_neural_ode(f1,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),seed=401)
-des_fruit <- nl_dynamic_design(fit,candidates=seq(2,34,1),n_points=4,criterion="curvature",min_distance=3)
+des_fruit <- nl_dynamic_design(fit,candidates=seq(2,30,1),n_points=4,criterion="curvature",min_distance=3)
 nl_plot(des_fruit)
 nl_table(des_fruit)
 ```
@@ -56,3 +59,240 @@ The output table ranks candidate observations. A recommended design must still r
 ## Irregular sampling calendars
 
 Agronomic sampling dates are often irregular because destructive harvests, weather, and laboratory constraints interrupt nominal schedules. The `curvature` criterion therefore uses spacing-aware finite differences rather than a raw second difference. Candidate times can be irregular without implicitly assuming equal spacing. For `criterion = "uncertainty"`, supply an ensemble or list of at least two fitted dynamic models so that the score represents predictive spread rather than the local slope of one trajectory.
+
+## Local information design
+
+For one independent scalar observation at each candidate time, supply the sensitivity matrix (rows in the original candidate order), known observation standard deviations and an explicit positive definite baseline information matrix. `criterion="information"` greedily maximizes the incremental log determinant, with spacing constraints. The returned `data_rank` excludes the baseline precision; it is not a proof of global identifiability. `complete=FALSE` signals that fewer than the requested number of times were selected. The `score` column is the initial marginal gain; `selection_gain` records the successive gains.
+
+```{r local-information}
+t <- c(1, 2, 4, 8, 12)
+A <- cbind(1-exp(-.4*t), 2*t*exp(-.4*t))
+local <- nl_dynamic_design(NULL, t, 3, criterion="information",
+                           sensitivities=A, observation_sd=.2,
+                           prior_precision=diag(.1,2), min_distance=2)
+local$selected
+local$data_rank
+```
+
+The local sensitivities above are for a fixed two-parameter saturating response. In real dynamic models obtain sensitivities at scientifically plausible parameters (for instance via `nl_ode_sensitivity()`). Trajectory-based criteria now require common interpolation support and an explicit state for multistate models. Ensemble spread is not a calibrated prediction interval.
+
+# Extended laboratory: information, curvature and feasible calendars
+
+## Learning objectives
+
+Choose a criterion according to the scientific estimand, calculate local information from sensitivities and measurement variance, and audit the feasibility of a sampling calendar. The current information design is greedy and local; trajectory curvature, between-model variance and information gain are not interchangeable.
+
+For an independent scalar measurement at time $t_i$ with derivative row $s_i$ and known SD $\sigma_i$, the contribution to local information is $s_i^Ts_i/\sigma_i^2$. If $Q$ is a positive definite baseline precision, the regularized information after selected observations is $M=Q+\sum_i s_i^Ts_i/\sigma_i^2$. The increase in log determinant when adding one observation follows the matrix determinant lemma:
+
+\[
+\Delta_i=\log(1+s_i M^{-1}s_i^T/\sigma_i^2).
+\]
+
+An observation can be very sensitive but redundant with previously selected times. A measurement with twice the SD contributes one-quarter as much information at the same sensitivity. The baseline precision keeps the determinant finite; it does not prove the data alone identify all parameters.
+
+```{r lab-information-gain-12g}
+Q <- diag(2); A <- rbind(c(2,0),c(1.9,0),c(0,1)); sd <- c(1,1,1)
+gain <- function(M,s,sd) log1p(drop(solve(M,s)%*%s)/sd^2)
+initial <- sapply(1:3,function(i)gain(Q,A[i,],sd[i]))
+M1 <- Q+tcrossprod(A[1,])/sd[1]^2
+next_gain <- sapply(2:3,function(i)gain(M1,A[i,],sd[i]))
+list(initial_gain=initial,remaining_after_first=next_gain)
+```
+
+The first candidate has gain $\log5$. After selecting it, candidate two adds $\log(1+3.61/5)$ and candidate three adds $\log2$. Candidate three is more informative at that stage although its initial sensitivity norm is smaller. These are independent calculations for a local linearized experiment. Use actual state-specific ODE sensitivities and verify the observation model before calling the native design routine.
+
+## Curvature with irregular spacing
+
+A naive second difference assumes equal spacing. With $y=t^2$ at times 0, 1 and 4, the left secant slope is one and the right is five. Dividing their difference by half the total span gives two, the exact second derivative. The unscaled second difference is 14, which depends on units and the calendar. The package's trajectory curvature criterion uses spacing-aware differences and zero endpoint scores; the chosen candidate set need not capture a maximum between knots. In the Richards case, time scores use a mean over depths and depth scores a mean over times, so short-lived wetting fronts can be masked.
+
+```{r lab-curvature-12g}
+t <- c(0,1,4); y <- t^2
+c(spaced_curvature=diff(diff(y)/diff(t))/((t[3]-t[1])/2),raw_second_difference=diff(y,differences=2))
+```
+
+**Worked problem.** Candidate days 1, 2 and 6 with minimum distance three cannot all be selected. A greedy method may return only two observations. `complete=FALSE` is a design result, not permission to relax a logistical constraint silently. A destructive harvest at day two also consumes a plant; treat harvest replication and plot availability explicitly. If the scientific target is a future response contrast rather than parameter precision, an information determinant is not necessarily the most relevant objective. Compare designs under plausible parameter and noise scenarios. The current routine does not implement a general correlated-measurement design or a global combinatorial optimum.
+
+The F30 figure should show sensitivities, selected days, gaps imposed by logistics and incremental information. It must distinguish sample recommendations from data already collected and use explicit time units.
+
+# Advanced workshop: design measurements for a declared scientific target
+
+## Local information in dynamic experiments
+
+For independent normal observations of a scalar trajectory $y(t;p)$ with known variance $\sigma_i^2$, the local information matrix for the parameter vector $p$ is $I=\sum_i s_i s_i^\top/\sigma_i^2$, where $s_i$ is the column sensitivity at the selected time. With correlated measurement errors, write $I=S^\top V^{-1}S$ instead, where rows of $S$ are sensitivities. This is a local approximation evaluated at a candidate parameter vector. It does not ensure global identifiability or guarantee the same precision under different weather and measurement conditions. If the design changes measurement noise, incorporate that change rather than comparing unweighted sensitivities.
+
+For the decay model $X(t)=Ae^{-kt}$, the sensitivity vector is $(e^{-kt},-At e^{-kt})^\top$. At a single time, all replicate measurements have proportional sensitivity rows; the local information has rank one for two parameters, even with many independent replicates. Two distinct times produce nonparallel rows when $A>0$. An early observation informs amplitude, whereas later observations inform rate. If the rate is large, extremely late observations approach zero and may be uninformative, especially with a detection limit. The best calendar balances the two directions and the measurement model.
+
+```{r lab-design-determinant-12gr2}
+A <- 10; k <- .2; cand <- c(0,1,3,5,10)
+S <- function(t) cbind(exp(-k*t),-A*t*exp(-k*t))
+pairs <- combn(cand,2)
+detinfo <- apply(pairs,2,function(t) det(crossprod(S(t))))
+tab <- data.frame(t1=pairs[1,],t2=pairs[2,],determinant=detinfo)
+stopifnot(all(tab$determinant>0))
+tab[order(tab$determinant,decreasing=TRUE),]
+```
+
+## A solved design problem
+
+With unit observation variance, two measurements at $t=0$ and $t=T$ give a sensitivity matrix with determinant $-ATe^{-kT}$. Hence $\det I=A^2T^2e^{-2kT}$. Differentiating its logarithm gives $2/T-2k$; the maximum over positive $T$ occurs at $1/k$. At $k=0.2$, the best second time in this restricted continuous design is day five. If sampling must finish by day three, the best admissible time is day three. If $k$ is uncertain, the locally optimal time changes; a design based on multiple plausible rates may avoid a calendar tuned to a single estimate. This derivation assumes the first time is fixed and ignores practical constraints and correlation. It is not a universal optimal calendar.
+
+A D-optimal criterion maximizes determinant, equivalently minimizing the volume of a local confidence ellipsoid under appropriate approximations. A c-optimal criterion targets a particular linearized estimand with gradient $c$, minimizing $c^\top I^{-1}c$. For a harvest prediction, $c$ is the sensitivity at harvest. Two designs with similar determinants can have different harvest variances. A singular information matrix cannot be inverted without changing the inferential problem. When reporting a regularized inverse, describe the regularization and do not label it as information from the observations alone.
+
+```{r lab-design-target-12gr2}
+cs <- S(8)[1,]
+variance <- apply(pairs,2,function(t) drop(crossprod(cs,solve(crossprod(S(t)),cs))))
+tab$harvest_variance <- variance
+tab[order(tab$harvest_variance),]
+```
+
+## Design under uncertainty and feasibility
+
+For uncertain $k$, calculate candidate design performance over a grid of plausible rates. A maximin criterion can optimize the minimum relative efficiency across scenarios. Use relative efficiency within each scenario to avoid domination by arbitrary information units. This is one decision rule, not a posterior average unless scenario probabilities are specified. If the parameter distribution is justified, an expected log determinant is another possible criterion. In practice, decide whether the scientific goal is precise estimation, prediction at harvest, or discrimination between mechanisms; each can favor different observations.
+
+In a soil profile, sensors at many depths do not automatically give independent observations. Adjacent sensors are linked by hydraulic dynamics and may share calibration errors. A depth-averaged prediction may hide a wetting front, so a calendar optimized for mean water content need not be optimal for estimating conductivity. The present Richards design route uses mean aggregation as documented; do not interpret the result as optimized depth placement. For destructive biomass sampling, adding a time point may require new plants rather than repeated measurements on the same plant. Add explicit costs, spacing and minimum independent replication. A feasible design can be inferior mathematically but preferable because it is implementable.
+
+## Sequential measurement versus batch design
+
+An adaptive experiment observes the first new measurement, updates the model and then selects the next action. A batch design fixes all proposed times before new data. The latter can use simulated trajectories, but it cannot claim that it has adapted to observations that do not yet exist. Keep the initial candidate set, chosen points, budget, predicted information, and any rejected times. After measurements, check whether observations agree with predicted ranges, refit the model and revisit its identifiability. Reserve a separate assessment set to avoid a cycle that repeatedly tunes and evaluates on the same data.
+
+For the planned infographic, show how the sensitivity directions rotate with time, why repeated samples at one time leave a missing direction, and how the design objective changes when the target is harvest rather than parameter precision. The laboratories above are independent analytic design references. They do not certify the native dynamic design routines. Use the current `nl_ode_sensitivity()` and dynamic design interface according to their documented contract and compare with such references before applying them to field sampling.
+
+## Laboratory extension: correlated measurement times
+
+The independent-error design formula can overstate precision when repeated readings share an instrument or experimental unit. For two observations with equal variance $\sigma^2$ and correlation $\rho$, the covariance is $V=\sigma^2\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}$. For a common mean, the information is $\mathbf 1^\top V^{-1}\mathbf 1=2/[\sigma^2(1+\rho)]$. With $\sigma^2=1$ and $\rho=0.8$, the information is approximately 1.11 rather than 2. For a difference, the covariance can instead reduce variance: $\operatorname{Var}(y_2-y_1)=2\sigma^2(1-\rho)$. Thus correlation is not always detrimental for every estimand. Design according to the scientific target and actual covariance.
+
+```{r lab-design-correlated-12gr2}
+rho <- .8; V <- matrix(c(1,rho,rho,1),2,2)
+mu <- c(1,1); delta <- c(-1,1)
+info <- drop(crossprod(mu,solve(V,mu)))
+variance <- drop(crossprod(delta,V%*%delta))
+stopifnot(abs(info-2/(1+rho))<1e-10,abs(variance-.4)<1e-10)
+c(mean_information=info,difference_variance=variance)
+```
+
+A sampling calendar with adjacent observations can yield little information about a common level but may help estimate an immediate response contrast if errors are positively correlated. The assumed covariance must be plausible for the sensor and biological units. In destructive sampling, separate plants may be independent conditional on plot effects but share plot-level variation. In a repeated sensor series, covariance may decline with elapsed time rather than with the index difference. Irregular calendars should respect actual time intervals. The local design criterion in the preceding examples is a mathematical reference; it does not imply that the current dynamic design interface accepts every covariance structure. If an unsupported design is required, implement the information calculation separately, report the assumptions and validate its numerical behavior.
+# Capstone: choosing the next destructive sampling dates in a fertilizer experiment
+
+A research team has resources for a small number of destructive harvests. It wishes to estimate a rate and an asymptotic stock, and then predict recovery at a target date. A calendar that estimates both parameters precisely is not necessarily the best calendar for the target prediction. This case uses a hypothetical saturating nutrient-uptake trajectory, with fixed initial stock and independent measurement errors. It is an analytic design laboratory rather than a new native optimization method or a recommendation about actual sampling dates.
+
+## Choose an estimand before selecting a criterion
+
+Let $P(t)=K(1-e^{-rt})$ denote cumulative recovered nutrient in mg per pot, with $K>0$ and $r>0$. The derivatives with respect to the physical parameters are $P_K=1-e^{-rt}$ and $P_r=Kt e^{-rt}$. At very early times the two columns are approximately $rt$ and $Kt$, nearly proportional. This makes it difficult to distinguish a low capacity and rapid approach from a high capacity and slow approach. At very late times the rate derivative tends to zero, whereas the capacity derivative tends to one. Late measurements inform capacity, but are weakly informative about the rate. The rate derivative itself is maximized at $t=1/r$ because its time derivative is $K e^{-rt}(1-rt)$. This provides a useful rule for a local design, although it does not account for covariance between parameter estimates or the cost of measurements.
+
+To avoid comparing derivatives with different units in a matrix trace or eigenvalue criterion, consider log coordinates $\eta=(\log K,\log r)$. The row of sensitivities is then $j(t)=(K(1-e^{-rt}),Krt e^{-rt})$. Each entry has response units. With independent measurements of constant SD $\sigma$, the local information is $M=\sum j(t_i)^Tj(t_i)/\sigma^2$. This is a local linearization evaluated at stated parameter values. A coordinate transformation changes the numerical information matrix. D-optimal design with a fixed nonsingular transformation preserves its ranking because the determinant is multiplied by the same constant; A-optimal rankings and unscaled eigenvalue rankings need not be invariant. The target-gradient formulation of c-optimality remains meaningful when the gradient and covariance are transformed together.
+
+For this study take $K=100$ mg, $r=0.2$ day$^{-1}$ and $\sigma=5$ mg. Candidate harvest dates are days 1, 3, 5, 10 and 20. Select two distinct days. Distinct days are imposed by the design problem, not a universal rule against replication. Independent replicate pots at a selected date are valuable for estimating variability; repeated instrument readings of the same extract are not equivalent to independent pots. If a harvest destroys a pot, no pot can contribute to more than one harvest. The cost of a date includes preparation, maintenance and analytical effort, and need not be the same for every date.
+
+## Worked exhaustive design for two parameters
+
+For two sensitivity rows $j_1,j_2$, the determinant of the information is $(j_{11}j_{22}-j_{12}j_{21})^2/\sigma^4$. This follows from $M=J^T J/\sigma^2$ and $\det(J^T J)=\det(J)^2$. It provides an independent way to check a matrix-based calculation. Enumerate all ten pairs of candidate days. The most informative pair by determinant is not obtained simply by selecting the two individual times with the largest norm of their sensitivity vectors. If the two vectors point in nearly the same direction, the determinant is small. The criterion rewards both large sensitivities and distinct directions.
+
+```{r harvest-information-12gr3}
+K <- 100; r <- .2; sigma <- 5
+sensitivity <- function(t,K=100,r=.2) cbind(K*(-expm1(-r*t)),K*r*t*exp(-r*t))
+dates <- c(1,3,5,10,20); pairs <- t(combn(dates,2))
+rows <- lapply(seq_len(nrow(pairs)),function(i) {
+  J <- sensitivity(pairs[i,]); M <- crossprod(J)/sigma^2
+  target <- drop(sensitivity(8))
+  data.frame(t1=pairs[i,1],t2=pairs[i,2],D=det(M),
+             D_area=det(J)^2/sigma^4,
+             target_variance=drop(t(target)%*%solve(M,target)))
+})
+designs <- do.call(rbind,rows)
+stopifnot(max(abs(designs$D/designs$D_area-1))<1e-10)
+designs[order(-designs$D),]
+designs[which.min(designs$target_variance),]
+```
+
+The target variance is for the estimated mean nutrient stock at day eight under the local covariance approximation, not the variance of a new measurement. If a new independent observation is predicted, the independent observation variance must also be added. If the parameters vary between pots, this fixed-effect information calculation is not sufficient to predict a new pot. A hierarchical design would also need to address variability in starting stocks, rates and capacities. For a nonlinear model with uncertain parameter values, recompute the design criterion across plausible scenarios before committing to a calendar.
+
+The two parameter directions can be visualized as an information ellipse. A nearly singular design has a long axis along a weakly informed combination, even when individual sensitivity magnitudes are large. The D criterion reduces the local volume of the ellipse; the target criterion focuses on uncertainty along the gradient of the specific prediction. Neither criterion includes bias caused by a misspecified rate law. If the objective is to distinguish a saturation curve from a lagged uptake mechanism, a separate discrimination criterion is appropriate. A design can be locally excellent for estimating a model that is biologically wrong.
+
+## Incorporate feasibility and uncertain nominal rates
+
+Suppose harvest day 20 is too late for the planting schedule. Remove it from the candidate set before optimization rather than selecting it and later replacing it without recomputing the objective. The revised best pair may differ markedly. If harvests require a minimum separation of three days because of laboratory capacity, enumerate only schedules meeting that constraint. A numerical optimum over an infeasible set has no experimental meaning. Where two treatments require simultaneous harvests, feasibility must apply jointly to the calendar, not separately to each treatment.
+
+The nominal rate may be uncertain before the trial. Consider plausible rates 0.08, 0.2 and 0.5 per day. The individual rate-sensitive times $1/r$ are 12.5, 5 and 2 days. A single date cannot be maximally rate-sensitive in all scenarios. An illustrative standardized maximin rule evaluates each design's determinant relative to the best determinant for each rate, then maximizes the worst relative efficiency. This prevents scenarios with inherently larger numerical determinants from dominating simply because of scale. The three rates are hypothetical, not a probability distribution; an average over them should not be called an expected utility without specifying scenario probabilities.
+
+```{r harvest-maximin-12gr3}
+rates <- c(.08,.2,.5)
+Dmat <- sapply(rates,function(rr) apply(pairs,1,function(ts) {
+  J <- sensitivity(ts,r=rr)
+  det(crossprod(J)/sigma^2)
+}))
+efficiency <- sweep(Dmat,2,apply(Dmat,2,max),'/')
+worst <- apply(efficiency,1,min)
+stopifnot(all(efficiency>0),all(efficiency<=1+1e-12),
+          all(abs(apply(efficiency,2,max)-1)<1e-12))
+data.frame(pairs,worst_efficiency=worst)[order(-worst),]
+```
+
+The worst determinant ratio is a chosen relative criterion, not the conventional square-root D-efficiency per parameter. Taking the square root for two parameters would preserve the maximin ranking but change its reported scale. Clearly state the definition when comparing numerical values. It would also be possible to maximize average log determinant under a scientifically supported prior distribution. That is a different design decision. The present exercise does not implement a Bayesian design algorithm within `nlrFlow`.
+
+## Independence is an experimental condition, not a matrix default
+
+The calculation assumes independent pots and measurement SD 5 mg. If the two observations were taken repeatedly from one nondestructive unit with a shared random intercept, the covariance would not be diagonal. With known covariance $V$, the information becomes $J^T V^{-1}J$. As an elementary illustration, two observations with variance 25 and correlation 0.8 have covariance matrix with diagonal 25 and off-diagonal 20. The variance of their difference is 10, while the variance of their average is 22.5. Under independence those values would instead be 50 and 12.5. Correlation increases the uncertainty of the average but reduces that of the paired difference. It is not correct to say that correlation always reduces all information equally. Its effect depends on the sensitivity directions and the target quantity.
+
+```{r harvest-correlated-contrasts-12gr3}
+V <- matrix(c(25,20,20,25),2,2)
+contrast_var <- function(c,V) drop(crossprod(c,V%*%c))
+stopifnot(abs(contrast_var(c(1,-1),V)-10)<1e-10,
+          abs(contrast_var(c(.5,.5),V)-22.5)<1e-10)
+J <- sensitivity(c(3,10))
+M <- crossprod(J,solve(V,J))
+M
+```
+
+Repeated nondestructive measurements and destructive harvests therefore require different covariance assumptions. A mixed-effects design may prioritize additional independent pots over denser measurements in a single pot. For a factorial treatment comparison, information about the control trajectory alone may be inadequate. The objective could instead be a contrast between treatment-specific recovery at the target date, including shared block effects. That calculation would require a larger sensitivity and covariance structure with treatment and block parameters represented. Do not reuse the two-parameter result without adjustment.
+
+## An adaptive protocol must update after real measurements
+
+A sequential study begins with a small initial experiment and chooses the next observation based on the data actually collected. A batch calendar selected by local information before observing anything is not an adaptive experiment. In a true sequential protocol, fit the model, inspect parameter uncertainty and model adequacy, choose the next feasible measurement using a prespecified decision rule, and then update only after that measurement arrives. Retain all past measurements and document changes to the candidate set. If the model fails its scientific checks, switching to a different model may be justified, but the protocol should record the change rather than describing it as uninterrupted confirmation of the original hypothesis.
+
+If a final hypothesis test follows data-dependent design, conventional fixed-design uncertainty calculations may not be adequate without accounting for the selection or using a genuinely independent confirmation experiment. The design objective and the final inferential objective need not be identical. For educational purposes this tutorial uses exhaustive enumeration of a tiny set of schedules. In a large constrained problem, a greedy or continuous design algorithm may be practical, but its result should be compared with an independently checked small example. Local optimality should not be described as a certificate of global optimality.
+
+## Mapping to the current package
+
+The documented `nl_dynamic_design()` interface provides a local dynamic measurement-design workflow under its declared settings. The analytic exercise above is not an assertion that all its custom constraints, scenario objectives or correlated designs are native features. Review the manual and use supported inputs only. For deterministic ODE sensitivities, `nl_ode_sensitivity()` can supply an appropriate reference for smooth systems with fixed initial conditions; evaluate sensitivities in the coordinates required by the scientific objective. The initial condition and measurement variance assumptions should accompany every information matrix. A computed calendar should be interpreted as conditional on those assumptions.
+
+**Figure brief F30 (optional extension exercise).** Draw the two log-coordinate sensitivity curves against day and show candidate times as points. Illustrate information ellipses for two contrasting feasible pairs, and show the target day separately. Add a small scenario comparison across nominal rates. Label the curves and dates hypothetical, and identify whether the target variance is for an estimated mean or a new observation. No native design output has been generated in this workshop.
+
+## Additional workshop: allocating replication to a two-date contrast
+
+Suppose two feasible harvest dates have already been chosen, and the scientific target is the difference in mean recovered nitrogen between them. Independent pots at the earlier date have measurement SD 4 mg, while later pots have SD 8 mg. A budget permits twelve pots. If $n_1$ and $n_2$ are the allocations, the variance of the estimated difference of means is $16/n_1+64/n_2$, under independent sampling and the stated variance model. Equal allocation gives $16/6+64/6=13.33$ mg$^2$. Minimizing with $n_2=12-n_1$ and differentiating yields $16/n_1^2=64/n_2^2$, so $n_2=2n_1$. The integer optimum is four earlier pots and eight later pots, giving variance $16/4+64/8=12$ mg$^2$. This is a simple allocation reference; it estimates a contrast of means, not the parameters of the nonlinear trajectory.
+
+```{r harvest-allocation-12gr3}
+n1 <- 1:11; n2 <- 12-n1
+v <- 16/n1+64/n2
+stopifnot(n1[which.min(v)]==4,min(v)==12)
+data.frame(early=n1,late=n2,variance=v)
+```
+
+If later pots cost twice as much because they require additional maintenance, the resource constraint changes. Under a continuous approximation with costs $c_1,c_2$, the optimum allocation ratio is $n_2/n_1=(\sigma_2/\sigma_1)\sqrt{c_1/c_2}$. It follows by equating marginal variance reduction per unit cost. Actual pot counts must be integers and may need a minimum replication in each treatment or block. Enumerating feasible allocations is preferable to rounding a continuous optimum without checking the budget. Under a cost budget of twelve units with costs one and two, respectively, the best integer allocation is not the same as four and eight. Use the cost constraint explicitly and record any unused resources.
+
+```{r harvest-cost-allocation-12gr3}
+allocation <- expand.grid(n1=1:12,n2=1:6)
+allocation <- subset(allocation,n1+2*n2<=12)
+allocation$variance <- with(allocation,16/n1+64/n2)
+allocation[order(allocation$variance),][1:5,]
+```
+
+The observation SD values in this exercise are assumed known. In a real pilot, they are estimated with uncertainty. A design optimized around a particularly noisy or imprecise pilot variance may perform poorly in the main trial. Consider a range of plausible variance ratios and impose a reasonable minimum number of independent pots per date. If block effects dominate variability, the number of blocks and the allocation within blocks matter as much as the marginal sample sizes. A destructive harvest study can use randomized treatment-by-date combinations within independent blocks, but the analysis must then reflect the block structure. Independent instrument replicates reduce a different source of uncertainty from biological replication. They should not simply be counted as additional pots.
+
+An investigator selecting times for nonlinear parameter estimation and an investigator allocating units for a prespecified contrast may reach different designs. These objectives should be reconciled before data collection, perhaps by requiring adequate precision of the main contrast and then maximizing information about the mechanism among feasible schedules. This multi-objective approach is an editorial extension of the teaching example, not a native claim about a general constrained design solver. The actual design must also allow for failed harvests and missing samples according to a documented plan.
+
+Before field deployment, ask the laboratory to review the actual calendar, sample preservation capacity and assay turnaround. If measurements from an adaptive stage cannot be returned before the next feasible sampling date, an adaptive rule using those measurements cannot be implemented as stated. A planned batch design may then be the more defensible choice, even if adaptive optimization looks preferable in a simulation.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F30 | Optimal sampling {#fig-f30}
+
+```{r infographic-f30-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F30. Local optimal sampling uses model sensitivities and observation precision to choose informative measurements within a specified design space.", fig.alt="Three-panel conceptual diagram: candidate observation times and two distinct sensitivity curves. candidate rows build information matrix JᵀWJ. selected time set after local greedy optimization and feasibility check.", error=FALSE}
+knitr::include_graphics("figures/F30_optimal_sampling.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

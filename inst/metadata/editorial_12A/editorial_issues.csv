@@ -1,0 +1,12 @@
+id,priority,finding,target_phase,acceptance
+DOC01,P0,43 existing vignettes; eight with <100 prose words by lexical heuristic,12D–12J,"Complete conceptual introduction, reproducible examples, interpretation and limitations"
+DOC02,P0,137 eval = FALSE mentions; 37 dontrun markers in public manuals,12B–12C,"Classify by backend, time, unsupported path or failure; execute all supported examples in appropriate environment"
+DOC03,P0,93/93 scientific manuals have >=3 lexical calls only,12C,"Three distinct scenarios per scientific function, each with expected invariant and recorded execution"
+DOC04,P1,Six infrastructure exports lack direct vignette calls,12C;12I,Document workflows and failure cases; pipe is infrastructure
+DOC05,P0,inst/CITATION version stale (0.7.0.9002); historical validation headers potentially misleading,12A;12O,Correct current citation version and prepend current snapshot notice; preserve historical records
+DOC06,P1,"No committed image assets, cheatsheets, HTML/PDF or pkgdown configuration",12K–12N,Generate and inspect actual outputs; do not label a PNG wrapper as vector SVG
+DOC07,P1,28 synchronized bibliography keys; metadata not independently reverified in 12A,12B–12O,"Verify source, DOI/title/authors and citations for new and existing entries; no invented references"
+DOC08,P0,38 historical findings and Phase 10/11 acceptance ledgers remain open,12B–12O,Each method documents support boundaries; maintain native status and distinguish Python reference checks
+DOC09,P0,v30 API reference uses example objects without setup in the document,12C,Make examples self-contained or declare explicit setup; test in fresh sessions
+DOC10,P1,Original tutorial PT uses unaccented Portuguese headings; EN and PT differ in extent,12I–12J,"Review both tutorials for coverage parity, accurate terminology and version"
+DOC11,P1,No standalone topical Phase 11 vignettes,12H,Add five focused documents while keeping existing filenames and cross-links

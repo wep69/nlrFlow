@@ -1,0 +1,10 @@
+case,method,optimizer_success,objective,message
+eiv0,profile,True,10.432871030496594,Optimization terminated successfully.
+eiv0,joint,True,10.432871030495967,Optimization terminated successfully.
+eiv1,profile,True,14.80635968001752,Optimization terminated successfully.
+eiv1,joint,True,14.80635968001745,Optimization terminated successfully.
+eiv2,profile,True,8.688088104981052,Optimization terminated successfully.
+eiv2,joint,True,8.688088104980993,Optimization terminated successfully.
+exact0,normal ML,True,3.423325446128565,Optimization terminated successfully.
+exact1,normal ML,True,15.916376616115912,Optimization terminated successfully.
+exact2,normal ML,True,43.7808623427367,Optimization terminated successfully.

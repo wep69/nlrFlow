@@ -1,0 +1,7 @@
+vignette,source,url,scope
+v20,SciMLSensitivity mathematical notes,https://docs.sciml.ai/SciMLSensitivity/stable/sensitivity_math/,Forward and adjoint sensitivity mathematics; not native adapter certification
+v32;v35;v36;v40,Rackauckas et al. (2020) preprint,https://arxiv.org/abs/2001.04385,UDE framework
+v33,van Genuchten (1980),https://doi.org/10.2136/sssaj1980.03615995004400050002x,Hydraulic constitutive relations
+v33,Celia et al. (1990),https://doi.org/10.1029/WR026i007p01483,Mass-conservative numerical treatment of unsaturated flow
+v33,Wang Teng and Perdikaris (2021),https://doi.org/10.1137/20M1318043,PINN gradient pathologies
+v34,Raissi et al. (2019),https://doi.org/10.1016/j.jcp.2018.10.045,PINN methodology

@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F37_dynamic_control.png
 title: "Dynamic Irrigation and Fertigation Control"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # From explanation to intervention
@@ -62,3 +65,265 @@ ctl_n$summary
 ## Control-horizon accounting
 
 The control penalty is integrated over the duration for which each piecewise-constant action is applied. `nl_control()` therefore requires the control schedule to begin at or before the fitted model horizon and prevents control knots beyond the fitted horizon. This avoids rewarding or penalizing a terminal control value that has no modeled duration. The resulting schedule remains conditional on the fitted model and its stated constraints.
+
+## Horizon and objective audit (10F)
+
+Exposure is clipped to the simulated time interval, even when the schedule starts earlier. Zero-duration knots and fixed bounds are excluded from the optimization variables; the schedule retains them for traceability. The objective is checked against its initial value and reconstructed from the returned terminal state and integrated input. `optimizer_status.csv` records the native status (or `fixed_schedule`). This does not certify global optimality, physical feasibility between sampled times, or robustness to uncertain forcing. Refit source models with the current runner before control because the runner hash is part of the bridge contract.
+
+# Extended laboratory: exposure, objective and agronomic feasibility
+
+## Learning objectives
+
+Compute the time-integrated input for an irregular schedule, reconstruct a terminal-state objective, and distinguish a manipulable physical input from a model covariate. These calculations are independent of the optimizer. The current `nl_control()` reuses an executed Neural ODE or UDE artifact and does not solve a complete field irrigation water balance.
+
+Let knots be $t_j$ and constant actions $u_j$ until the next knot. On horizon $[a,b]$, each duration is
+
+\[
+d_j=\max(0,\min(t_{j+1},b)-\max(t_j,a)),
+\qquad E=\sum_j u_jd_j,
+\]
+
+where the final right endpoint is $b$. The implemented objective minimizes $-y(b)+\lambda E$. If $u$ is a dimensionless water-status proxy, $E$ has units of days, not mm. If $u$ is irrigation in mm/day and genuinely linked to the dynamics, $E$ would be mm. The penalty must have units that convert exposure to the terminal response. It is not a water price unless the entire objective is converted to an economic scale.
+
+```{r lab-control-duration-12g}
+knots <- c(-2,1,4,10); a <- 0; b <- 10
+u <- c(.4,.8,.6,.9)
+duration <- pmax(0,pmin(c(knots[-1],b),b)-pmax(knots,a))
+stopifnot(sum(duration)==10,tail(duration,1)==0)
+data.frame(knot=knots,control=u,duration=duration,exposure=u*duration)
+sum(u*duration)
+```
+
+The exposure is $0.4\cdot1+0.8\cdot3+0.6\cdot6=6.4$ proxy-days. The terminal value has no duration and cannot change exposure. A fixed bound also removes a decision variable, although the exposure on that interval remains. Compare against the initial schedule using the same horizon, bounds, state and forcing. A smaller objective does not demonstrate a global optimum or field feasibility.
+
+## An independent analytic control comparator
+
+For the illustrative linear reservoir $\dot B=u-rB$ with $B(0)=0$, each constant-input interval has the exact transition $B_{j+1}=e^{-rd_j}B_j+u_j(1-e^{-rd_j})/r$. The effect of an early input decays before the terminal time; a terminal-only objective may favor later inputs. With no cumulative budget and box constraints alone, the analytic optimum of this linear objective chooses the upper bound if the terminal contribution per unit action exceeds its exposure penalty, otherwise the lower bound. This is a special linear reference, not the optimizer used by the hybrid model.
+
+```{r lab-linear-control-12g}
+r <- .2; ends <- pmin(c(knots[-1],b),b)
+action_gain <- exp(-r*(b-ends))*(-expm1(-r*duration))/r
+penalty <- .4
+best <- ifelse(action_gain>penalty*duration,.9,.4)
+c(terminal=sum(action_gain*best),exposure=sum(best*duration),
+  objective=-sum(action_gain*best)+penalty*sum(best*duration))
+```
+
+**Worked problem.** Two hypothetical schedules give terminal biomass 100 and 103 and exposures 5 and 8. At penalty one the objectives are both -95, so the terminal target alone does not resolve preference. At penalty two the first gives -90 versus -87; the first is preferred under that declared loss. This does not identify a market-optimal irrigation schedule. In field trials, water delivery is constrained by pump capacity, soil infiltration, allowable depletion, rainfall uncertainty, nutrient concentration and environmental losses. Soil water relative to capacity is a state-like proxy that cannot necessarily be imposed directly. Validate a causal intervention model and physical constraints before implementation.
+
+Use the F37 design brief to show bounded input steps, interval widths and terminal response. Explicitly label the objective as deterministic and scenario-conditional. For operational management, independent field validation and uncertainty-aware optimization remain separate research tasks.
+
+# Advanced workshop: a conditional control problem is not a field prescription
+
+## Dynamics, actions and objectives
+
+A control model needs a state equation, a manipulable input and an explicit objective. Soil moisture observed as a fraction is a state or covariate, not generally an input the operator can set directly. Water application in mm/day is closer to a manipulable input, but its influence on roots depends on infiltration, runoff, storage, drainage and evapotranspiration. A candidate optimal schedule derived from a relative-water covariate is therefore a scenario conditional on that covariate, not a physical irrigation prescription. The conversion requires a validated process model and field constraints.
+
+As a mathematical teaching comparator, consider $\dot X=u-kX$, $X(0)=0$ with $k>0$, and piecewise constant $u_j$ on intervals $[a_j,b_j]$. Terminal state is
+
+\[
+X(T)=\sum_j u_j g_j,\qquad g_j=e^{-k(T-b_j)}(1-e^{-k(b_j-a_j)})/k.
+\]
+
+The exposure is $E=\sum_j d_j u_j$, $d_j=b_j-a_j$. Maximizing terminal state minus $\lambda E$ gives a linear objective in the actions. Without a shared budget, choose the upper action when $g_j>\lambda d_j$, lower action when the reverse holds, and either when equal. This analytic rule follows from separability, not from a general nonlinear optimal control theorem. With a shared budget the intervals compete, and the ranking by $g_j/d_j$ matters in this special linear model.
+
+```{r lab-control-box-budget-12gr2}
+start <- c(0,2,4); end <- c(2,4,6); d <- end-start; k <- .3; Tfinal <- 6
+G <- exp(-k*(Tfinal-end))*(-expm1(-k*d))/k
+# Equal interval lengths, upper bound 1, total exposure at most 3.
+# The linear optimum allocates 2 units of exposure to the last interval and 1 to the middle.
+u <- c(0,.5,1)
+stopifnot(sum(d*u)==3,all(diff(G/d)>0))
+c(terminal=sum(G*u),exposure=sum(d*u))
+```
+
+**Worked problem.** The early interval's terminal contribution is reduced by subsequent losses. In this linear comparator, allocation to the last interval yields more terminal stock per unit exposure than allocation to the first. But a real crop may require early water to avoid irreversible stress, so maximizing terminal biomass alone may be an inadequate objective. Introduce a state-path constraint or a loss term for time below a critical moisture level if the scientific model supports it. A late-only schedule that is optimal for the simplified model may be biologically inadmissible.
+
+## A physical water budget illustration
+
+For a root zone of depth $Z$ metres with uniform water content $\theta$, storage in mm is $1000 Z\theta$. An increase from 0.18 to 0.24 over $Z=0.4$ m corresponds to 24 mm of stored water. If only 80% of applied water contributes to storage, ignoring other fluxes, 30 mm of application would be required. This is a hypothetical bookkeeping calculation, not an irrigation recommendation. The efficiency is a stipulated scenario parameter. In an actual system, daily evapotranspiration and drainage alter the balance; soil water can vary with depth; runoff can depend on application intensity. A model that predicts water fraction cannot determine required application by multiplying exposure by a constant without accounting for these processes.
+
+```{r lab-control-storage-12gr2}
+Z <- .4; old <- .18; target <- .24; efficiency <- .8
+stored <- 1000*Z*(target-old); applied <- stored/efficiency
+stopifnot(abs(stored-24)<1e-8,abs(applied-30)<1e-8)
+c(storage_mm=stored,illustrative_application_mm=applied)
+```
+
+## Decision under uncertain forcing
+
+Suppose two candidate schedules have terminal net benefit in two possible weather scenarios. Schedule A produces 100 and 70, while B produces 90 and 85, in arbitrary common economic units. With equal scenario probabilities, expected benefits are 85 and 87.5; a worst-case criterion also favors B. If the first scenario has probability 0.9, the expected benefits become 97 and 89.5, favoring A, whereas the worst-case criterion remains unchanged. Thus the objective and scenario probabilities are material decisions. A deterministic model run using one weather realization cannot provide these quantities unless the other scenarios are actually evaluated. An uncertainty distribution over weather must reflect the forecast origin and calibration. Seed variation is not a substitute for weather scenarios.
+
+For a genuine intervention, distinguish predicted response to externally supplied moisture from response to a water application decision. Treatment effects inferred from observational moisture associations may be confounded by soil type, crop stage or farmer behavior. Randomized irrigation experiments or other justified causal designs can strengthen the intervention model. If no such evidence is available, restrict the result to exploratory conditional scenarios.
+
+## Native optimizer audit and publication
+
+For each executed control artifact, reconstruct duration, exposure and objective independently from its returned schedule and terminal state. Verify bounds on every interval, and identify zero-duration knots that should not contribute to exposure. Compare the optimizer's solution with the initial feasible schedule and simple alternatives, including a constant schedule and a lower-input scenario. A local numerical improvement is not proof of global optimality. Where appropriate, refine integration tolerances and the schedule discretization. Track failures, constraint violations and out-of-domain states. If the optimized action lies near a boundary of the training support, the result is extrapolation and needs an additional scientific gate.
+
+The current `nl_control()` is conditional on a previously executed compatible model and its documented objective. Do not infer that it implements stochastic control, state constraints, receding-horizon control or a complete physical water balance. The analytic examples are independent references for exposure and objective interpretation. The planned figure should show the action, storage state and terminal objective as separate quantities, with a clearly labeled missing conversion from proxy water status to operational irrigation.
+
+## Laboratory extension: path constraints change the solution
+
+The simple terminal-stock objective can favor late inputs even when the system needs early support. Consider two unit-duration intervals with $\dot X=u-kX$, $k=1$ and $X(0)=0$. Each action lies between zero and one, and total exposure is at most one. Without a path constraint, terminal stock is maximized by choosing $(u_1,u_2)=(0,1)$. If the protocol requires $X(1)\geq0.3$, the first action must satisfy $u_1(1-e^{-1})\geq0.3$, or $u_1\geq0.3/(1-e^{-1})$. Since late input has greater terminal leverage, the constrained optimum uses exactly this minimum early action and assigns the remaining budget to the late interval. The difference illustrates how a scientific requirement changes the optimization problem. It is not an implementation claim about path constraints in `nl_control()`.
+
+```{r lab-control-path-12gr2}
+g <- -expm1(-1)
+u1 <- .3/g; u2 <- 1-u1
+X1 <- g*u1; X2 <- exp(-1)*X1+g*u2
+stopifnot(abs(X1-.3)<1e-10,u2>=0)
+c(first_action=u1,second_action=u2,terminal=X2,unconstrained_terminal=g)
+```
+
+For a physical water-management problem, a path constraint may represent minimum root-zone storage, maximum daily application, or permissible drainage. It must be translated into the actual model's state and input units. If a constraint is evaluated only at output times, a violation between times is still possible. Refine the grid around input changes and verify all constraints independently. A successful optimizer exit does not prove that a field action is feasible under pump capacity, soil infiltration or weather uncertainty. In research, propose candidate schedules as experimental treatments rather than issuing operational advice from a teaching model. To assess benefit, compare against realistic management baselines and account for the independent experimental units assigned to schedules.
+# Capstone: a conditional irrigation allocation with finite storage and uncertainty
+
+Consider a simplified daily root-zone water budget for a greenhouse crop. The research question is how an irrigation schedule changes the duration and severity of a prescribed water deficit. This is a transparent discrete teaching model, not a new native control implementation, a validated crop simulator or a field irrigation prescription. The values are hypothetical and deliberately small enough to audit by hand. A field decision would require soil-specific hydraulic information, crop needs, forecast reliability and operational constraints.
+
+## Separate the action, the stock and the objective
+
+Let $W_i$ be effective root-zone water storage in millimetres at the start of day $i$. Let $u_i$ be irrigation applied during the day, $p_i$ infiltrated rainfall, and $e_i$ daily water removal, all in millimetres. Use a daily reference budget with end-of-day overflow $d_i$ and unmet demand $m_i$:
+
+$$R_i=W_i+u_i+p_i-e_i,\quad d_i=\max(R_i-C,0),\quad m_i=\max(-R_i,0),\quad W_{i+1}=R_i-d_i+m_i.$$
+
+The capacity $C$ is an effective storage bound. Actual removal is $e_i-m_i$. The balance identity $W_{i+1}-W_i=u_i+p_i-(e_i-m_i)-d_i$ follows exactly. A clipping operation without recording overflow and unmet demand would hide the fluxes required to close the balance. The within-day ordering is simplified: all input and demand are accounted for before applying capacity. This is not equivalent to a subdaily model of infiltration, drainage and uptake, and it does not resolve transient waterlogging or runoff.
+
+Assume initial storage 12 mm, capacity 20 mm, daily demand 5 mm over four days and no rain. Irrigation actions are chosen in increments of 4 mm with a daily upper limit of 8 mm and a total budget of 12 mm. A deficit threshold of 8 mm is stipulated for the end-of-day stock. The teaching objective is to minimize $\sum_i[\max(8-W_{i+1},0)]^2$. The squared deficit penalizes large departures more heavily than small departures and has units mm$^2$ summed over the four daily endpoints. It is not a measured yield loss function. A separate criterion might penalize irrigation cost, unmet demand or drainage. Choosing weights across such terms expresses a value judgment or a calibrated response model, not an automatic consequence of fitting an ODE.
+
+## Enumerate feasible schedules and preserve the water balance
+
+With three possible daily actions there are only 81 schedules before the total budget filter. Exhaustive enumeration is transparent and gives a reference optimum for this discrete example. The following base-R laboratory evaluates the schedules. It checks the balance for each trajectory and retains the overflow and unmet demand alongside storage. The optimizer does not receive realized future rainfall unless it is explicitly part of the stipulated scenario.
+
+```{r irrigation-enumeration-12gr3}
+water_path <- function(u,p=rep(0,length(u)),e=rep(5,length(u)),W0=12,C=20) {
+  stopifnot(length(u)==length(p),length(u)==length(e))
+  W <- W0; output <- vector('list',length(u))
+  for(i in seq_along(u)) {
+    R <- W+u[i]+p[i]-e[i]
+    d <- max(R-C,0); m <- max(-R,0); nextW <- R-d+m
+    output[[i]] <- data.frame(day=i,start=W,irrigation=u[i],rain=p[i],
+      demand=e[i],drainage=d,unmet=m,end=nextW,
+      closure=nextW-W-u[i]-p[i]+e[i]-m+d)
+    W <- nextW
+  }
+  do.call(rbind,output)
+}
+loss <- function(path) sum(pmax(8-path$end,0)^2)
+all_u <- as.matrix(expand.grid(rep(list(c(0,4,8)),4)))
+feasible <- all_u[rowSums(all_u)<=12,,drop=FALSE]
+paths <- lapply(seq_len(nrow(feasible)),function(i) water_path(feasible[i,]))
+stopifnot(all(vapply(paths,function(x) max(abs(x$closure))<1e-10,logical(1))))
+J <- vapply(paths,loss,numeric(1))
+optima <- feasible[J==min(J),,drop=FALSE]
+list(minimum_deficit_loss=min(J),optimal_schedules=optima)
+```
+
+The enumeration preserves ties rather than choosing an arbitrary winner and presenting it as unique. Compare a front-loaded schedule of 8, 4, 0, 0 mm with a delayed schedule of 0, 0, 4, 8 mm. The first produces end-of-day storage 15, 14, 9 and 4 mm; the second produces 7, 2, 1 and 4 mm. Both apply 12 mm and finish with the same storage, yet their deficit histories differ. The first has loss 16, while the second has loss $1+36+49+16=102$. The terminal stock alone cannot distinguish the two schedules. A terminal objective that ignores the intermediate state would miss this important difference. Conversely, if the crop is intentionally subjected to a regulated deficit at particular stages, the appropriate threshold and weighting may be time-dependent. The choice must reflect the scientific objective.
+
+```{r irrigation-trajectory-12gr3}
+front <- water_path(c(8,4,0,0)); delayed <- water_path(c(0,0,4,8))
+stopifnot(all(front$end==c(15,14,9,4)),all(delayed$end==c(7,2,1,4)),
+          loss(front)==16,loss(delayed)==102,
+          tail(front$end,1)==tail(delayed$end,1),min(J)==16)
+rbind(transform(front,policy='front'),transform(delayed,policy='delayed'))
+```
+
+The optimum loss cannot be less than 16 in the dry scenario: final storage cannot exceed 4 mm if total irrigation is at most 12 and the full 20 mm demand is met without drainage. If a candidate has unmet demand, its final storage may be higher than that algebraic value, but the simple threshold penalty can be inappropriate when unmet demand occurs. In this particular enumeration, any day with unmet demand ends at zero and contributes at least 64 to loss, so it cannot improve on 16. The front-loaded schedule attains 16 without overflow or unmet demand. This is a proof for the stipulated discrete example, not for the original continuous control backend or for real soils.
+
+## A rain scenario changes the prospective control decision
+
+Now consider a second scenario with 10 mm rain on day two. An open-loop schedule chosen before the experiment must use the same actions in both scenarios. Evaluate dry and wet losses separately. If the two scenarios are assigned hypothetical probabilities 0.6 and 0.4, the expected threshold loss is $0.6J_{dry}+0.4J_{wet}$. If water itself costs a specified amount in the objective, unused budget becomes meaningful. The teaching cost can be expressed as an additional penalty of 0.5 mm$^2$ per millimetre of irrigation, summed over days. These weights are illustrative preferences rather than economic measurements. The expected objective now combines deficit loss and resource use; a schedule with smaller expected deficit alone may not minimize the combined criterion.
+
+```{r irrigation-scenarios-12gr3}
+wet_loss <- apply(feasible,1,function(u) loss(water_path(u,p=c(0,10,0,0))))
+objective <- .6*J+.4*wet_loss+.5*rowSums(feasible)
+stopifnot(all(wet_loss>=0),all(objective>=0))
+comparison <- data.frame(feasible,dry_loss=J,wet_loss,expected=objective)
+comparison[order(comparison$expected),][1:5,]
+```
+
+This objective assumes the same fixed schedule for both rainfall possibilities. It does not give the optimizer clairvoyant access to future rainfall. A receding-horizon policy would choose today's action based on current observed storage and a forecast, then update after the new observation. That policy can outperform a fixed schedule if the new information is informative and the actions are feasible, but it must be evaluated prospectively with the information available at each decision. Comparing a precomputed schedule against one optimized with the entire realized weather record measures a perfect-information advantage, not realistic forecast skill. The package's documented deterministic control features should not be interpreted as a stochastic or closed-loop optimizer unless such capabilities are explicitly available and validated.
+
+## Extend the state to nutrient transport without violating units
+
+A fertigation action combines water and solute. If irrigation depth is $u$ mm and solution nitrogen concentration is $c$ mg L$^{-1}$, then the areal input is $0.01uc$ kg N ha$^{-1}$ because one millimetre across a hectare is 10,000 litres. A 4 mm application with concentration 50 mg L$^{-1}$ supplies 2 kg N ha$^{-1}$. An 8 mm application at 25 mg L$^{-1}$ supplies the same nitrogen mass but twice the water. Treating irrigation depth and fertilizer concentration as interchangeable actions would obscure both water and nutrient budgets. A model of soil solution concentration and leaching requires the relevant water volume and mixing assumptions. A constant fraction of applied nitrogen lost to drainage is a separate modeling hypothesis, not a consequence of the water-balance equation.
+
+```{r fertigation-dose-12gr3}
+kgN <- function(depth_mm,concentration_mg_L) .01*depth_mm*concentration_mg_L
+stopifnot(kgN(4,50)==2,kgN(8,25)==2)
+data.frame(depth_mm=c(4,8),concentration_mg_L=c(50,25),
+           dose_kg_ha=kgN(c(4,8),c(50,25)))
+```
+
+If the scientific objective concerns both yield and nutrient loss, define explicit endpoints and constraints. An optimizer may choose a trajectory that exploits an extrapolated portion of a learned rate law. For instance a UDE fitted only at moderate nutrient concentrations could assign implausibly high growth at an unobserved high concentration. Restrict candidate actions to a justified domain and verify the optimized trajectory, not just the control values. A high predicted objective may be evidence of model exploitation rather than an agronomic improvement. Refit or reconsider the model if the optimal schedule repeatedly visits unsupported regions.
+
+## Verify the chosen intervention on an independent experiment
+
+Compare a candidate schedule against a prespecified reference schedule under randomized independent units. Include a practical feasibility check for irrigation capacity, timing, availability of water and nutrient concentrations. Measure water stock and relevant plant outcomes. The evaluation should not consist solely of running the same simulator that selected the optimum. A real experiment may reveal that the model has an incorrect water removal term or that short deficit intervals affect physiology differently from the assumed squared-loss objective. Such a result is useful evidence for improving the model, not a reason to retrospectively redefine the objective to make the chosen schedule look favorable.
+
+The current native dynamic-control workflow is conditional on its documented template and bounds. Relative soil water exposure is not automatically irrigation depth, and the finite-storage enumeration here is a separate reference. Report the horizon, control parameterization, budget definition, feasibility checks, objective and baseline, with units. Where a schedule uses relative states or dimensionless actions, a conversion to physical quantities requires an independently justified calibration. Do not label a dimensionless control recommendation in millimetres.
+
+**Figure brief F37 (optional extension exercise).** Show the two schedules with equal total irrigation and equal terminal storage but different intermediate deficits. Add an explicit storage-budget diagram including overflow and unmet demand. A second panel would compare dry and wet forecast scenarios while showing when information becomes available. Values are hypothetical and are not outputs of the package optimizer. The purpose is to communicate conditional optimization and the distinction between a model-based candidate and a validated intervention.
+
+## Additional workshop: a feedback rule and the value of measured storage
+
+Return to the four-day root-zone example. Instead of fixing the entire action vector, suppose a daily sensor reports the start-of-day storage and a controller applies the smallest permitted action that would leave at least 8 mm at the end of the day under the expected 5 mm demand and no rain. The remaining irrigation budget and daily upper bound must also be respected. This is a simple heuristic, not an optimal feedback policy. Its advantage is transparency: the rule can be evaluated in both rain scenarios using only the information available at the time of the decision. Rain that arrives later that day is not used until it has actually affected storage. A weather forecast could be introduced as a separate input, but its reliability would then become part of the evaluation.
+
+```{r irrigation-feedback-12gr3}
+feedback <- function(p,budget=12,W0=12) {
+  W <- W0; actions <- numeric(length(p)); remaining <- budget
+  for(i in seq_along(p)) {
+    options <- c(0,4,8); options <- options[options<=remaining]
+    need <- max(0,8+5-W)
+    eligible <- options[options>=need]
+    u <- if(length(eligible)) min(eligible) else max(options)
+    actions[i] <- u; remaining <- remaining-u
+    W <- water_path(u,p=p[i],W0=W)$end[1]
+  }
+  list(actions=actions,trajectory=water_path(actions,p=p),remaining=remaining)
+}
+fd <- feedback(rep(0,4)); fw <- feedback(c(0,10,0,0))
+stopifnot(sum(fd$actions)<=12,sum(fw$actions)<=12,
+          all(fd$actions[1:2]==fw$actions[1:2]),
+          all(abs(fw$trajectory$closure)<1e-10))
+list(dry=fd,wet=fw)
+```
+
+The actions on the first two days are identical in the two scenarios because the rain on day two has not yet occurred when the day-two decision is made. The action on day three may differ because the storage has changed. This causality check is a useful safeguard in a simulation of adaptive policies. A policy that makes different decisions before an unobserved weather event has occurred may be using future information inadvertently. Real irrigation controllers also face delayed or noisy sensor readings. If the sensor is biased upward, the heuristic may apply too little water; if biased downward, it may expend the budget unnecessarily. A realistic assessment would introduce sensor uncertainty and test the same predeclared rule rather than redesigning the policy after observing each simulated outcome.
+
+## Additional exercise: distinguish feasibility from optimality under an equipment failure
+
+Suppose a pump cannot operate on day two. The originally selected schedule must now satisfy $u_2=0$, even if that changes the best objective. Simply shifting the planned action to another day can violate the total budget or daily upper bound. In the small discrete reference, remove infeasible schedules and re-evaluate the criterion. A valid solution need not retain the same objective value; a higher loss can be the unavoidable consequence of the equipment constraint. If no feasible schedule satisfies a separately mandated minimum stock, report infeasibility rather than assigning a fictitious compliant trajectory. An optimizer should not conceal a physical limitation by relaxing a constraint without authorization.
+
+```{r irrigation-equipment-12gr3}
+restricted <- feasible[,2]==0
+stopifnot(any(restricted),min(J[restricted])>=min(J))
+feasible[restricted & J==min(J[restricted]),,drop=FALSE]
+```
+
+The equipment example also illustrates how a decision protocol should handle changed conditions. Recompute prospective actions with the updated feasible set and the remaining resource budget, not with the original budget as though previously applied water could be recovered. If the control problem is formulated continuously, time-varying action limits and path constraints require an optimizer that explicitly supports them. The present discrete reference does not establish that the package implements such a general solver. A practical water-management experiment should report feasible interventions, achieved rather than merely proposed amounts, and any deviation from the assigned schedule. The biological analysis can then distinguish treatment assignment from actual exposure, with an appropriate causal or descriptive estimand. The optimized model prediction alone cannot establish either.
+
+## Additional exercise: state the cost of drainage separately from a water deficit
+
+With initial storage 19 mm, capacity 20 mm, no rain, irrigation 8 mm and demand 5 mm, the preliminary end-of-day stock is 22 mm. The overflow is 2 mm and the final stock is 20 mm. There is no unmet demand and no deficit relative to the illustrative 8 mm threshold. A loss function that penalizes only the threshold deficit therefore gives zero, despite overflow. If overflow has an environmental or economic cost, it must enter the objective or constraints explicitly. For fertigation, the amount of nitrogen leaving with that drainage depends on the concentration in the draining water, which need not equal the applied solution concentration. An assumed complete mixing rule should be identified as such. The lesson is not that all overflow is avoidable, but that a model-derived optimum reflects precisely the processes and costs represented in its mathematical formulation. Independent drainage and nutrient measurements are necessary to assess whether the chosen proxy is appropriate for the intended experiment.
+
+```{r irrigation-overflow-12gr3}
+audit <- water_path(8,W0=19)
+stopifnot(audit$end==20,audit$drainage==2,audit$unmet==0,loss(audit)==0)
+audit
+```
+
+For an intervention trial, retain the scheduled and delivered irrigation separately, together with measurement intervals for drainage. An unplanned overflow event should appear in the evidence ledger even if the final plant response meets the target. This permits a separate environmental assessment of the intervention.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F37 | Dynamic control {#fig-f37}
+
+```{r infographic-f37-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F37. Dynamic control selects a bounded intervention schedule under a specified deterministic model and objective, not a field recommendation without validation.", fig.alt="Three-panel conceptual diagram: finite horizon with bounded piecewise-constant controls. predicted state trajectory with indicated terminal target and feasibility checks. compare terminal target minus input penalty for feasible candidates under a deterministic model.", error=FALSE}
+knitr::include_graphics("figures/F37_dynamic_control.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

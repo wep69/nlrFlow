@@ -34,14 +34,14 @@ block,component,implementation,status
 33,Nonlinear mixed effects,nl_mixed,Implemented optional backend
 34,SAEM mixed effects,nl_saemix,Implemented optional backend
 35,Bayesian nonlinear models,nl_bayes,Implemented optional backend
-36,Bayesian model checking,nl_ppcheck; nl_bayes_diagnose; explicit priors,Implemented optional backend
+36,Bayesian model checking,nl_ppcheck; nl_bayes_diagnose; explicit priors; nl_sbc,Implemented optional backend and callback SBC; native validation pending
 37,Non-Gaussian/distributional nonlinear models,nl_bayes family/distributional formula,Implemented via brms backend
 38,Qualitative factors and curve hypotheses,gnls/nlme/brms + nl_curve_test,Implemented
 39,Large equation library,24 built-ins + optional nlraa/drc ecosystem,Implemented
-40,Biological derived quantities,nl_derive,Implemented
-41,Model comparison and prediction metrics,nl_compare; nl_cv; nl_select; nl_lrt guard; nl_bayes_compare,Implemented
+40,Biological derived quantities,nl_derive; nl_decision,Implemented
+41,Model comparison and prediction metrics,nl_compare; nl_cv; nl_select; nl_lrt guard; nl_bayes_compare; nl_model_average,Implemented
 42,Diagnostics and identifiability,nl_diagnose; nl_influence; nl_identify; nl_curvature,Implemented
-43,Dynamic/ODE models,nl_ode_solve (deSolve) + nl_dynamic (nlmixr2),Implemented optional backends
+43,Dynamic/ODE models,nl_ode_solve; nl_ode_sensitivity; nl_ode_fit (deSolve); nl_dynamic (nlmixr2),Source present; native dynamic inference validation pending
 44,Expanded didactic module,nl_teach; nl_tutor; 30 vignettes,Implemented
 45,Automatic differentiation / RTMB,nl_rtmb; nl_ad,Implemented optional RTMB backend
 46,Fast Laplace and BayesRTMB,nl_bayes_rtmb; nl_bayes_approx,Implemented optional BayesRTMB backend
@@ -66,10 +66,10 @@ block,component,implementation,status
 65,Knowledge-guided equation discovery and validation,nl_discover; nl_validate_candidate,"Implemented with scientific constraints, extrapolation checks, AICc and cross-validation"
 66,Automated model discrimination,nl_discriminate,"Implemented with validity filters, information criteria, predictive stability and between-model disagreement"
 67,Sequential experimental discovery,nl_sequential_discovery,Implemented sequential candidate-point scoring from between-model predictive disagreement and residual noise
-68,Neural ordinary differential equations,nl_neural_ode; optional Julia OrdinaryDiffEq + Lux + SciMLSensitivity backend,"Implemented with dry-run specification, multistate trajectories, exogenous covariates, training history and Phase E plots/tables"
-69,Universal differential equations,nl_ude; mechanistic templates + neural correction,"Implemented for crop growth, fruit growth, nitrogen uptake, soil carbon and custom Julia RHS specifications"
-70,Physics-informed neural networks,nl_pinn; NeuralPDE NNODE; specialized 1-D Richards workflow,"Implemented with physics-aware specifications, soil-water profile outputs, parameter estimation hooks and diagnostics"
-71,Missing-physics discovery,nl_missing_physics,"Implemented UDE decomposition into known, neural and total dynamics with practical contribution diagnostics"
-72,UDE to symbolic equation discovery,nl_ude_discover; SymbolicRegression.jl,Implemented hypothesis-generation workflow from learned neural dynamics to complexity-error Pareto candidates
-73,SciML diagnostics and reproducibility,nl_sciml_diagnose,"Implemented data/physics loss, neural-contribution, training, stability and interpretation-oriented diagnostics"
-74,Dynamic optimal design and control,nl_dynamic_design; nl_control,"Implemented candidate-time scoring, model-discrimination support and bounded piecewise dynamic control specifications"
+68,Neural ordinary differential equations,nl_neural_ode; optional Julia OrdinaryDiffEq + Lux + SciMLSensitivity backend,"Training-only scaling and temporal holdout; OPEN: Independent trajectories, repeated seeds, native AD and optimizer; native NOT RUN"
+69,Universal differential equations,nl_ude; mechanistic templates + neural correction,Mechanistic baseline and neural correction; OPEN: Native AD; unknown mechanism recovery; generic UDE disabled; native NOT RUN
+70,Physics-informed neural networks,nl_pinn; NeuralPDE NNODE; specialized 1-D Richards workflow,Fixed parameter ODE NNODE and semidiscrete Richards; OPEN: Inverse PINN disabled; PDE spatial convergence and adaptive loss pending; native NOT RUN
+71,Missing-physics discovery,nl_missing_physics,"Known/neural/total decomposition checks; OPEN: Physical units, identifiability and external mechanism validation; native NOT RUN"
+72,UDE to symbolic equation discovery,nl_ude_discover; SymbolicRegression.jl,"Single-state search with held-out fidelity; OPEN: Native SymbolicRegression/PySR; dimensional constraints, stability, reintegration; native NOT RUN"
+73,SciML diagnostics and reproducibility,nl_sciml_diagnose,"Provenance, sampled-grid residuals and holdout diagnostics; OPEN: Native execution; adjoint/AD comparisons and calibrated diagnostic thresholds; native NOT RUN"
+74,Dynamic optimal design and control,nl_dynamic_design; nl_control,"Local D-optimal and deterministic bounded control; OPEN: Global design, stochastic control, path constraints, cumulative budgets; native NOT RUN"

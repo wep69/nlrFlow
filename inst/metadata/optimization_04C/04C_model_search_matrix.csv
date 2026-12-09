@@ -1,0 +1,25 @@
+model,heuristic,transformed_search,varpro,profiled_linear,optimized_nonlinear,runtime
+logistic,revised,opt_in,yes,Asym,xmid;scal,NOT RUN
+gompertz,revised,opt_in,yes,Asym,k;xmid,NOT RUN
+richards,revised,opt_in,yes,Asym,xmid;scal;nu,NOT RUN
+chapman_richards,revised,opt_in,yes,Asym,k;m,NOT RUN
+mitscherlich,revised,opt_in,yes,Asym;delta,k,NOT RUN
+michaelis_menten,revised,opt_in,yes,Vmax,Km,NOT RUN
+hill,revised,opt_in,yes,bottom;top,EC50;h,NOT RUN
+monomolecular,revised,opt_in,yes,Asym;y0,k,NOT RUN
+power,revised,opt_in,yes,a,b,NOT RUN
+linear_plateau,revised,opt_in,no,,intercept;slope;breakpoint,NOT RUN
+quadratic_plateau,revised,opt_in,no,,b0;b1;b2,NOT RUN
+rectangular_hyperbola,revised,opt_in,no,,Amax;alpha;Rd,NOT RUN
+nonrectangular_hyperbola,revised,opt_in,no,,Amax;alpha;theta;Rd,NOT RUN
+gaussian_peak,revised,opt_in,yes,baseline;amplitude,mu;sigma,NOT RUN
+weibull_growth,revised,opt_in,yes,Asym,scal;shape,NOT RUN
+von_bertalanffy,revised,opt_in,no,,Asym;b;k,NOT RUN
+emax,revised,opt_in,yes,E0;Emax,EC50,NOT RUN
+exponential_decay,revised,opt_in,yes,plateau;amplitude,k,NOT RUN
+langmuir,revised,opt_in,yes,qmax,K,NOT RUN
+freundlich,revised,opt_in,yes,Kf,n,NOT RUN
+van_genuchten,revised,opt_in,no,,theta_r;theta_s;alpha;n,NOT RUN
+log_logistic4,revised,opt_in,yes,bottom;top,EC50;slope,NOT RUN
+substrate_inhibition,revised,opt_in,yes,Vmax,Km;Ki,NOT RUN
+brain_cousens,revised,opt_in,no,,bottom;top;EC50;slope;f,NOT RUN

@@ -1,0 +1,5 @@
+f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_cv(f,k=3)
+d <- data.frame(x=rep(1:12,4),unit=rep(letters[1:4],each=12)); d$y <- 10*d$x/(4+d$x)+.1*sin(seq_len(nrow(d)))
+g <- nl_fit(y~a*x/(b+x),d,start=list(a=9,b=3),engine="nls"); nl_cv(g,k=4,group="unit",target="new_group",prespecified=TRUE)
+d <- data.frame(t=1:30); d$y <- 10*d$t/(4+d$t)+.1*sin(d$t)
+h <- nl_fit(y~a*t/(b+t),d,start=list(a=9,b=3),engine="nls"); nl_cv(h,k=3,target="future",time="t",initial=12,gap=1,prespecified=TRUE)

@@ -1,0 +1,55 @@
+test_that("nonuniform quadratic stencils are exact and exclude endpoints", {
+  x <- c(-2,-1.7,-.2,.01,.7,2.5,3)
+  z <- nlrFlow:::.nl_curve_stencil(x,2+3*x-4*x^2)
+  i <- 2:6
+  expect_equal(z$AGR[i],3-8*x[i],tolerance=1e-10)
+  expect_equal(z$acceleration[i],rep(-8,5),tolerance=1e-10)
+  expect_true(all(is.na(z$AGR[c(1,7)])))
+  expect_true(all(is.na(z$RGR[z$response<=0])))
+})
+test_that("all 24 registered curves match independent refined-grid fixtures", {
+  ref <- utils::read.csv(system.file("metadata/validation_11B/11B_grid_fixture.csv",package="nlrFlow"),na.strings=c("nan","NA"))
+  for(m in names(nlrFlow:::.nl_model_contracts())) {
+    r <- ref[ref$model==m,]; c0 <- nlrFlow:::.nl_model_contracts()[[m]]
+    p <- stats::setNames(c0$anchor,nlrFlow:::.nl_registry()[[m]]$parameters)
+    z <- nl_curve_features(m,p,r$x)
+    expect_equal(z$curve$response,r$response,tolerance=1e-8,info=m)
+    expect_equal(z$refined_at_grid$x,r$x,info=m)
+    expect_equal(z$refined_at_grid$AGR,r$AGR_refined,tolerance=1e-8,info=m)
+    expect_equal(z$refined_at_grid$acceleration,r$acceleration_refined,tolerance=1e-8,info=m)
+  }
+})
+test_that("growth extrema, phases and AUC retain their exact definitions", {
+  x <- 30*seq(0,1,length.out=101)^1.3
+  z <- nl_curve_features("logistic",c(Asym=20,xmid=12,scal=3),x,10,"day","g")
+  expect_equal(z$exact_growth$values[["AGRmax_exact"]],20/12)
+  expect_equal(z$exact_growth$values[["x_AGRmax_exact"]],12)
+  expect_equal(z$growth_phases$phases$duration,c(12,18))
+  expect_equal(z$integral$value,60*(log1p(exp(6))-log1p(exp(-4))),tolerance=1e-8)
+  expect_lt(abs(z$refined_integrals$above_duration-18),.0015)
+  expect_equal(z$units[["AGR"]],"(g)/(day)")
+  z <- nl_curve_features("weibull_growth",c(Asym=10,scal=3,shape=.5),seq(0,10,length.out=11))
+  expect_equal(z$growth_phases$phases$duration,c(0,10))
+  expect_equal(z$exact_growth$status,"nonfinite_derivative")
+  expect_true(is.na(z$exact_growth$values[["AGRmax_exact"]]))
+})
+test_that("plateau transitions and inclusive durations are explicit", {
+  z <- nl_curve_features("linear_plateau",c(intercept=0,slope=1,breakpoint=2),0:4,2)
+  expect_true(all(is.na(z$curve$AGR[2:4])))
+  expect_equal(z$refined_integrals$above_duration,2)
+  expect_equal(z$integral$value,6,tolerance=1e-8)
+  expect_equal(nlrFlow:::.nl_curve_grid_integrals(0:4,c(0,2,4,2,0),1)$above_duration,3)
+  expect_equal(nlrFlow:::.nl_curve_grid_integrals(0:4,rep(1,5),1)$above_duration,4)
+  z <- nl_curve_features("nonrectangular_hyperbola",c(Amax=20,alpha=1,theta=1,Rd=2),c(0,10,20,30,40))
+  expect_true(all(is.na(z$curve$AGR[2:4])))
+})
+test_that("grid, physical domain and threshold validation fail closed", {
+  p <- c(Vmax=10,Km=2)
+  expect_error(nl_curve_features("michaelis_menten",p,c(0,1,1,3,4)),"strictly increasing")
+  expect_error(nl_curve_features("michaelis_menten",p,-2:2),"Negative predictor")
+  expect_error(nl_curve_features("michaelis_menten",p,0:4,Inf),"threshold")
+  expect_error(nl_curve_features("michaelis_menten",p,0:4,y_unit=""),"Unit labels")
+  z <- nl_curve_features("rectangular_hyperbola",c(Amax=20,alpha=.05,Rd=2),seq(0,800,length.out=101),0)
+  expect_true(all(is.na(z$curve$RGR[z$curve$response<=0])))
+  expect_null(z$growth_phases)
+})

@@ -1,0 +1,247 @@
+vignette,check,actual,expected,tolerance,status
+v20,"0.2,0.4,day 1,pool F",65.49846024623855,65.49846024623855,1e-08,PASS
+v20,"0.2,0.4,day 1,pool S",25.279257484100192,25.27925748410019,1e-08,PASS
+v20,"0.2,0.4,day 1,pool P",9.222282269661257,9.22228226966126,1e-08,PASS
+v20,"0.2,0.4,day 5,pool F",29.430355293715387,29.430355293715387,1e-08,PASS
+v20,"0.2,0.4,day 5,pool S",21.310238299518623,21.310238299518595,1e-08,PASS
+v20,"0.2,0.4,day 5,pool P",49.25940640676598,49.259406406766004,1e-08,PASS
+v20,"0.2,0.4,day 10,pool F",10.826822658929016,10.826822658929016,1e-08,PASS
+v20,"0.2,0.4,day 10,pool S",9.727884325604967,9.727884325604965,1e-08,PASS
+v20,"0.2,0.4,day 10,pool P",79.44529301546602,79.445293015466,1e-08,PASS
+v20,"0.2,0.4,day 30,pool F",0.1983001741333087,0.1983001741333087,1e-08,PASS
+v20,"0.2,0.4,day 30,pool S",0.19793152139210898,0.19793152139210898,1e-08,PASS
+v20,"0.2,0.4,day 30,pool P",99.60376830447458,99.60376830447461,1e-08,PASS
+v20,"0.2,0.2,day 1,pool F",65.49846024623855,65.49846024623855,1e-08,PASS
+v20,"0.2,0.2,day 1,pool S",29.474307110807345,29.47430711080735,1e-08,PASS
+v20,"0.2,0.2,day 1,pool P",5.027232642954104,5.027232642954105,1e-08,PASS
+v20,"0.2,0.2,day 5,pool F",29.430355293715387,29.430355293715387,1e-08,PASS
+v20,"0.2,0.2,day 5,pool S",36.787944117144235,36.787944117144235,1e-08,PASS
+v20,"0.2,0.2,day 5,pool P",33.78170058914037,33.781700589140385,1e-08,PASS
+v20,"0.2,0.2,day 10,pool F",10.826822658929016,10.826822658929052,1e-08,PASS
+v20,"0.2,0.2,day 10,pool S",24.360350982590287,24.360350982590134,1e-08,PASS
+v20,"0.2,0.2,day 10,pool P",64.81282635848069,64.8128263584808,1e-08,PASS
+v20,"0.2,0.2,day 30,pool F",0.1983001741333087,0.1983001741333087,1e-08,PASS
+v20,"0.2,0.2,day 30,pool S",1.2393760883331792,1.2393760883331792,1e-08,PASS
+v20,"0.2,0.2,day 30,pool P",98.56232373753352,98.56232373753335,1e-08,PASS
+v20,"0.2,0.200000001,day 1,pool F",65.49846024623855,65.49846024623855,1e-08,PASS
+v20,"0.2,0.200000001,day 1,pool S",29.474307087882885,29.474307087882885,1e-08,PASS
+v20,"0.2,0.200000001,day 1,pool P",5.027232665878564,5.027232665878566,1e-08,PASS
+v20,"0.2,0.200000001,day 5,pool F",29.430355293715387,29.430355293715387,1e-08,PASS
+v20,"0.2,0.200000001,day 5,pool S",36.7879440067804,36.78794400678039,1e-08,PASS
+v20,"0.2,0.200000001,day 5,pool P",33.781700699504206,33.78170069950421,1e-08,PASS
+v20,"0.2,0.200000001,day 10,pool F",10.826822658929016,10.826822658929052,1e-08,PASS
+v20,"0.2,0.200000001,day 10,pool S",24.360350847255006,24.360350847254857,1e-08,PASS
+v20,"0.2,0.200000001,day 10,pool P",64.81282649381598,64.81282649381612,1e-08,PASS
+v20,"0.2,0.200000001,day 30,pool F",0.1983001741333087,0.1983001741333087,1e-08,PASS
+v20,"0.2,0.200000001,day 30,pool S",1.2393760689989124,1.2393760703412784,1e-08,PASS
+v20,"0.2,0.200000001,day 30,pool P",98.56232375686778,98.56232375686763,1e-08,PASS
+v20,combined removal,20.0,20.0,1e-08,PASS
+v20,loss accounting,5.0,5.0,1e-08,PASS
+v20,half life,0.5000000000000001,0.5,1e-08,PASS
+v31,conditional interval 1,22.68884728454127,22.6888472845407,1e-08,PASS
+v31,conditional interval 2,22.20144196218416,22.20144196218446,1e-08,PASS
+v31,conditional interval 3,29.778235100125308,29.77823510012464,1e-08,PASS
+v31,forecast interval 1,22.68884728454127,22.6888472845407,1e-08,PASS
+v31,forecast interval 2,22.20144196218416,22.20144196218446,1e-08,PASS
+v31,forecast interval 3,25.42777317399687,25.427773173996275,1e-08,PASS
+v31,forcing forecast difference,-4.350461926128439,-4.350461926128435,1e-08,PASS
+v31,observation-weighted baseline,1.6666666666666667,1.6666666666666667,1e-08,PASS
+v31,observation-weighted neural,1.8333333333333333,1.8333333333333333,1e-08,PASS
+v31,unit-weighted baseline,3.0,3.0,1e-08,PASS
+v31,unit-weighted neural,1.5,1.5,1e-08,PASS
+v32,adaptation day 0,0.19999999999999996,0.2,1e-08,PASS
+v32,gross gap day 0,2.5600000000000005,2.56,1e-08,PASS
+v32,adaptation day 1,0.5147754722298932,0.5147754722298561,1e-08,PASS
+v32,gross gap day 1,1.5527184888644605,1.5527184888643415,1e-08,PASS
+v32,adaptation day 2,0.7056964470628462,0.7056964470627661,1e-08,PASS
+v32,gross gap day 2,0.9417713693991484,0.9417713693988924,1e-08,PASS
+v32,adaptation day 4,0.8917317734107099,0.8917317734105626,1e-08,PASS
+v32,gross gap day 4,0.34645832508619956,0.34645832508572855,1e-08,PASS
+v32,adaptation day 8,0.9853474888890127,0.9853474888888083,1e-08,PASS
+v32,gross gap day 8,0.046888035555813445,0.046888035555159496,1e-08,PASS
+v32,decomposition variance,0.0013,0.0013,1e-08,PASS
+v33,initial storage,137.0,137.0,1e-08,PASS
+v33,final storage,156.0,156.0,1e-08,PASS
+v33,storage change,19.000000000000007,19.0,1e-08,PASS
+v33,unweighted change,28.00000000000001,28.0,1e-08,PASS
+v33,budget discrepancy,-1.999999999999993,-2.0,1e-08,PASS
+v33,variance linear contrast,29.25,29.25,1e-08,PASS
+v33,residual pooled mse,0.0005009500000000001,0.00050095,1e-08,PASS
+v33,residual front mse,0.010000000000000002,0.01,1e-08,PASS
+v34,conductance 2,0.09531731173050453,0.09531731173050458,1e-08,PASS
+v34,activation 2,0.7056964470628462,0.7056964470627348,1e-08,PASS
+v34,assimilation 2,8.331663020932318,8.33166302093069,1e-08,PASS
+v34,conductance 5,0.14836733507184163,0.14836733507184163,1e-08,PASS
+v34,activation 5,0.934332001100881,0.9343320011006443,1e-08,PASS
+v34,assimilation 5,14.744273038430862,14.744273038426616,1e-08,PASS
+v34,conductance 10,0.2080301397071394,0.20803013970713918,1e-08,PASS
+v34,activation 10,0.9946096424007316,0.9946096424004316,1e-08,PASS
+v34,assimilation 10,18.151480929049146,18.15148092904306,1e-08,PASS
+v34,conductance 20,0.26616617919084684,0.26616617919083285,1e-08,PASS
+v34,activation 20,0.99996368005619,0.9999636800559228,1e-08,PASS
+v34,assimilation 20,19.806206622222174,19.806206622216035,1e-08,PASS
+v34,conductance 40,0.29542109027781643,0.2954210902777222,1e-08,PASS
+v34,activation 40,0.9999999983510771,0.9999999983510764,1e-08,PASS
+v34,assimilation 40,20.413151224417373,20.41315122441555,1e-08,PASS
+v34,periodic fixed point 1,0.5020325350385163,0.5020325350385163,1e-08,PASS
+v34,period mean 1,0.5999999999999999,0.6,1e-08,PASS
+v34,periodic fixed point 5,0.26068654401699487,0.2606865440169948,1e-08,PASS
+v34,period mean 5,0.6,0.6,1e-08,PASS
+v34,carbon conversion,0.0864,0.0864,1e-08,PASS
+v34,relaxation inversion 0.3,0.2,0.2,1e-08,PASS
+v34,relaxation inversion 0.35,0.2,0.2,1e-08,PASS
+v35,upper initial,58.5,58.5,1e-08,PASS
+v35,lower initial,43.5,43.5,1e-08,PASS
+v35,upper final,35.1,35.1,1e-08,PASS
+v35,lower final,54.375,54.375,1e-08,PASS
+v35,initial total,102.0,102.0,1e-08,PASS
+v35,final total,89.475,89.475,1e-08,PASS
+v35,residual,-8.524999999999999,-8.525,1e-08,PASS
+v35,compatible budget 1,-8.525,-8.524999999999999,1e-08,PASS
+v35,compatible budget 2,-8.525,-8.524999999999999,1e-08,PASS
+v35,compatible budget 3,-8.525,-8.524999999999999,1e-08,PASS
+v35,stock contrast variance,135.545,135.545,1e-08,PASS
+v35,cumulative flux,11.0,11.0,1e-08,PASS
+v36,correction difference 0,-4.0,-4.0,1e-08,PASS
+v36,"candidate trajectory 0,-0.020000000000000004",16.37461506156027,16.374615061559638,1e-08,PASS
+v36,"candidate trajectory 0,0.08",44.5108185698565,44.510818569849356,1e-08,PASS
+v36,correction difference 0.25,0.0,0.0,1e-08,PASS
+v36,"candidate trajectory 0.25,0.0049999999999999906",21.025421927520668,21.025421927520476,1e-08,PASS
+v36,"candidate trajectory 0.25,0.0049999999999999906",21.025421927520668,21.025421927520476,1e-08,PASS
+v36,correction difference 0.5,2.0,2.0,1e-08,PASS
+v36,"candidate trajectory 0.5,0.03",26.997176151521625,26.997176151520065,1e-08,PASS
+v36,"candidate trajectory 0.5,-0.020000000000000004",16.37461506156027,16.374615061559638,1e-08,PASS
+v36,correction difference 0.75,2.0,2.0,1e-08,PASS
+v36,"candidate trajectory 0.75,0.055",34.6650603573517,34.665060357347905,1e-08,PASS
+v36,"candidate trajectory 0.75,0.0049999999999999906",21.025421927520668,21.025421927520476,1e-08,PASS
+v36,correction difference 1,0.0,0.0,1e-08,PASS
+v36,"candidate trajectory 1,0.08",44.5108185698565,44.510818569849356,1e-08,PASS
+v36,"candidate trajectory 1,0.08",44.5108185698565,44.510818569849356,1e-08,PASS
+v37,paired gain,0.33333333333333337,0.3333333333333333,1e-08,PASS
+v37,availability,0.6,0.6,1e-08,PASS
+v37,composite,5.2,5.2,1e-08,PASS
+v37,fallback,3.4,3.4,1e-08,PASS
+v37,candidate 1 RMSE,5.0,5.0,1e-08,PASS
+v37,candidate 1 balance,0.0,0.0,1e-08,PASS
+v37,candidate 2 RMSE,7.071067811865475,7.0710678118654755,1e-08,PASS
+v37,candidate 2 balance,-10.0,-10.0,1e-08,PASS
+v37,candidate 3 RMSE,2.0,2.0,1e-08,PASS
+v37,candidate 3 balance,0.0,0.0,1e-08,PASS
+v37,candidate 4 RMSE,20.0,20.0,1e-08,PASS
+v37,candidate 4 balance,0.0,0.0,1e-08,PASS
+v37,midpoint nonnegativity,-1.0,-1.0,1e-08,PASS
+v37,absolute gain,1.3333333333333333,1.3333333333333333,1e-08,PASS
+v37,relative aggregate gain,0.2857142857142857,0.2857142857142857,1e-08,PASS
+v37,mean relative gain,0.3333333333333333,0.3333333333333333,1e-08,PASS
+v38,"D determinant 1,3",32.22040260634799,32.220402606347704,1e-08,PASS
+v38,"target variance 1,3",2346.935327042515,2346.9353270425404,1e-08,PASS
+v38,"D determinant 1,5",216.93847999380588,216.9384799938058,1e-08,PASS
+v38,"target variance 1,5",243.32720538670216,243.32720538670227,1e-08,PASS
+v38,"D determinant 1,10",1369.629640539915,1369.629640539912,1e-08,PASS
+v38,"target variance 1,10",26.894304261570877,26.894304261570866,1e-08,PASS
+v38,"D determinant 1,20",3479.432521880786,3479.432521880784,1e-08,PASS
+v38,"target variance 1,20",82.88811419088844,82.88811419088847,1e-08,PASS
+v38,"D determinant 3,5",284.4774416657181,284.4774416657132,1e-08,PASS
+v38,"target variance 3,5",305.0651351778299,305.065135177835,1e-08,PASS
+v38,"D determinant 3,10",4230.171665172233,4230.171665172232,1e-08,PASS
+v38,"target variance 3,10",16.744557196244678,16.744557196244678,1e-08,PASS
+v38,"D determinant 3,20",13474.62839916389,13474.628399163896,1e-08,PASS
+v38,"target variance 3,20",23.926501404091727,23.926501404091713,1e-08,PASS
+v38,"D determinant 5,10",3457.249164461837,3457.2491644618385,1e-08,PASS
+v38,"target variance 5,10",13.883923912739684,13.883923912739684,1e-08,PASS
+v38,"D determinant 5,20",15858.941827223902,15858.9418272239,1e-08,PASS
+v38,"target variance 5,20",18.889567256456072,18.889567256456072,1e-08,PASS
+v38,"D determinant 10,20",6552.288283383827,6552.288283383813,1e-08,PASS
+v38,"target variance 10,20",43.28514531044346,43.28514531044349,1e-08,PASS
+v38,peak sensitivity 0.08,4.598493014643029,4.5984930146430285,1e-08,PASS
+v38,peak sensitivity 0.2,1.8393972058572117,1.8393972058572114,1e-08,PASS
+v38,peak sensitivity 0.5,0.7357588823428847,0.7357588823428847,1e-08,PASS
+v38,paired contrast [ 1 -1],10.0,10.0,1e-08,PASS
+v38,paired contrast [0.5 0.5],22.5,22.5,1e-08,PASS
+v38,optimal integer allocation,4.0,4.0,1e-08,PASS
+v38,minimum variance,12.0,12.0,1e-08,PASS
+v39,"[8, 4, 0, 0],day 1",15.0,15.0,1e-08,PASS
+v39,"[8, 4, 0, 0],day 2",14.0,14.0,1e-08,PASS
+v39,"[8, 4, 0, 0],day 3",9.0,9.0,1e-08,PASS
+v39,"[8, 4, 0, 0],day 4",4.0,4.0,1e-08,PASS
+v39,"[8, 4, 0, 0] loss",16.0,16.0,1e-08,PASS
+v39,"[0, 0, 4, 8],day 1",7.0,7.0,1e-08,PASS
+v39,"[0, 0, 4, 8],day 2",2.0,2.0,1e-08,PASS
+v39,"[0, 0, 4, 8],day 3",1.0,1.0,1e-08,PASS
+v39,"[0, 0, 4, 8],day 4",4.0,4.0,1e-08,PASS
+v39,"[0, 0, 4, 8] loss",102.0,102.0,1e-08,PASS
+v39,budget-feasible schedules,31.0,31.0,1e-08,PASS
+v39,global balance closure,0.0,0.0,1e-08,PASS
+v39,dry optimum,16.0,16.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 0, 0),0",165.0,165.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 0, 0),10",38.0,38.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 0, 4),0",165.0,165.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 0, 4),10",6.0,6.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 0, 8),0",126.0,126.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 0, 8),10",2.0,2.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 4, 0),0",150.0,150.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 4, 0),10",5.0,5.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 4, 4),0",150.0,150.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 4, 4),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 4, 8),0",102.0,102.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 4, 8),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 8, 0),0",110.0,110.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 8, 0),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 8, 4),0",62.0,62.0,1e-08,PASS
+v39,"clipped path loss (0, 0, 8, 4),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 0, 0),0",118.0,118.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 0, 0),10",5.0,5.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 0, 4),0",118.0,118.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 0, 4),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 0, 8),0",70.0,70.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 0, 8),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 4, 0),0",78.0,78.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 4, 0),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 4, 4),0",30.0,30.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 4, 4),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 8, 0),0",21.0,21.0,1e-08,PASS
+v39,"clipped path loss (0, 4, 8, 0),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 8, 0, 0),0",74.0,74.0,1e-08,PASS
+v39,"clipped path loss (0, 8, 0, 0),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 8, 0, 4),0",26.0,26.0,1e-08,PASS
+v39,"clipped path loss (0, 8, 0, 4),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (0, 8, 4, 0),0",17.0,17.0,1e-08,PASS
+v39,"clipped path loss (0, 8, 4, 0),10",1.0,1.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 0, 0),0",117.0,117.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 0, 0),10",4.0,4.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 0, 4),0",117.0,117.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 0, 4),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 0, 8),0",69.0,69.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 0, 8),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 4, 0),0",77.0,77.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 4, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 4, 4),0",29.0,29.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 4, 4),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 8, 0),0",20.0,20.0,1e-08,PASS
+v39,"clipped path loss (4, 0, 8, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 4, 0, 0),0",73.0,73.0,1e-08,PASS
+v39,"clipped path loss (4, 4, 0, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 4, 0, 4),0",25.0,25.0,1e-08,PASS
+v39,"clipped path loss (4, 4, 0, 4),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 4, 4, 0),0",16.0,16.0,1e-08,PASS
+v39,"clipped path loss (4, 4, 4, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (4, 8, 0, 0),0",16.0,16.0,1e-08,PASS
+v39,"clipped path loss (4, 8, 0, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (8, 0, 0, 0),0",73.0,73.0,1e-08,PASS
+v39,"clipped path loss (8, 0, 0, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (8, 0, 0, 4),0",25.0,25.0,1e-08,PASS
+v39,"clipped path loss (8, 0, 0, 4),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (8, 0, 4, 0),0",16.0,16.0,1e-08,PASS
+v39,"clipped path loss (8, 0, 4, 0),10",0.0,0.0,1e-08,PASS
+v39,"clipped path loss (8, 4, 0, 0),0",16.0,16.0,1e-08,PASS
+v39,"clipped path loss (8, 4, 0, 0),10",0.0,0.0,1e-08,PASS
+v39,fertigation kg/ha,2.0,2.0,1e-08,PASS
+v39,same nitrogen alternative,2.0,2.0,1e-08,PASS
+v39,overflow,2.0,2.0,1e-08,PASS
+v39,overflow final storage,20.0,20.0,1e-08,PASS
+v39,unmet demand,0.0,0.0,1e-08,PASS
+v40,mean gain,0.75,0.75,1e-08,PASS
+v40,one-sided lower bound,0.5859246798525569,0.5859246798525569,1e-08,PASS
+v40,threshold passed,1.0,1.0,1e-08,PASS
+v40,separation per cost 4,4.0,4.0,1e-08,PASS
+v40,separation per cost 6,3.0,3.0,1e-08,PASS

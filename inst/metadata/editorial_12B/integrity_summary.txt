@@ -1,0 +1,50 @@
+Input manifest: verified
+Baseline files: 828
+Preserved paths: 828
+Removed: 0
+Modified baseline files (including manifest): 25
+Added: 11
+Final files: 839
+R executable lines unchanged: PASS
+Existing Rd example blocks unchanged: PASS
+NAMESPACE, tests, data, references, vignettes and Julia code unchanged: PASS
+Native R/Julia: NOT RUN
+
+Modified files (excluding regenerated manifest):
+R/methods.R
+R/datasets.R
+R/core.R
+R/dynamic.R
+R/phase-e-sciml.R
+R/cache.R
+R/fit.R
+R/zzz.R
+R/contrasts-derived.R
+IMPLEMENTATION_SUMMARY.md
+NEWS.md
+inst/CITATION
+README.md
+CITATION.cff
+FINAL_MANIFEST.md
+LOCAL_VALIDATION.md
+DESCRIPTION
+man/nl_curve_test.Rd
+man/dot-nl_cache_set.Rd
+man/nlrFlow-package.Rd
+man/nl_missing_physics.Rd
+man/nl_fit.Rd
+man/nl_data.Rd
+man/nlrFlow-datasets.Rd
+
+Added files:
+VALIDATION_12B.md
+inst/metadata/editorial_12B/callable_audit.csv
+inst/metadata/editorial_12B/link_audit.csv
+inst/metadata/editorial_12B/manual_audit_summary.txt
+inst/metadata/editorial_12B/manual_review_decisions.csv
+inst/metadata/editorial_12B/rd_topic_audit.csv
+man/nlr_ode-methods.Rd
+man/nlrfit-methods.Rd
+tools/audit_manuals_12b.py
+tools/validate_manuals_12b.R
+inst/metadata/editorial_12B/integrity_summary.txt

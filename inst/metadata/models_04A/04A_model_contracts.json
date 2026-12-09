@@ -1,0 +1,1263 @@
+[
+  {
+    "model": "logistic",
+    "predictor_domain": "signed real",
+    "recommended_parameters": "Asym>0; scal>0 for increasing growth",
+    "meaning": [
+      "Upper asymptote",
+      "Half-response and inflection location",
+      "Horizontal scale"
+    ],
+    "units": [
+      "Y",
+      "X",
+      "X"
+    ],
+    "anchor": [
+      10,
+      3,
+      2
+    ],
+    "grid": [
+      -4,
+      0,
+      3,
+      8,
+      20
+    ],
+    "alternative": "rate",
+    "forward": {
+      "A": "Asym",
+      "t50": "xmid",
+      "r": "1/scal"
+    },
+    "reverse": {
+      "Asym": "A",
+      "xmid": "t50",
+      "scal": "1/r"
+    },
+    "alternative_rhs": "A/(1+exp(-r*(x-t50)))",
+    "limitation": "",
+    "alternative_units": {
+      "A": "Y",
+      "t50": "X",
+      "r": "1/X"
+    },
+    "parameters": [
+      "Asym",
+      "xmid",
+      "scal"
+    ],
+    "canonical_rhs": "Asym/(1 + exp((xmid - x)/scal))",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "gompertz",
+    "predictor_domain": "signed real",
+    "recommended_parameters": "Asym>0; k>0 for increasing growth",
+    "meaning": [
+      "Upper asymptote",
+      "Rate constant",
+      "Inflection location (response Asym/e)"
+    ],
+    "units": [
+      "Y",
+      "1/X",
+      "X"
+    ],
+    "anchor": [
+      10,
+      0.3,
+      4
+    ],
+    "grid": [
+      -4,
+      0,
+      4,
+      8,
+      20
+    ],
+    "alternative": "multiplicative exponent",
+    "forward": {
+      "A": "Asym",
+      "B": "exp(k*xmid)",
+      "r": "k"
+    },
+    "reverse": {
+      "Asym": "A",
+      "k": "r",
+      "xmid": "log(B)/r"
+    },
+    "alternative_rhs": "A*exp(-B*exp(-r*x))",
+    "limitation": "B can overflow for distant origins; use centered canonical form.",
+    "alternative_units": {
+      "A": "Y",
+      "B": "1",
+      "r": "1/X"
+    },
+    "parameters": [
+      "Asym",
+      "k",
+      "xmid"
+    ],
+    "canonical_rhs": "Asym * exp(-exp(-k * (x - xmid)))",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "richards",
+    "predictor_domain": "signed real",
+    "recommended_parameters": "Asym>0; scal>0; nu>0",
+    "meaning": [
+      "Upper asymptote",
+      "Location, not generally inflection",
+      "Horizontal scale",
+      "Shape exponent parameter"
+    ],
+    "units": [
+      "Y",
+      "X",
+      "X",
+      "1"
+    ],
+    "anchor": [
+      10,
+      4,
+      2,
+      1.8
+    ],
+    "grid": [
+      -5,
+      0,
+      4,
+      8,
+      20
+    ],
+    "alternative": "inflection centered",
+    "forward": {
+      "A": "Asym",
+      "ti": "xmid-scal*log(nu)",
+      "r": "1/scal",
+      "v": "nu"
+    },
+    "reverse": {
+      "Asym": "A",
+      "xmid": "ti+log(v)/r",
+      "scal": "1/r",
+      "nu": "v"
+    },
+    "alternative_rhs": "A/(1+v*exp(-r*(x-ti)))^(1/v)",
+    "limitation": "",
+    "alternative_units": {
+      "A": "Y",
+      "ti": "X",
+      "r": "1/X",
+      "v": "1"
+    },
+    "parameters": [
+      "Asym",
+      "xmid",
+      "scal",
+      "nu"
+    ],
+    "canonical_rhs": "Asym/(1 + exp((xmid - x)/scal))^(1/nu)",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "chapman_richards",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "Asym>0; k>0; m>0",
+    "meaning": [
+      "Upper asymptote",
+      "Rate constant",
+      "Growth exponent"
+    ],
+    "units": [
+      "Y",
+      "1/X",
+      "1"
+    ],
+    "anchor": [
+      10,
+      0.2,
+      2
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "time scale",
+    "forward": {
+      "A": "Asym",
+      "tau": "1/k",
+      "p": "m"
+    },
+    "reverse": {
+      "Asym": "A",
+      "k": "1/tau",
+      "m": "p"
+    },
+    "alternative_rhs": "A*(1-exp(-x/tau))^p",
+    "limitation": "",
+    "alternative_units": {
+      "A": "Y",
+      "tau": "X",
+      "p": "1"
+    },
+    "parameters": [
+      "Asym",
+      "k",
+      "m"
+    ],
+    "canonical_rhs": "Asym * (1 - exp(-k * x))^m",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "mitscherlich",
+    "predictor_domain": "x >= 0 for dose",
+    "recommended_parameters": "Asym>0; delta>0; k>0 for rising response",
+    "meaning": [
+      "Upper asymptote",
+      "Asymptote minus zero-dose response",
+      "Rate constant"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "1/X"
+    ],
+    "anchor": [
+      10,
+      7,
+      0.2
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "zero-dose response",
+    "forward": {
+      "A": "Asym",
+      "initial": "Asym-delta",
+      "r": "k"
+    },
+    "reverse": {
+      "Asym": "A",
+      "delta": "A-initial",
+      "k": "r"
+    },
+    "alternative_rhs": "A-(A-initial)*exp(-r*x)",
+    "limitation": "",
+    "alternative_units": {
+      "A": "Y",
+      "initial": "Y",
+      "r": "1/X"
+    },
+    "parameters": [
+      "Asym",
+      "delta",
+      "k"
+    ],
+    "canonical_rhs": "Asym - delta * exp(-k * x)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "michaelis_menten",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "Vmax>0; Km>0",
+    "meaning": [
+      "Saturation response",
+      "Half-saturation predictor"
+    ],
+    "units": [
+      "Y",
+      "X"
+    ],
+    "anchor": [
+      10,
+      2
+    ],
+    "grid": [
+      0,
+      1,
+      2,
+      7,
+      20
+    ],
+    "alternative": "initial slope",
+    "forward": {
+      "A": "Vmax",
+      "s": "Vmax/Km"
+    },
+    "reverse": {
+      "Vmax": "A",
+      "Km": "A/s"
+    },
+    "alternative_rhs": "A*s*x/(A+s*x)",
+    "limitation": "",
+    "alternative_units": {
+      "A": "Y",
+      "s": "Y/X"
+    },
+    "parameters": [
+      "Vmax",
+      "Km"
+    ],
+    "canonical_rhs": "Vmax * x/(Km + x)",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "hill",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "top>bottom; EC50>0; h>0 for increasing response",
+    "meaning": [
+      "Zero-dose response",
+      "Upper asymptote",
+      "Half-response predictor",
+      "Positive Hill exponent"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "X",
+      "1"
+    ],
+    "anchor": [
+      2,
+      10,
+      3,
+      1.7
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "normalized dose",
+    "forward": {
+      "c": "bottom",
+      "d": "top",
+      "e": "EC50",
+      "p": "h"
+    },
+    "reverse": {
+      "bottom": "c",
+      "top": "d",
+      "EC50": "e",
+      "h": "p"
+    },
+    "alternative_rhs": "c+(d-c)*(x/e)^p/(1+(x/e)^p)",
+    "limitation": "",
+    "alternative_units": {
+      "c": "Y",
+      "d": "Y",
+      "e": "X",
+      "p": "1"
+    },
+    "parameters": [
+      "bottom",
+      "top",
+      "EC50",
+      "h"
+    ],
+    "canonical_rhs": "bottom + (top-bottom) * x^h/(EC50^h + x^h)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "monomolecular",
+    "predictor_domain": "x >= 0 for elapsed time",
+    "recommended_parameters": "Asym>y0; k>0 for increasing response",
+    "meaning": [
+      "Upper asymptote",
+      "Response at x=0",
+      "Rate constant"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "1/X"
+    ],
+    "anchor": [
+      10,
+      2,
+      0.3
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "deficit",
+    "forward": {
+      "A": "Asym",
+      "D": "Asym-y0",
+      "r": "k"
+    },
+    "reverse": {
+      "Asym": "A",
+      "y0": "A-D",
+      "k": "r"
+    },
+    "alternative_rhs": "A-D*exp(-r*x)",
+    "limitation": "Equivalent to the Mitscherlich parameterization on common support.",
+    "alternative_units": {
+      "A": "Y",
+      "D": "Y",
+      "r": "1/X"
+    },
+    "parameters": [
+      "Asym",
+      "y0",
+      "k"
+    ],
+    "canonical_rhs": "Asym - (Asym-y0) * exp(-k*x)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "power",
+    "predictor_domain": "x > 0 for arbitrary real exponent",
+    "recommended_parameters": "a>0 for positive response; b real",
+    "meaning": [
+      "Scale dependent on predictor units",
+      "Allometric exponent"
+    ],
+    "units": [
+      "Y/X^b",
+      "1"
+    ],
+    "anchor": [
+      2,
+      0.7
+    ],
+    "grid": [
+      0.1,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "log coefficient",
+    "forward": {
+      "log_a": "log(a)",
+      "p": "b"
+    },
+    "reverse": {
+      "a": "exp(log_a)",
+      "b": "p"
+    },
+    "alternative_rhs": "exp(log_a+p*log(x))",
+    "limitation": "Logs use numerical magnitudes in fixed units; fitting log(y) changes the error model. Zero admissible only for selected exponents.",
+    "alternative_units": {
+      "log_a": "log numerical scale in fixed units",
+      "p": "1"
+    },
+    "parameters": [
+      "a",
+      "b"
+    ],
+    "canonical_rhs": "a * x^b",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "linear_plateau",
+    "predictor_domain": "x >= 0 for dose",
+    "recommended_parameters": "slope>0; breakpoint>=0 for maximizing plateau",
+    "meaning": [
+      "Response at zero dose",
+      "Initial slope",
+      "Onset of plateau"
+    ],
+    "units": [
+      "Y",
+      "Y/X",
+      "X"
+    ],
+    "anchor": [
+      2,
+      1.5,
+      4
+    ],
+    "grid": [
+      0,
+      1,
+      4,
+      7,
+      20
+    ],
+    "alternative": "plateau height",
+    "forward": {
+      "P": "intercept+slope*breakpoint",
+      "s": "slope",
+      "B": "breakpoint"
+    },
+    "reverse": {
+      "intercept": "P-s*B",
+      "slope": "s",
+      "breakpoint": "B"
+    },
+    "alternative_rhs": "P+s*pmin(x-B,0)",
+    "limitation": "Nondifferentiable at breakpoint; signed or declining variants need separate scientific interpretation.",
+    "alternative_units": {
+      "P": "Y",
+      "s": "Y/X",
+      "B": "X"
+    },
+    "parameters": [
+      "intercept",
+      "slope",
+      "breakpoint"
+    ],
+    "canonical_rhs": "ifelse(x < breakpoint, intercept + slope*x, intercept + slope*breakpoint)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "quadratic_plateau",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "b1>0; b2<0",
+    "meaning": [
+      "Response at zero dose",
+      "Linear coefficient",
+      "Negative quadratic coefficient"
+    ],
+    "units": [
+      "Y",
+      "Y/X",
+      "Y/X^2"
+    ],
+    "anchor": [
+      2,
+      4,
+      -0.5
+    ],
+    "grid": [
+      0,
+      1,
+      4,
+      7,
+      20
+    ],
+    "alternative": "vertex form",
+    "forward": {
+      "P": "b0-b1^2/(4*b2)",
+      "B": "-b1/(2*b2)",
+      "C": "-b2"
+    },
+    "reverse": {
+      "b0": "P-C*B^2",
+      "b1": "2*C*B",
+      "b2": "-C"
+    },
+    "alternative_rhs": "P-C*pmin(x-B,0)^2",
+    "limitation": "",
+    "alternative_units": {
+      "P": "Y",
+      "B": "X",
+      "C": "Y/X^2"
+    },
+    "parameters": [
+      "b0",
+      "b1",
+      "b2"
+    ],
+    "canonical_rhs": "ifelse(x < -b1/(2*b2), b0+b1*x+b2*x^2, b0-b1^2/(4*b2))",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "rectangular_hyperbola",
+    "predictor_domain": "x >= 0 (irradiance)",
+    "recommended_parameters": "Amax>0; alpha>0; Rd>=0",
+    "meaning": [
+      "Gross saturation response",
+      "Initial slope",
+      "Dark respiration subtraction"
+    ],
+    "units": [
+      "Y",
+      "Y/X",
+      "Y"
+    ],
+    "anchor": [
+      10,
+      0.5,
+      1
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "half saturation",
+    "forward": {
+      "A": "Amax",
+      "Khalf": "Amax/alpha",
+      "R": "Rd"
+    },
+    "reverse": {
+      "Amax": "A",
+      "alpha": "A/Khalf",
+      "Rd": "R"
+    },
+    "alternative_rhs": "A*x/(Khalf+x)-R",
+    "limitation": "Net asymptote Amax-Rd, not Amax.",
+    "alternative_units": {
+      "A": "Y",
+      "Khalf": "X",
+      "R": "Y"
+    },
+    "parameters": [
+      "Amax",
+      "alpha",
+      "Rd"
+    ],
+    "canonical_rhs": "Amax*alpha*x/(Amax + alpha*x) - Rd",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "nonrectangular_hyperbola",
+    "predictor_domain": "x >= 0 (irradiance)",
+    "recommended_parameters": "Amax>0; alpha>0; 0<theta<=1; Rd>=0",
+    "meaning": [
+      "Gross saturation response",
+      "Initial slope (unclipped physical equation)",
+      "Convexity",
+      "Dark respiration subtraction"
+    ],
+    "units": [
+      "Y",
+      "Y/X",
+      "1",
+      "Y"
+    ],
+    "anchor": [
+      10,
+      0.5,
+      0.8,
+      1
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "",
+    "forward": {},
+    "reverse": {},
+    "alternative_rhs": "",
+    "limitation": "RHS floors discriminant at 1e-12; rationalized physical equation is not globally equivalent. theta=0 limit is not implemented. Floor has squared-response units implicitly; numerical correction reserved for 04B.",
+    "alternative_units": {},
+    "parameters": [
+      "Amax",
+      "alpha",
+      "theta",
+      "Rd"
+    ],
+    "canonical_rhs": "((alpha*x + Amax) - sqrt(pmax((alpha*x + Amax)^2 - 4*theta*alpha*x*Amax, 1e-12)))/(2*theta) - Rd",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "gaussian_peak",
+    "predictor_domain": "signed real",
+    "recommended_parameters": "amplitude>0; sigma>0",
+    "meaning": [
+      "Baseline",
+      "Height above baseline",
+      "Peak location",
+      "Gaussian width"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "X",
+      "X"
+    ],
+    "anchor": [
+      2,
+      8,
+      3,
+      1.5
+    ],
+    "grid": [
+      -5,
+      0,
+      3,
+      7,
+      20
+    ],
+    "alternative": "full width half maximum",
+    "forward": {
+      "B": "baseline",
+      "H": "amplitude",
+      "M": "mu",
+      "W": "2*sqrt(2*log(2))*sigma"
+    },
+    "reverse": {
+      "baseline": "B",
+      "amplitude": "H",
+      "mu": "M",
+      "sigma": "W/(2*sqrt(2*log(2)))"
+    },
+    "alternative_rhs": "B+H*exp(-4*log(2)*((x-M)/W)^2)",
+    "limitation": "",
+    "alternative_units": {
+      "B": "Y",
+      "H": "Y",
+      "M": "X",
+      "W": "X"
+    },
+    "parameters": [
+      "baseline",
+      "amplitude",
+      "mu",
+      "sigma"
+    ],
+    "canonical_rhs": "baseline + amplitude*exp(-0.5*((x-mu)/sigma)^2)",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "weibull_growth",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "Asym>0; scal>0; shape>0",
+    "meaning": [
+      "Upper asymptote",
+      "Time scale at 1-exp(-1) of asymptote",
+      "Shape exponent"
+    ],
+    "units": [
+      "Y",
+      "X",
+      "1"
+    ],
+    "anchor": [
+      10,
+      4,
+      1.5
+    ],
+    "grid": [
+      0,
+      1,
+      4,
+      7,
+      20
+    ],
+    "alternative": "inverse scale",
+    "forward": {
+      "A": "Asym",
+      "r": "1/scal",
+      "p": "shape"
+    },
+    "reverse": {
+      "Asym": "A",
+      "scal": "1/r",
+      "shape": "p"
+    },
+    "alternative_rhs": "A*(1-exp(-(r*x)^p))",
+    "limitation": "RHS clamps negative x to zero; equivalence only on declared support.",
+    "alternative_units": {
+      "A": "Y",
+      "r": "1/X",
+      "p": "1"
+    },
+    "parameters": [
+      "Asym",
+      "scal",
+      "shape"
+    ],
+    "canonical_rhs": "Asym * (1 - exp(-(pmax(x,0)/scal)^shape))",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "von_bertalanffy",
+    "predictor_domain": "x >= log(b)/k for b>0, k>0",
+    "recommended_parameters": "Asym>0; b>0; k>0",
+    "meaning": [
+      "Upper asymptote",
+      "Dimensionless displacement factor (not a power exponent)",
+      "Rate constant"
+    ],
+    "units": [
+      "Y",
+      "1",
+      "1/X"
+    ],
+    "anchor": [
+      10,
+      0.8,
+      0.2
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "zero-size origin",
+    "forward": {
+      "A": "Asym",
+      "t0": "log(b)/k",
+      "r": "k"
+    },
+    "reverse": {
+      "Asym": "A",
+      "b": "exp(r*t0)",
+      "k": "r"
+    },
+    "alternative_rhs": "A*(1-exp(-r*(x-t0)))^3",
+    "limitation": "Below t0 the cubic predicts negative size; physical support must be checked.",
+    "alternative_units": {
+      "A": "Y",
+      "t0": "X",
+      "r": "1/X"
+    },
+    "parameters": [
+      "Asym",
+      "b",
+      "k"
+    ],
+    "canonical_rhs": "Asym * (1 - b*exp(-k*x))^3",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "emax",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "EC50>0; Emax nonzero and signed as appropriate",
+    "meaning": [
+      "Baseline response",
+      "Signed incremental effect",
+      "Half-increment predictor"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "X"
+    ],
+    "anchor": [
+      2,
+      -6,
+      3
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "terminal response",
+    "forward": {
+      "B": "E0",
+      "T": "E0+Emax",
+      "Khalf": "EC50"
+    },
+    "reverse": {
+      "E0": "B",
+      "Emax": "T-B",
+      "EC50": "Khalf"
+    },
+    "alternative_rhs": "B+(T-B)*x/(Khalf+x)",
+    "limitation": "",
+    "alternative_units": {
+      "B": "Y",
+      "T": "Y",
+      "Khalf": "X"
+    },
+    "parameters": [
+      "E0",
+      "Emax",
+      "EC50"
+    ],
+    "canonical_rhs": "E0 + Emax*x/(EC50 + x)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "exponential_decay",
+    "predictor_domain": "x >= 0 for elapsed time",
+    "recommended_parameters": "k>0; amplitude>0 for decreasing response",
+    "meaning": [
+      "Long-run plateau",
+      "Initial excess above plateau",
+      "Decay rate"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "1/X"
+    ],
+    "anchor": [
+      2,
+      8,
+      0.2
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "half life",
+    "forward": {
+      "P": "plateau",
+      "H": "amplitude",
+      "T": "log(2)/k"
+    },
+    "reverse": {
+      "plateau": "P",
+      "amplitude": "H",
+      "k": "log(2)/T"
+    },
+    "alternative_rhs": "P+H*exp(-log(2)*x/T)",
+    "limitation": "",
+    "alternative_units": {
+      "P": "Y",
+      "H": "Y",
+      "T": "X"
+    },
+    "parameters": [
+      "plateau",
+      "amplitude",
+      "k"
+    ],
+    "canonical_rhs": "plateau + amplitude*exp(-k*x)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "langmuir",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "qmax>0; K>0",
+    "meaning": [
+      "Saturation sorption capacity",
+      "Affinity (inverse concentration)"
+    ],
+    "units": [
+      "Y",
+      "1/X"
+    ],
+    "anchor": [
+      10,
+      0.3
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "half saturation",
+    "forward": {
+      "Q": "qmax",
+      "C50": "1/K"
+    },
+    "reverse": {
+      "qmax": "Q",
+      "K": "1/C50"
+    },
+    "alternative_rhs": "Q*x/(C50+x)",
+    "limitation": "",
+    "alternative_units": {
+      "Q": "Y",
+      "C50": "X"
+    },
+    "parameters": [
+      "qmax",
+      "K"
+    ],
+    "canonical_rhs": "qmax*K*x/(1 + K*x)",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "freundlich",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "Kf>0; n>0",
+    "meaning": [
+      "Scale in the chosen concentration units",
+      "Inverse-exponent parameter"
+    ],
+    "units": [
+      "Y/X^(1/n)",
+      "1"
+    ],
+    "anchor": [
+      2,
+      1.7
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "direct exponent",
+    "forward": {
+      "C": "Kf",
+      "p": "1/n"
+    },
+    "reverse": {
+      "Kf": "C",
+      "n": "1/p"
+    },
+    "alternative_rhs": "C*x^p",
+    "limitation": "No finite saturation; scale changes with concentration units.",
+    "alternative_units": {
+      "C": "Y/X^p",
+      "p": "1"
+    },
+    "parameters": [
+      "Kf",
+      "n"
+    ],
+    "canonical_rhs": "Kf * x^(1/n)",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "van_genuchten",
+    "predictor_domain": "suction magnitude x >= 0 OR signed unsaturated head x <= 0; choose one convention",
+    "recommended_parameters": "0<=theta_r<theta_s<=1; alpha>0; n>1",
+    "meaning": [
+      "Residual volumetric fraction",
+      "Saturated volumetric fraction",
+      "Inverse suction scale",
+      "Hydraulic shape"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1/X",
+      "1"
+    ],
+    "anchor": [
+      0.08,
+      0.45,
+      0.2,
+      1.8
+    ],
+    "grid": [
+      -20,
+      -7,
+      -3,
+      -1,
+      0
+    ],
+    "alternative": "m shape",
+    "forward": {
+      "tr": "theta_r",
+      "ts": "theta_s",
+      "a": "alpha",
+      "m": "1-1/n"
+    },
+    "reverse": {
+      "theta_r": "tr",
+      "theta_s": "ts",
+      "alpha": "a",
+      "n": "1/(1-m)"
+    },
+    "alternative_rhs": "tr+(ts-tr)/(1+(a*abs(x))^(1/(1-m)))^m",
+    "limitation": "m in (0,1); abs(x) is not a saturated positive-pressure model. Response fraction, not percent.",
+    "alternative_units": {
+      "tr": "1",
+      "ts": "1",
+      "a": "1/X",
+      "m": "1"
+    },
+    "parameters": [
+      "theta_r",
+      "theta_s",
+      "alpha",
+      "n"
+    ],
+    "canonical_rhs": "theta_r + (theta_s-theta_r)/(1 + (alpha*abs(x))^n)^(1-1/n)",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "log_logistic4",
+    "predictor_domain": "x > 0 for log-dose; zero only as a limit",
+    "recommended_parameters": "top>bottom; EC50>0; slope nonzero (positive descending)",
+    "meaning": [
+      "Lower asymptote",
+      "Upper asymptote",
+      "Half-response predictor",
+      "Signed log-dose steepness"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "X",
+      "1"
+    ],
+    "anchor": [
+      2,
+      10,
+      3,
+      1.7
+    ],
+    "grid": [
+      0.1,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "Hill sign convention",
+    "forward": {
+      "c": "bottom",
+      "d": "top",
+      "e": "EC50",
+      "h": "-slope"
+    },
+    "reverse": {
+      "bottom": "c",
+      "top": "d",
+      "EC50": "e",
+      "slope": "-h"
+    },
+    "alternative_rhs": "c+(d-c)*(x/e)^h/(1+(x/e)^h)",
+    "limitation": "RHS floors x at 1e-12, so equivalence only for x >= 1e-12; zero-dose limit is not the exact coded evaluation.",
+    "alternative_units": {
+      "c": "Y",
+      "d": "Y",
+      "e": "X",
+      "h": "1"
+    },
+    "parameters": [
+      "bottom",
+      "top",
+      "EC50",
+      "slope"
+    ],
+    "canonical_rhs": "bottom + (top-bottom)/(1 + exp(slope*(log(pmax(x,1e-12))-log(EC50))))",
+    "enforcement": "documented_only"
+  },
+  {
+    "model": "substrate_inhibition",
+    "predictor_domain": "x >= 0",
+    "recommended_parameters": "Vmax>0; Km>0; Ki>0",
+    "meaning": [
+      "Response scale, not attained maximum",
+      "Substrate scale",
+      "Inhibition scale"
+    ],
+    "units": [
+      "Y",
+      "X",
+      "X"
+    ],
+    "anchor": [
+      10,
+      2,
+      8
+    ],
+    "grid": [
+      0,
+      1,
+      4,
+      7,
+      20
+    ],
+    "alternative": "peak location",
+    "forward": {
+      "A": "Vmax",
+      "K": "Km",
+      "P": "sqrt(Km*Ki)"
+    },
+    "reverse": {
+      "Vmax": "A",
+      "Km": "K",
+      "Ki": "P^2/K"
+    },
+    "alternative_rhs": "A*x/(K+x+K*x^2/P^2)",
+    "limitation": "",
+    "alternative_units": {
+      "A": "Y",
+      "K": "X",
+      "P": "X"
+    },
+    "parameters": [
+      "Vmax",
+      "Km",
+      "Ki"
+    ],
+    "canonical_rhs": "Vmax*x/(Km + x + x^2/Ki)",
+    "enforcement": "targeted_checks_01F2"
+  },
+  {
+    "model": "brain_cousens",
+    "predictor_domain": "x >= 0; zero evaluated by limit",
+    "recommended_parameters": "top>bottom; EC50>0; slope>1; f>=0",
+    "meaning": [
+      "Lower asymptote",
+      "Zero-dose response",
+      "Nominal location, not generally ED50",
+      "Descending steepness",
+      "Hormesis numerator slope"
+    ],
+    "units": [
+      "Y",
+      "Y",
+      "X",
+      "1",
+      "Y/X"
+    ],
+    "anchor": [
+      2,
+      10,
+      3,
+      2,
+      0.5
+    ],
+    "grid": [
+      0,
+      1,
+      3,
+      7,
+      20
+    ],
+    "alternative": "relative hormesis",
+    "forward": {
+      "c": "bottom",
+      "d": "top",
+      "e": "EC50",
+      "b": "slope",
+      "g": "f*EC50/(top-bottom)"
+    },
+    "reverse": {
+      "bottom": "c",
+      "top": "d",
+      "EC50": "e",
+      "slope": "b",
+      "f": "g*(d-c)/e"
+    },
+    "alternative_rhs": "c+(d-c)*(1+g*x/e)/(1+(x/e)^b)",
+    "limitation": "Actual ED50 depends on branch and target; top not necessarily the peak.",
+    "alternative_units": {
+      "c": "Y",
+      "d": "Y",
+      "e": "X",
+      "b": "1",
+      "g": "1"
+    },
+    "parameters": [
+      "bottom",
+      "top",
+      "EC50",
+      "slope",
+      "f"
+    ],
+    "canonical_rhs": "bottom + (top-bottom + f*x)/(1 + exp(slope*(log(x)-log(EC50))))",
+    "enforcement": "targeted_checks_01F2"
+  }
+]

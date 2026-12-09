@@ -1,0 +1,7 @@
+case,known_integral,neural_integral,total_integral,abs_known_integral,abs_neural_integral,abs_total_integral,neural_fraction,cancellation_fraction
+aligned,8.0,4.0,12.0,8.0,4.0,12.0,0.3333333333333333,0.0
+opposed,8.0,-4.0,4.0,8.0,4.0,4.0,0.3333333333333333,0.6666666666666667
+cancelled,8.0,-8.0,0.0,8.0,8.0,0.0,0.5,1.0
+zero,0.0,0.0,0.0,0.0,0.0,0.0,nan,nan
+irregular,4.0,8.0,12.0,4.0,8.0,12.0,0.6666666666666666,0.0
+single,nan,nan,nan,nan,nan,nan,nan,nan

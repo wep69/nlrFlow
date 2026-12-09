@@ -1,0 +1,7 @@
+file,before_prose_approx,after_prose_approx,before_R_chunks,after_R_chunks,length_status,native_status
+v13-diagnostics-identifiability.Rmd,1341,4187,4,8,WITHIN GUIDE,NOT RUN
+v16-simulation-validation.Rmd,1447,4053,8,14,WITHIN GUIDE,NOT RUN
+v22-conformal-measurement-error.Rmd,1419,4208,7,14,WITHIN GUIDE,NOT RUN
+v23-sensitivity-optimal-design.Rmd,1162,4101,6,13,WITHIN GUIDE,NOT RUN
+v28-symbolic-knowledge-discovery.Rmd,1112,4046,6,14,WITHIN GUIDE,NOT RUN
+v29-model-discrimination-sequential-discovery.Rmd,1182,4060,4,10,WITHIN GUIDE,NOT RUN

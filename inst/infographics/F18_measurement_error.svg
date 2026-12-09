@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1080pt" height="720pt" viewBox="0 0 1080 720" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<title>Measurement error</title>
+<desc>Three-panel conceptual diagram: latent x* feeding observed x=x*+error. y generated from f(x*) plus response error. known measurement-error scales feed likelihood and uncertainty assessment.</desc>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>nlrFlow deterministic vector artwork</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 720 
+L 1080 720 
+L 1080 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="patch_2">
+   <path d="M 74.52 619.2 
+L 357.48 619.2 
+Q 372.6 619.2 372.6 609.12 
+L 372.6 157.68 
+Q 372.6 147.6 357.48 147.6 
+L 74.52 147.6 
+Q 59.4 147.6 59.4 157.68 
+L 59.4 609.12 
+Q 59.4 619.2 74.52 619.2 
+z
+" style="fill: #f3f7f8; stroke: #d7e2e5; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_3">
+   <path d="M 398.52 619.2 
+L 681.48 619.2 
+Q 696.6 619.2 696.6 609.12 
+L 696.6 157.68 
+Q 696.6 147.6 681.48 147.6 
+L 398.52 147.6 
+Q 383.4 147.6 383.4 157.68 
+L 383.4 609.12 
+Q 383.4 619.2 398.52 619.2 
+z
+" style="fill: #f3f7f8; stroke: #d7e2e5; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_4">
+   <path d="M 722.52 619.2 
+L 1005.48 619.2 
+Q 1020.6 619.2 1020.6 609.12 
+L 1020.6 157.68 
+Q 1020.6 147.6 1005.48 147.6 
+L 722.52 147.6 
+Q 707.4 147.6 707.4 157.68 
+L 707.4 609.12 
+Q 707.4 619.2 722.52 619.2 
+z
+" style="fill: #f3f7f8; stroke: #d7e2e5; stroke-linejoin: miter"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_5">
+    <path d="M 107.46 298.7568 
+L 313.74 298.7568 
+Q 319.68 298.7568 319.68 291.4704 
+L 319.68 247.0896 
+Q 319.68 239.8032 313.74 239.8032 
+L 107.46 239.8032 
+Q 101.52 239.8032 101.52 247.0896 
+L 101.52 291.4704 
+Q 101.52 298.7568 107.46 298.7568 
+z
+" clip-path="url(#pdebefc031b)" style="fill: #ffffff; stroke: #007c83; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 107.46 419.6448 
+L 313.74 419.6448 
+Q 319.68 419.6448 319.68 412.3584 
+L 319.68 367.9776 
+Q 319.68 360.6912 313.74 360.6912 
+L 107.46 360.6912 
+Q 101.52 360.6912 101.52 367.9776 
+L 101.52 412.3584 
+Q 101.52 419.6448 107.46 419.6448 
+z
+" clip-path="url(#pdebefc031b)" style="fill: #ffffff; stroke: #007c83; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 107.46 540.5328 
+L 313.74 540.5328 
+Q 319.68 540.5328 319.68 533.2464 
+L 319.68 488.8656 
+Q 319.68 481.5792 313.74 481.5792 
+L 107.46 481.5792 
+Q 101.52 481.5792 101.52 488.8656 
+L 101.52 533.2464 
+Q 101.52 540.5328 107.46 540.5328 
+z
+" clip-path="url(#pdebefc031b)" style="fill: #ffffff; stroke: #007c83; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="210.6" y="272.867188" transform="rotate(-0 210.6 272.867188)">Latent predictor x*</text>
+   </g>
+   <g id="patch_8">
+    <path d="M 210.6 297.777573 
+Q 210.6 329.72535 210.6 359.884273 
+" style="fill: none; stroke: #007c83; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 213.4 354.284273 
+L 210.6 359.884273 
+L 207.8 354.284273 
+z
+" style="fill: #007c83; stroke: #007c83; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="210.6" y="393.755188" transform="rotate(-0 210.6 393.755188)">Add predictor error δ</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 210.6 418.665573 
+Q 210.6 450.61335 210.6 480.772273 
+" style="fill: none; stroke: #007c83; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 213.4 475.172273 
+L 210.6 480.772273 
+L 207.8 475.172273 
+z
+" style="fill: #007c83; stroke: #007c83; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="210.6" y="514.643188" transform="rotate(-0 210.6 514.643188)">Measured predictor x</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_10">
+    <path d="M 431.46 298.7568 
+L 637.74 298.7568 
+Q 643.68 298.7568 643.68 291.4704 
+L 643.68 247.0896 
+Q 643.68 239.8032 637.74 239.8032 
+L 431.46 239.8032 
+Q 425.52 239.8032 425.52 247.0896 
+L 425.52 291.4704 
+Q 425.52 298.7568 431.46 298.7568 
+z
+" clip-path="url(#pce13102014)" style="fill: #ffffff; stroke: #d97706; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 431.46 379.3488 
+L 637.74 379.3488 
+Q 643.68 379.3488 643.68 372.0624 
+L 643.68 327.6816 
+Q 643.68 320.3952 637.74 320.3952 
+L 431.46 320.3952 
+Q 425.52 320.3952 425.52 327.6816 
+L 425.52 372.0624 
+Q 425.52 379.3488 431.46 379.3488 
+z
+" clip-path="url(#pce13102014)" style="fill: #ffffff; stroke: #d97706; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 431.46 459.9408 
+L 637.74 459.9408 
+Q 643.68 459.9408 643.68 452.6544 
+L 643.68 408.2736 
+Q 643.68 400.9872 637.74 400.9872 
+L 431.46 400.9872 
+Q 425.52 400.9872 425.52 408.2736 
+L 425.52 452.6544 
+Q 425.52 459.9408 431.46 459.9408 
+z
+" clip-path="url(#pce13102014)" style="fill: #ffffff; stroke: #d97706; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 431.46 540.5328 
+L 637.74 540.5328 
+Q 643.68 540.5328 643.68 533.2464 
+L 643.68 488.8656 
+Q 643.68 481.5792 637.74 481.5792 
+L 431.46 481.5792 
+Q 425.52 481.5792 425.52 488.8656 
+L 425.52 533.2464 
+Q 425.52 540.5328 431.46 540.5328 
+z
+" clip-path="url(#pce13102014)" style="fill: #ffffff; stroke: #d97706; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="534.6" y="272.867188" transform="rotate(-0 534.6 272.867188)">Latent predictor x*</text>
+   </g>
+   <g id="patch_14">
+    <path d="M 534.6 297.7739 
+Q 534.6 309.576431 534.6 319.590107 
+" style="fill: none; stroke: #d97706; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 537.4 313.990107 
+L 534.6 319.590107 
+L 531.8 313.990107 
+z
+" style="fill: #d97706; stroke: #d97706; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="534.6" y="353.459187" transform="rotate(-0 534.6 353.459187)">Nonlinear function f(x*)</text>
+   </g>
+   <g id="patch_15">
+    <path d="M 534.6 378.3659 
+Q 534.6 390.168431 534.6 400.182107 
+" style="fill: none; stroke: #d97706; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 537.4 394.582107 
+L 534.6 400.182107 
+L 531.8 394.582107 
+z
+" style="fill: #d97706; stroke: #d97706; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="534.6" y="434.051188" transform="rotate(-0 534.6 434.051188)">Add response error ε</text>
+   </g>
+   <g id="patch_16">
+    <path d="M 534.6 458.9579 
+Q 534.6 470.760431 534.6 480.774107 
+" style="fill: none; stroke: #d97706; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 537.4 475.174107 
+L 534.6 480.774107 
+L 531.8 475.174107 
+z
+" style="fill: #d97706; stroke: #d97706; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="534.6" y="514.643188" transform="rotate(-0 534.6 514.643188)">Response y</text>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="patch_17">
+    <path d="M 755.46 298.7568 
+L 961.74 298.7568 
+Q 967.68 298.7568 967.68 291.4704 
+L 967.68 247.0896 
+Q 967.68 239.8032 961.74 239.8032 
+L 755.46 239.8032 
+Q 749.52 239.8032 749.52 247.0896 
+L 749.52 291.4704 
+Q 749.52 298.7568 755.46 298.7568 
+z
+" clip-path="url(#p711d20a307)" style="fill: #ffffff; stroke: #72569a; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 755.46 419.6448 
+L 961.74 419.6448 
+Q 967.68 419.6448 967.68 412.3584 
+L 967.68 367.9776 
+Q 967.68 360.6912 961.74 360.6912 
+L 755.46 360.6912 
+Q 749.52 360.6912 749.52 367.9776 
+L 749.52 412.3584 
+Q 749.52 419.6448 755.46 419.6448 
+z
+" clip-path="url(#p711d20a307)" style="fill: #ffffff; stroke: #72569a; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 755.46 540.5328 
+L 961.74 540.5328 
+Q 967.68 540.5328 967.68 533.2464 
+L 967.68 488.8656 
+Q 967.68 481.5792 961.74 481.5792 
+L 755.46 481.5792 
+Q 749.52 481.5792 749.52 488.8656 
+L 749.52 533.2464 
+Q 749.52 540.5328 755.46 540.5328 
+z
+" clip-path="url(#p711d20a307)" style="fill: #ffffff; stroke: #72569a; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="858.6" y="272.867188" transform="rotate(-0 858.6 272.867188)">Known positive scales</text>
+   </g>
+   <g id="patch_20">
+    <path d="M 858.6 297.777573 
+Q 858.6 329.72535 858.6 359.884273 
+" style="fill: none; stroke: #72569a; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 861.4 354.284273 
+L 858.6 359.884273 
+L 855.8 354.284273 
+z
+" style="fill: #72569a; stroke: #72569a; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="858.6" y="393.755188" transform="rotate(-0 858.6 393.755188)">Specify error likelihood</text>
+   </g>
+   <g id="patch_21">
+    <path d="M 858.6 418.665573 
+Q 858.6 450.61335 858.6 480.772273 
+" style="fill: none; stroke: #72569a; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 861.4 475.172273 
+L 858.6 480.772273 
+L 855.8 475.172273 
+z
+" style="fill: #72569a; stroke: #72569a; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; fill: #17324d" transform="translate(786.805469 507.611559)">Estimate and quantify</text>
+    <text style="font-weight: 500; font-size: 13px; font-family: 'DejaVu Sans'; fill: #17324d" transform="translate(821.263594 521.674816)">uncertainty</text>
+   </g>
+  </g>
+  <g id="line2d_1">
+   <path d="M 64.8 126 
+L 1015.2 126 
+" style="fill: none; stroke: #007c83; stroke-width: 2; stroke-linecap: square"/>
+  </g>
+  <g id="line2d_2">
+   <path d="M 64.8 637.2 
+L 1015.2 637.2 
+" style="fill: none; stroke: #d7e2e5; stroke-linecap: square"/>
+  </g>
+  <g id="text_11">
+   <text style="font-weight: 700; font-size: 17px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #007c83" x="64.8" y="47.890938" transform="rotate(-0 64.8 47.890938)">nlrFlow</text>
+  </g>
+  <g id="text_12">
+   <text style="font-weight: 700; font-size: 17px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #6b7280" x="1015.2" y="47.890938" transform="rotate(-0 1015.2 47.890938)">F18</text>
+  </g>
+  <g id="text_13">
+   <text style="font-weight: 700; font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="64.8" y="98.278125" transform="rotate(-0 64.8 98.278125)">Measurement error</text>
+  </g>
+  <g id="text_14">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #007c83" x="81" y="184.966875" transform="rotate(-0 81 184.966875)">A</text>
+  </g>
+  <g id="text_15">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="113.4" y="184.139063" transform="rotate(-0 113.4 184.139063)">Latent predictor</text>
+  </g>
+  <g id="text_16">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #d97706" x="405" y="184.966875" transform="rotate(-0 405 184.966875)">B</text>
+  </g>
+  <g id="text_17">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="437.4" y="184.080469" transform="rotate(-0 437.4 184.080469)">Response generation</text>
+  </g>
+  <g id="text_18">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #72569a" x="729" y="184.966875" transform="rotate(-0 729 184.966875)">C</text>
+  </g>
+  <g id="text_19">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="761.4" y="184.139063" transform="rotate(-0 761.4 184.139063)">Known error scales</text>
+  </g>
+  <g id="text_20">
+   <text style="font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #6b7280" x="540" y="672.770625" transform="rotate(-0 540 672.770625)">nlrFlow | F18 | Conceptual illustration</text>
+  </g>
+  <g id="text_21">
+   <!-- $x=x^*+\delta$ -->
+   <g style="fill: #17324d" transform="translate(173.925 577.090937)">
+    <text>
+     <tspan x="0" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">x</tspan>
+     <tspan x="30.928711" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">x</tspan>
+     <tspan x="73.668327" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">δ</tspan>
+     <tspan x="13.372559" y="-0.654688" style="font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">=</tspan>
+     <tspan x="56.112174" y="-0.654688" style="font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">+</tspan>
+     <tspan x="44.066911" y="-7.1625" style="font-size: 11.9px; font-family: 'DejaVu Sans'; fill: #17324d">*</tspan>
+    </text>
+   </g>
+  </g>
+  <g id="text_22">
+   <!-- $y=f(x^*)+\epsilon$ -->
+   <g style="fill: #17324d" transform="translate(488.915 578.35)">
+    <text>
+     <tspan x="0" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">y</tspan>
+     <tspan x="30.928711" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">f</tspan>
+     <tspan x="43.545898" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">x</tspan>
+     <tspan x="92.917839" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">ε</tspan>
+     <tspan x="13.372559" y="-0.654688" style="font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">=</tspan>
+     <tspan x="36.913574" y="-0.654688" style="font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">(</tspan>
+     <tspan x="65.41735" y="-0.654688" style="font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">)</tspan>
+     <tspan x="75.361686" y="-0.654688" style="font-size: 17px; font-family: 'DejaVu Sans'; fill: #17324d">+</tspan>
+     <tspan x="56.684098" y="-7.1625" style="font-size: 11.9px; font-family: 'DejaVu Sans'; fill: #17324d">*</tspan>
+    </text>
+   </g>
+  </g>
+  <g id="text_23">
+   <!-- $\sigma_x&gt;0,\ \sigma_y&gt;0$ -->
+   <g style="fill: #17324d" transform="translate(823.68 566.953594)">
+    <text>
+     <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">σ</tspan>
+     <tspan x="45.318711" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">σ</tspan>
+     <tspan x="7.605469" y="1.875" style="font-style: oblique; font-size: 8.4px; font-family: 'DejaVu Sans'; fill: #17324d">x</tspan>
+     <tspan x="52.92418" y="1.875" style="font-style: oblique; font-size: 8.4px; font-family: 'DejaVu Sans'; fill: #17324d">y</tspan>
+     <tspan x="15.242578" y="-0.09375" style="font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">&gt;</tspan>
+     <tspan x="27.635156" y="-0.09375" style="font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">0</tspan>
+     <tspan x="35.269922" y="-0.09375" style="font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">,</tspan>
+     <tspan x="60.561289" y="-0.09375" style="font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">&gt;</tspan>
+     <tspan x="72.953867" y="-0.09375" style="font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d">0</tspan>
+    </text>
+   </g>
+   <text style="font-size: 12px; font-family: 'DejaVu Sans'; fill: #17324d" transform="translate(776.192812 584.350781)">No universal attenuation rule</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pdebefc031b">
+   <rect x="81" y="219.6" width="270" height="331.2"/>
+  </clipPath>
+  <clipPath id="pce13102014">
+   <rect x="405" y="219.6" width="270" height="331.2"/>
+  </clipPath>
+  <clipPath id="p711d20a307">
+   <rect x="729" y="219.6" width="270" height="331.2"/>
+  </clipPath>
+ </defs>
+</svg>

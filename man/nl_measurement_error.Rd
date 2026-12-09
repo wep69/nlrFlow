@@ -39,11 +39,13 @@ nl_measurement_error(
 An \code{nlr_eiv_fit} with parameter estimates and estimated latent x values.
 }
 \description{
+
 Fits a Gaussian nonlinear measurement-error model in which each observed
 predictor is a noisy measurement of a latent true predictor. Both x and y
-measurement standard deviations may be observation-specific. This avoids the
-attenuation and parameter bias that can occur when the predictor is treated
-as exact.
+measurement standard deviations may be observation-specific. This is a functional EIV model with fixed unknown latent predictors, independent errors and known SDs; it does not guarantee unbiased estimates.
+
+The inverse Hessian is unavailable for failed, singular, indefinite or boundary fits; local covariance is approximate. Latent displacements are optimized in SD units. The joint likelihood is not a marginal likelihood.
+
 }
 \examples{
 \dontrun{

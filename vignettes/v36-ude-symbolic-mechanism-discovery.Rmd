@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F36_symbolic_discovery.png
 title: "From UDE Corrections to Symbolic Agronomic Hypotheses"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,6 +12,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
 
 # Purpose
@@ -60,7 +63,7 @@ nl_plot(disc_f)
 
 A candidate discovered from the neural term should be re-expressed as an explicit scientific model and then assessed with the existing framework:
 
-After inspecting the symbolic Pareto frontier, rewrite a selected expression into a parameterized, dimensionally interpretable scientific model. The example below illustrates the refitting step with a multiplicative water × nitrogen correction. It is a **representative reparameterization**, not a claim that every symbolic run will return this exact equation.
+After inspecting the symbolic Pareto frontier, rewrite a selected expression into a parameterized, dimensionally interpretable scientific model. The example below illustrates the refitting step with a multiplicative response with additive water and nitrogen modifiers. It is a **representative reparameterization**, not a claim that every symbolic run will return this exact equation.
 
 ```{r validation, eval=FALSE}
 candidate_formula <- biomass_g_m2 ~
@@ -80,6 +83,8 @@ validation <- nl_validate_candidate(
   candidate_fit, "day",
   constraints=list(positive=TRUE), extrapolation=.10, k=5
 )
+
+# Exploratory row-wise assessments are not independent temporal validation.
 cv <- nl_cv(candidate_fit,k=5)
 boot <- nl_boot(candidate_fit,R=500,seed=20260817)
 discrimination <- nl_discriminate(discovery_refit,"day",constraints=list(positive=TRUE),k=5)
@@ -94,3 +99,193 @@ A useful discovery is one that survives refitting, validation, new experiments, 
 ## Reproducibility of the symbolic search
 
 By default, `nl_ude_discover()` requests serial, deterministic `SymbolicRegression.jl` search and forwards the R-side seed to Julia. This prioritizes reproducibility for a scientific discovery workflow. For larger exploratory searches, `parallelism = "multithreading", deterministic = FALSE` may be used, but candidate stability should then be assessed across independent seeds before biological interpretation.
+
+## State-specific and temporal validation (10E)
+
+Select one state explicitly when several are available: derivatives can have different units. `observed`, `total`, `neural`, `neural_fraction`, `important` and `state` cannot be predictors. An executed UDE with a temporal holdout passes its training boundary to `nl_ude_discover()` by default. An earlier `validation_after` is allowed, but a later cutoff would reuse the upstream holdout and is rejected. An earlier cut does not undo the upstream neural training, so the resulting scores measure fidelity of a symbolic surrogate, not independent prediction of biological observations. Without an upstream split or an explicit cutoff, validation is not requested. Compare the fixed candidate set via `candidates$validation_rmse` and `candidates$validation_mae`; failures remain in the table. Julia evaluates native expression trees instead of parsing strings in R. Standard `log` and `sqrt` now use backend domain handling rather than implicit absolute-value transformations. Refit old discoveries before comparison. Units, conservation, mechanistic validity, stability across seeds and integration of the recovered equations must be assessed separately on new experiments.
+
+## Distinguish predictive correction from mechanism (11E)
+
+Before attempting `nl_ude_discover()`, inspect the state-specific contributions and cancellation in `nl_sciml_interpret(ude_fit)`, where `ude_fit` denotes an executed UDE. Use its held-out metrics and mechanism-only baseline if available. No symbolic search is performed by this interpretation function. An expression that approximates the correction along a single trajectory may fail under a new initial state, treatment, or covariate path. Its units, parameter identifiability, domain and dynamic behavior need independent evaluation. See the discussion of identifiability in *Current state and open problems in universal differential equations for systems biology* (2025), https://doi.org/10.1038/s41540-025-00550-w.
+
+# Extended laboratory: from a derivative surrogate to a scientific model
+
+## Learning objectives
+
+Separate approximation of a learned correction from validation of the biological trajectory, screen a candidate for dimensional consistency, and understand why dynamic reintegration is necessary. The symbolic search implemented here operates on a state-specific UDE correction. It is not a direct discovery of a causal equation from original observations.
+
+A symbolic candidate may approximate the learned neural derivative $g(t)$ using observed covariates and fitted states. The training target is itself model-dependent. It inherits errors in the known mechanism, the neural model and the forcing. If the correction was learned on one trajectory, the candidate is not validated off that trajectory merely because the symbolic regression split withheld some points. The default forwarded UDE cutoff helps preserve the upstream split; choosing an earlier symbolic cutoff does not undo earlier neural training. A physical variable and a time-dependent proxy can be almost indistinguishable within one experiment.
+
+## A reference showing observational equivalence
+
+Suppose the true correction is $g=\beta(w-0.5)$ in biomass units/day, with $\beta=4$. In the training trial let $w=0.5+0.02t$. Then $g=0.08t$ on that entire path. A search may return either equation, and both are numerically identical in training. In a second trial where water varies independently of time, the time-only formula no longer represents the process. This is not resolved by selecting the smaller training loss.
+
+```{r lab-symbolic-confounding-12g}
+t <- 0:10; w <- .5+.02*t
+true <- 4*(w-.5); proxy <- .08*t
+stopifnot(max(abs(true-proxy))<1e-12)
+w2 <- rep(c(.45,.7),length.out=length(t))
+data.frame(day=t,water=w2,mechanism=4*(w2-.5),time_proxy=.08*t)
+sqrt(mean((4*(w2-.5)-proxy)^2))
+```
+
+The coefficient of a time-only correction must have derivative units per unit time. Water is dimensionless here, so its coefficient has the original derivative unit. An expression $\log(T)$ with temperature in degrees Celsius is not dimensionally justified without a reference or a physically motivated transformation. Algebraically plausible expressions must also have a defined domain for all intended covariate values. Standard log, division and square root can fail outside the training range. An invalid candidate should remain recorded rather than be silently clipped to produce a finite prediction.
+
+## Reintegration error and stable dynamics
+
+Suppose the learned correction in a simple decay model is exactly constant $c$, while a symbolic candidate has error $\epsilon$ in rate units. For $\dot y=-ky+c$, the trajectory difference due to this error is $\epsilon(1-e^{-kt})/k$ from the same initial state. A small derivative discrepancy can matter over a long horizon, especially near $k=0$, where the difference tends to $\epsilon t$. In a nonlinear unstable region, trajectory errors may amplify even faster. The diagnostic target must therefore include the integrated response, not only derivative RMSE.
+
+```{r lab-symbolic-reintegration-12g}
+t <- c(0,5,20); eps <- .1; k <- .05
+data.frame(day=t,rate_error=eps,integrated_state_error=eps/k*(-expm1(-k*t)))
+```
+
+**Worked problem.** At day 20, with $k=0.05$ and a constant rate error 0.1, the state error is about 1.264 units. If the scientifically meaningful tolerance is one unit at that horizon, the candidate fails even if its derivative RMSE looks small. Use direct refitting to observations and integration under a new forcing path. The representative static formula earlier in this vignette is not the dynamic reintegration of a discovered expression; its additive modifiers are not a water-by-nitrogen interaction. Its row-wise CV and bootstrap are exploratory and do not support longitudinal inference without suitable grouping or independent experiments.
+
+Archive all Pareto candidates, domain failures, seeds and selected equations before looking at the final trial. Record both expression complexity and biological admissibility; complexity cannot replace a units check. The F36 illustration should show the path from learned derivative to candidate, refit, dynamic validation and independent experiment.
+
+# Advanced workshop: symbolic candidates must survive dynamic reintegration
+
+## Define the learning target before searching
+
+The output of a UDE can be sampled as triples of state, input and correction rate. A symbolic regressor approximates the correction, not necessarily the full derivative. An expression obtained from a rate with units of grams per day must retain those units. If the search uses standardized variables, restore the transformation before reintegration. A symbolic expression fitted to a correction in normalized time cannot be substituted directly into an equation in physical days. Keep the state names, units, scale constants and sampling keys together with the expression. The search procedure is conditional on the correction supplied; uncertainty in the preceding UDE is not removed by converting its output to a formula.
+
+Consider $\dot B=a-rB+c(B)$ with $c(B)=-\gamma B$. A symbolic candidate $c_1=-\gamma B$ and a candidate $c_2=-\gamma B+\beta(B-B_0)^2$ coincide at $B_0$ and have equal first derivative there. They differ away from that state. In a narrow state range, the additional term may be smaller than measurement uncertainty. If the candidate quadratic produces positive growth at large biomass, it may violate the expected saturation mechanism. Set an admissible state domain based on biological knowledge, not solely the observed minimum and maximum. Evaluate signs, denominators and units throughout the domain. Finite-grid checks are useful screening but do not prove an inequality at every point.
+
+```{r lab-symbolic-local-12gr2}
+B0 <- 10; gamma <- .2; beta <- .05
+B <- c(8,10,12,30)
+c1 <- -gamma*B; c2 <- c1+beta*(B-B0)^2
+stopifnot(c1[2]==c2[2],c2[4]>0)
+data.frame(B,c1,c2,difference=c2-c1)
+```
+
+## Reintegrate with a known analytic reference
+
+Take $\dot B=2-0.3B$ and $B(0)=1$. Suppose a candidate correction effectively changes the total loss rate to 0.25. The exact trajectory for a positive rate $r$ is $2/r+(1-2/r)e^{-rt}$. At day zero both models agree exactly. At early times the discrepancy is small because both start at the same state. At long times their equilibria differ by $8-20/3$, approximately 1.33 units. Derivative approximation error is state-dependent: at biomass 1 it is 0.05 units/day, but at biomass 6 it is 0.30. A small error assessed on one portion of the trajectory therefore does not characterize the full dynamic error.
+
+```{r lab-symbolic-reintegration-12gr2}
+sol <- function(t,r) 2/r+(1-2/r)*exp(-r*t)
+t <- c(0,1,5,20,100)
+compare <- data.frame(day=t,reference=sol(t,.3),candidate=sol(t,.25))
+compare$error <- compare$candidate-compare$reference
+stopifnot(compare$error[1]==0,all(compare$error[-1]>0))
+compare
+```
+
+For a scalar linear stable system, the difference equation can be integrated exactly. More generally, if $f$ is Lipschitz with constant $L$ on a domain containing both trajectories, a uniform vector-field discrepancy bounded by $\epsilon$ and a shared initial state imply a trajectory error bounded by $\epsilon(e^{Lt}-1)/L$ for $L>0$, via Gronwall's inequality. This is an upper bound conditional on the domain and the assumptions; it can be loose in dissipative systems. It is not a confidence interval. If a candidate leaves the domain, the bound no longer applies. This motivates a separate solver audit for each candidate and explicit checks of the state range reached by its trajectory.
+
+## Complexity, dimensions and hypothesis ranking
+
+A simple expression is attractive only among scientifically admissible alternatives. For example, $B/(1+\exp(-T))$ requires a dimensionless argument of the exponential; if temperature is given in degrees, a scale and reference temperature are needed. Expressions involving division by a water deficit require special care near zero deficit. A small validation error cannot excuse a pole in the intended operating domain. A constant added to a rate must have rate units. A polynomial degree is one proxy for complexity, but the number of fitted constants, operator depth and sensitivity to coefficients are also relevant. Two algebraically equivalent expressions may have different reported complexity if the search does not simplify them.
+
+A Pareto set keeps candidates that are not dominated simultaneously on predictive error and complexity. It does not identify a unique mechanism. Imagine three candidate pairs (complexity, error): (2,0.14), (4,0.10), (6,0.11). The third is dominated by the second. If the second violates positivity while the first satisfies all constraints, the first is the only admissible member among these three. The ranking must apply scientific gates before declaring a winner. Separate the criterion used for tuning from the independent evaluation set. Do not reuse the final environment to adjust operator choices or penalty weights.
+
+## Experimental test of a symbolic mechanism
+
+Suppose an equation found from water-stress trajectories proposes a multiplicative interaction between temperature and soil moisture. A new experiment should vary both factors independently within a feasible range; existing time trends may have made the factors nearly collinear. Replicate treatment combinations at the relevant experimental unit. A candidate mechanism predicts how derivatives and whole trajectories respond to the interventions. Measure intermediate process indicators if possible, not just terminal biomass. Predeclare a criterion for rejecting the expression when its predictions or balance fail. A derivative-level fit can be retained as exploratory even when it fails this stronger mechanistic test.
+
+The package's `nl_ude_discover()` route and candidate evaluation should be used only with executed, compatible source artifacts. Row-wise cross-validation of sampled corrections is exploratory when adjacent rows share a trajectory. A fresh time block or independent experiment is preferable. Report the source UDE seed, training range, operators, search seed, failed candidates and selected expression. Reintegrate the complete known-plus-symbolic dynamics and compare against the original UDE and calibrated baseline using identical forcing and initial conditions. The planned diagram should show three distinct gates: approximation of sampled rates, admissibility of the expression, and independent trajectory prediction. The [UDE formulation](https://arxiv.org/abs/2001.04385) is a basis for this workflow, not evidence that any selected equation is biologically true.
+
+## Laboratory extension: a dimensional symbolic candidate
+
+An expression using a standardized predictor may be numerically compact while being scientifically opaque. Let $z=(T-T_0)/s_T$ and suppose a symbolic search returns $c(z)=a+bz^2$. If the correction is in units of grams per day, $a$ and $b$ have those same rate units because $z$ is dimensionless. In physical temperature units, the quadratic coefficient is $b/s_T^2$ and its argument must retain the reference temperature. Omitting the centering changes the response substantially. For $T_0=25$, $s_T=5$, $a=-1$ and $b=-2$, the correction at 30 degrees is -3, whereas at 25 it is -1. A reported expression $-1-2T^2$ is not equivalent. The transformation must be part of the saved symbolic model.
+
+```{r lab-symbolic-unscale-12gr2}
+T <- c(20,25,30); T0 <- 25; sT <- 5; a <- -1; b <- -2
+scaled <- a+b*((T-T0)/sT)^2
+physical <- a+(b/sT^2)*(T-T0)^2
+stopifnot(max(abs(scaled-physical))<1e-12)
+data.frame(T,scaled,physical)
+```
+
+If the response is standardized as well, invert the correction scale before inserting it into the physical derivative equation. Centering a derivative changes its zero and is especially consequential when a correction is supposed to vanish at a reference condition. Include derivative units after the time transformation. A coefficient in scaled time is not a physical rate until the chain rule has been applied. These checks can be performed on a set of known input-output pairs before reintegration.
+
+For an advanced project, compare candidate expressions by both derivative prediction and an integrated response under an unseen input pulse. Define an admissibility set containing the experimentally attainable temperature and moisture combinations. Search only operators whose domains are well defined there, or explicitly reject candidates that fail. Use an independent validation trajectory for final scoring. A symbolic term that passes a finite-grid sign check still needs evaluation under actual model dynamics; a solution may leave the intended domain. Record the candidate's stable equilibrium, if meaningful, and its response near relevant boundaries. The goal is not the smallest expression regardless of accuracy, but a reproducible hypothesis with clearly stated domains and units.
+# Capstone: from a fitted correction to a transportable rate law
+
+Suppose a hybrid growth model produces a learned correction that is largest under intermediate water stress and small in the wet and very dry regimes. The research group wishes to replace the network by a compact symbolic expression. A shorter equation is attractive for teaching, publication and interpretation, but simplicity is not proof of a process. The following hypothetical study shows how to compare derivative approximation, state trajectory prediction, dimensional consistency and experimental discrimination. The symbolic candidates are chosen explicitly for illustration rather than claimed to be discovered by running the backend.
+
+## Define the response being approximated
+
+Let $B$ be biomass in g m$^{-2}$, and let $w$ be a dimensionless relative water measure. The known component is $f_m(t,B,w)$, and the UDE derivative is $f_m+g_\phi$. If the learned term is approximated by an expression $s(B,w)$, the target of the symbolic regression is $g_\phi$, not the observed biomass itself and not the total derivative. Training the expression on biomass instead would change the task. A fitted correction evaluated on the observed state may also differ from the correction evaluated along the model-predicted state. Record which trajectory supplies the input values and whether the evaluation is conditional on measured or predicted states.
+
+A useful starting set is
+
+$$s_1(B,w)=-cB(1-w),\qquad s_2(B,w)=-4cB w(1-w).$$
+
+The coefficient $c$ has inverse-time units in both equations. Both corrections vanish at $w=1$ and are equal at $w=0.25$ because $4w=1$ there. They make different predictions as water approaches zero: $s_1$ reaches $-cB$ whereas $s_2$ returns to zero. Neither behavior is universally appropriate. If the mechanistic component already describes complete growth suppression under zero water, an additional loss term needs biological justification. If the neural term represents a stress-induced cost, the limiting behavior depends on the state definition and the biology. Symbolic search can find expressions with these shapes but does not determine which limiting assumption is correct.
+
+## Worked problem: rank the candidates at a discriminating input
+
+Take $B=40$ and $c=0.1$ per day. At $w=0.25$, both corrections are -3 g m$^{-2}$ day$^{-1}$. At $w=0.75$, the first is -1 while the second is -3. At $w=0$, the first is -4 while the second is zero. If the derivative training set contains only data near $w=0.25$, both candidates may fit well. A measurement at $w=0.75$ has a predicted separation of 2 in derivative units; a measurement near zero has separation approaching 4, but may be agronomically infeasible or may violate the intended domain of the baseline model. The largest mathematical separation is not automatically the most informative feasible experiment.
+
+```{r candidate-water-response-12gr3}
+w <- c(0,.25,.5,.75,1); B <- 40; c_rate <- .1
+s1 <- -c_rate*B*(1-w); s2 <- -4*c_rate*B*w*(1-w)
+stopifnot(abs(s1[2]-s2[2])<1e-12,s1[1]==-4,s2[1]==0,
+          abs(s1[4]-s2[4]-2)<1e-12)
+data.frame(w,s1,s2,separation=abs(s1-s2))
+```
+
+The table is a prospective sensitivity calculation, not a collection of empirical derivative observations. To choose a measurement, compare separation on the scale of the actual observed response. If only terminal biomass can be measured, integrate each complete equation to determine how much the difference accumulates. Candidate derivative differences may change sign or affect states that are not observed. An experiment with a large local difference can therefore produce a small observable difference.
+
+## Reintegration changes the scientific comparison
+
+For a simplified constant-water study use a baseline $\dot B=rB$ and add either correction above. With water held constant, each model has a net exponential rate. At $w=0.75$, $r=0.08$ per day and $c=0.10$, model 1 has net rate 0.055 and model 2 has rate 0.005 per day. Starting at $B(0)=20$, the respective predicted day-ten biomass values are $20e^{0.55}$ and $20e^{0.05}$. Their difference is about 13.64 g m$^{-2}$. At $w=0.25$, the two rates are identical at 0.005, so the two trajectories coincide. These results make it clear why a calibration trajectory at a single water level cannot distinguish mechanisms. If the baseline were a logistic equation, the growing separation could be attenuated by approaching capacity. Reintegration should therefore use the actual baseline and initial condition, not an arbitrary linearization.
+
+```{r symbolic-reintegration-12gr3}
+trajectory <- function(t,w,model,r=.08,c_rate=.1,B0=20) {
+  loss <- if (model==1) c_rate*(1-w) else 4*c_rate*w*(1-w)
+  B0*exp((r-loss)*t)
+}
+t <- c(0,2,5,10)
+a <- trajectory(t,.75,1); b <- trajectory(t,.75,2)
+stopifnot(max(abs(trajectory(t,.25,1)-trajectory(t,.25,2)))<1e-12,
+          abs(tail(a-b,1)-20*(exp(.55)-exp(.05)))<1e-12)
+data.frame(t,a,b,contrast=a-b)
+```
+
+A derivative surrogate with the lowest error in training may not have the lowest error after integration. The reason is that errors alter the state and therefore the future derivative inputs. For example, a constant bias in a growth rate accumulates multiplicatively. A local error of 0.01 per day produces a ratio $\exp(0.01T)$ between the perturbed and true exponential state at time $T$. At 30 days the ratio is about 1.35, even if the rate bias initially seems small. Assess trajectories over the horizon of actual scientific use. In a nonlinear system, deviations from a stable attractor and excursions near unstable regions can make this relationship more complicated.
+
+## Numerical constants, units and operator domains
+
+A symbolic search may operate on standardized inputs. If a candidate is written as $\tilde g=a\tilde B(1-\tilde w)$ in normalized coordinates, restoring physical units is essential before interpreting its constants. Let $\tilde B=B/B_s$, $\tilde w=w$ and $\tilde t=t/t_s$. Then $d\tilde B/d\tilde t=(t_s/B_s)\dot B$, so the physical correction is $(B_s/t_s)a(B/B_s)(1-w)=aB(1-w)/t_s$. A dimensionless coefficient of -0.4 fitted with $t_s=10$ days corresponds to -0.04 per day, not -0.4 per day. Centering as well as scaling the variables may introduce intercept terms on restoration. If the output target is a normalized derivative rather than a normalized state derivative, use the transformation actually applied to that target.
+
+Allowed operators should respect the input domain. An expression with $\log(w)$ is undefined at zero water and an expression containing division by $1-w$ has a singularity at the wet boundary. A small training error on an interior domain cannot justify using either expression at the boundary. A candidate might be admissible over a restricted domain, but the restriction must be published and carried into the solver. Unit checks also prevent adding a rate directly to a stock. A symbolic constant may carry a compensating physical dimension, but that dimension must be identified rather than assigned an arbitrary unit after the search.
+
+## An evidence ledger for symbolic expressions
+
+For each candidate store the expression in both search and physical coordinates, its valid input domain, the complexity rule, fitted constants and search seed. Store the provenance of the target correction, including the UDE training split and its own uncertainty. Then evaluate derivative error on inputs from a held-out trajectory and full state error after reintegration. Keep a separate record of constraint violations and solver failures. Do not set a failed trajectory to zero error, exclude it from the denominator silently, or choose an expression on the confirmation dataset. If the symbolic stage is tuned using validation data, its entire selection procedure belongs inside the outer training partition.
+
+A compact expression can approximate a particular trained network accurately and yet replicate that network's misspecification. A stronger test fits the UDE on different independent training groups, performs symbolic discovery separately and compares the resulting predictions under a common protocol. Similar expressions across runs are encouraging, but identical algebraic forms are not required for equivalent predictions. Different expressions can be approximately equivalent over a narrow domain. Conversely, small numerical differences in coefficients may create substantially different trajectories outside the domain. Report domain-specific equivalence rather than claiming that a unique governing equation has been recovered.
+
+## Connect the exercise to the package
+
+The package provides `nl_ude_discover()` for discovery from a supported executed UDE, and `nl_symbolic()` for symbolic candidate search according to its documented contracts. The examples in this workshop do not require these optional backends. Do not pass an analytic demonstration or a dry-run result as though it were an executed UDE. In an actual local workflow retain candidate restrictions, partition membership and baseline predictions and verify the derivative source before applying symbolic search. `nl_sciml_interpret()` can describe components of an executed hybrid trajectory but does not independently verify that a symbolic candidate is dimensionally consistent. That responsibility belongs to the investigator and the validation protocol.
+
+**Figure brief F36 (optional extension exercise).** Show two simple correction laws coinciding at one water level and separating at another, alongside their analytically reintegrated trajectories. Add explicit domain and units checks before the confirmation experiment. Mark these as hypothetical candidate expressions and distinguish derivative error from state error. Read the [UDE framework](https://arxiv.org/abs/2001.04385) for the rationale behind augmenting and subsequently simplifying mechanistic models.
+
+## Additional exercise: simplify a rate expression without losing its domain
+
+Suppose a symbolic search returns $g(B)=aB(B-K)/(B-K)$ on training values strictly below capacity $K$. Algebraic cancellation gives $aB$ wherever the denominator is nonzero. The original expression is undefined at $B=K$, whereas the simplified expression has a finite limit there. These are equivalent on the original domain, but the simplified expression extends that domain. A numerical integrator evaluating the unsimplified expression near capacity may suffer instability or encounter an undefined value. An investigator should decide whether the removable singularity reflects an accidental symbolic construction or a deliberately restricted physical law, then document the domain of the final candidate. Simply substituting the simplified expression into a solver without recording the change obscures the provenance of the hypothesis.
+
+A more serious case is $g(B)=aB/(B-K)$, which has a genuine singularity at capacity when $aK\ne0$. No cancellation removes it. A solver might avoid the singularity in training trajectories and fail under new initial conditions. Clipping the denominator silently would replace the discovered equation by a different model. A defensible approach is to reject the expression for the intended domain or to justify an explicit regularized law and test it independently.
+
+The exercise illustrates why expression complexity, algebraic simplification and numerical stability need separate records. A smaller expression may be easier to interpret, but a complexity score does not check dimensional consistency, continuity or boundedness. Store the search expression, its simplified version, domain restrictions and the expression actually integrated. If two candidates are algebraically equivalent only on the sampled domain, do not treat their extrapolated predictions as equivalent without further mathematical or experimental evidence.
+
+An explicit domain annotation should accompany every exported equation and any subsequent use of it in prediction.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F36 | Symbolic discovery {#fig-f36}
+
+```{r infographic-f36-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F36. Symbolic discovery produces candidate equations that must pass mathematical, physical and independent predictive checks.", fig.alt="Three-panel conceptual diagram: candidate symbolic expressions from a correction signal. conceptual loss versus complexity Pareto frontier. dimensional/domain checks, reintegration, held-out trajectory validation.", error=FALSE}
+knitr::include_graphics("figures/F36_symbolic_discovery.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

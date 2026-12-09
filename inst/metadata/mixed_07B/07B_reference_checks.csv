@@ -1,0 +1,219 @@
+case,metric,scaled_error,tolerance,status
+GH3,nodes,1.2819751242557092e-16,1e-08,PASS
+GH3,weights,2.220446049250313e-16,1e-08,PASS
+GH3,normalization,4.440892098500626e-16,1e-08,PASS
+GH3,first two moments,6.661338147750939e-16,1e-08,PASS
+GH3,fourth moment,4.440892098500626e-16,1e-08,PASS
+GH7,nodes,5.629079252870526e-16,1e-08,PASS
+GH7,weights,1.6653345369377348e-16,1e-08,PASS
+GH7,normalization,1.1102230246251565e-16,1e-08,PASS
+GH7,first two moments,4.440892098500626e-16,1e-08,PASS
+GH7,fourth moment,4.440892098500626e-16,1e-08,PASS
+GH11,nodes,5.13595726728349e-16,1e-08,PASS
+GH11,weights,2.220446049250313e-16,1e-08,PASS
+GH11,normalization,0.0,1e-08,PASS
+GH11,first two moments,6.224848262538806e-16,1e-08,PASS
+GH11,fourth moment,0.0,1e-08,PASS
+GH13,nodes,9.672199326393126e-16,1e-08,PASS
+GH13,weights,2.220446049250313e-16,1e-08,PASS
+GH13,normalization,1.1102230246251565e-16,1e-08,PASS
+GH13,first two moments,4.440892098500626e-16,1e-08,PASS
+GH13,fourth moment,7.401486830834377e-16,1e-08,PASS
+GH23,nodes,5.076613311939344e-16,1e-08,PASS
+GH23,weights,6.106226635438361e-16,1e-08,PASS
+GH23,normalization,1.1102230246251565e-15,1e-08,PASS
+GH23,first two moments,2.4424906541753444e-15,1e-08,PASS
+GH23,fourth moment,2.960594732333751e-15,1e-08,PASS
+CORR1,random covariance,8.326672684688674e-17,1e-08,PASS
+CORR1,exponential mean,0.0,1e-08,PASS
+CORR1,exponential sd,0.0,1e-08,PASS
+CORR2,random covariance,2.7755575615628914e-17,1e-08,PASS
+CORR2,exponential mean,0.0,1e-08,PASS
+CORR2,exponential sd,3.602147539773123e-16,1e-08,PASS
+CORR3,random covariance,1.1796119636642288e-16,1e-08,PASS
+CORR3,exponential mean,2.301825399018958e-16,1e-08,PASS
+CORR3,exponential sd,1.7466369312012416e-16,1e-08,PASS
+MM0.5,additive marginal mean,0.0,1e-08,PASS
+MM0.5,additive group sd,1.3877787807814457e-17,1e-08,PASS
+MM0.5,log-amplitude mean,3.6549188362213744e-16,1e-08,PASS
+MM0.5,log-amplitude sd,0.0,1e-08,PASS
+LOGISTIC0.5,integrated mean,1.0337996565170049e-14,1e-08,PASS
+LOGISTIC0.5,integrated sd,1.102340441150318e-12,1e-08,PASS
+MM2,additive marginal mean,1.3877787807814457e-16,1e-08,PASS
+MM2,additive group sd,1.1102230246251565e-16,1e-08,PASS
+MM2,log-amplitude mean,3.915984467380043e-16,1e-08,PASS
+MM2,log-amplitude sd,0.0,1e-08,PASS
+LOGISTIC2,integrated mean,2.2240156384850455e-14,1e-08,PASS
+LOGISTIC2,integrated sd,2.8504976157250894e-12,1e-08,PASS
+MM5,additive marginal mean,1.7763568394002506e-16,1e-08,PASS
+MM5,additive group sd,1.6653345369377348e-16,1e-08,PASS
+MM5,log-amplitude mean,3.34164007883097e-16,1e-08,PASS
+MM5,log-amplitude sd,0.0,1e-08,PASS
+LOGISTIC5,integrated mean,1.0218707273025056e-14,1e-08,PASS
+LOGISTIC5,integrated sd,5.576372111407996e-12,1e-08,PASS
+MM10,additive marginal mean,0.0,1e-08,PASS
+MM10,additive group sd,2.220446049250313e-16,1e-08,PASS
+MM10,log-amplitude mean,1.3575412820250816e-16,1e-08,PASS
+MM10,log-amplitude sd,1.8802646449235898e-16,1e-08,PASS
+LOGISTIC10,integrated mean,1.873112304615314e-16,1e-08,PASS
+LOGISTIC10,integrated sd,5.723199691942682e-14,1e-08,PASS
+balanced_0,dense vs rank-one nll,3.2464429684057892e-15,1e-10,PASS
+balanced_0,independent optimum nll,8.873610780309208e-15,1e-08,PASS
+balanced_0,independent optimum parameters,4.358293881345787e-08,0.0002,PASS
+balanced_0,conditional modes,1.4988010832439613e-15,1e-10,PASS
+balanced_1,dense vs rank-one nll,5.738186247817691e-16,1e-10,PASS
+balanced_1,independent optimum nll,6.168550216404059e-15,1e-08,PASS
+balanced_1,independent optimum parameters,1.4293961547728884e-07,0.0002,PASS
+balanced_1,conditional modes,1.1657341758564144e-15,1e-10,PASS
+balanced_2,dense vs rank-one nll,3.761238455311274e-16,1e-10,PASS
+balanced_2,independent optimum nll,3.761238455311287e-15,1e-08,PASS
+balanced_2,independent optimum parameters,9.169572268152848e-08,0.0002,PASS
+balanced_2,conditional modes,1.4016565685892601e-15,1e-10,PASS
+balanced_3,dense vs rank-one nll,2.709600873264445e-16,1e-10,PASS
+balanced_3,independent optimum nll,8.264282663456627e-15,1e-08,PASS
+balanced_3,independent optimum parameters,3.812035243022649e-08,0.0002,PASS
+balanced_3,conditional modes,7.771561172376096e-16,1e-10,PASS
+balanced_4,dense vs rank-one nll,1.750459945711152e-15,1e-10,PASS
+balanced_4,independent optimum nll,9.377463994881243e-15,1e-08,PASS
+balanced_4,independent optimum parameters,3.1221205509801564e-08,0.0002,PASS
+balanced_4,conditional modes,6.661338147750939e-16,1e-10,PASS
+balanced_5,dense vs rank-one nll,6.914367254305792e-16,1e-10,PASS
+balanced_5,independent optimum nll,2.4200285390070315e-15,1e-08,PASS
+balanced_5,independent optimum parameters,9.661064281907272e-09,0.0002,PASS
+balanced_5,conditional modes,8.326672684688674e-16,1e-10,PASS
+balanced_6,dense vs rank-one nll,6.188616835666527e-15,1e-10,PASS
+balanced_6,independent optimum nll,2.0857930816506008e-14,1e-08,PASS
+balanced_6,independent optimum parameters,1.5360320204660383e-07,0.0002,PASS
+balanced_6,conditional modes,8.604228440844963e-16,1e-10,PASS
+balanced_7,dense vs rank-one nll,1.81935305876032e-15,1e-10,PASS
+balanced_7,independent optimum nll,1.8799981607190366e-14,1e-08,PASS
+balanced_7,independent optimum parameters,1.6735733321393553e-07,0.0002,PASS
+balanced_7,conditional modes,1.6653345369377348e-15,1e-10,PASS
+balanced_8,dense vs rank-one nll,6.327977535906964e-16,1e-10,PASS
+balanced_8,independent optimum nll,9.017367988667511e-15,1e-08,PASS
+balanced_8,independent optimum parameters,2.8840502097615683e-08,0.0002,PASS
+balanced_8,conditional modes,6.938893903907228e-16,1e-10,PASS
+balanced_9,dense vs rank-one nll,0.0,1e-10,PASS
+balanced_9,independent optimum nll,2.7164733754149656e-15,1e-08,PASS
+balanced_9,independent optimum parameters,2.7181207284954212e-08,0.0002,PASS
+balanced_9,conditional modes,6.661338147750939e-16,1e-10,PASS
+balanced_10,dense vs rank-one nll,4.982019331846214e-15,1e-10,PASS
+balanced_10,independent optimum nll,8.801567486261611e-15,1e-08,PASS
+balanced_10,independent optimum parameters,1.5831710498126483e-08,0.0002,PASS
+balanced_10,conditional modes,1.7763568394002505e-15,1e-10,PASS
+balanced_11,dense vs rank-one nll,6.388420702494747e-16,1e-10,PASS
+balanced_11,independent optimum nll,1.5332209685987358e-15,1e-08,PASS
+balanced_11,independent optimum parameters,6.098364979667537e-08,0.0002,PASS
+balanced_11,conditional modes,6.306375780537773e-16,1e-10,PASS
+balanced_12,dense vs rank-one nll,5.181242078512538e-15,1e-10,PASS
+balanced_12,independent optimum nll,3.677010507331512e-15,1e-08,PASS
+balanced_12,independent optimum parameters,1.7866197477012236e-07,0.0002,PASS
+balanced_12,conditional modes,1.2212453270876722e-15,1e-10,PASS
+balanced_13,dense vs rank-one nll,2.1795546033239455e-15,1e-10,PASS
+balanced_13,independent optimum nll,1.6765804640953467e-16,1e-08,PASS
+balanced_13,independent optimum parameters,8.236293034502612e-09,0.0002,PASS
+balanced_13,conditional modes,8.889269417052924e-16,1e-10,PASS
+balanced_14,dense vs rank-one nll,3.014700389066627e-16,1e-10,PASS
+balanced_14,independent optimum nll,2.4117603112533078e-15,1e-08,PASS
+balanced_14,independent optimum parameters,2.4557512912082302e-08,0.0002,PASS
+balanced_14,conditional modes,5.551115123125783e-16,1e-10,PASS
+balanced_15,dense vs rank-one nll,0.0,1e-10,PASS
+balanced_15,independent optimum nll,7.065795598058186e-15,1e-08,PASS
+balanced_15,independent optimum parameters,3.233626344467666e-08,0.0002,PASS
+balanced_15,conditional modes,9.992007221626409e-16,1e-10,PASS
+balanced_16,dense vs rank-one nll,1.1668641011337318e-16,1e-10,PASS
+balanced_16,independent optimum nll,3.733965123627956e-15,1e-08,PASS
+balanced_16,independent optimum parameters,2.3024206252649157e-08,0.0002,PASS
+balanced_16,conditional modes,3.3306690738754696e-16,1e-10,PASS
+balanced_17,dense vs rank-one nll,2.845495489080303e-16,1e-10,PASS
+balanced_17,independent optimum nll,5.690990978160601e-16,1e-08,PASS
+balanced_17,independent optimum parameters,2.1273786288134033e-08,0.0002,PASS
+balanced_17,conditional modes,6.196639027452087e-16,1e-10,PASS
+balanced_18,dense vs rank-one nll,5.9246353186160635e-15,1e-10,PASS
+balanced_18,independent optimum nll,3.0520848611052533e-15,1e-08,PASS
+balanced_18,independent optimum parameters,1.8492478337329258e-08,0.0002,PASS
+balanced_18,conditional modes,1.1796119636642288e-15,1e-10,PASS
+balanced_19,dense vs rank-one nll,5.361370501383906e-16,1e-10,PASS
+balanced_19,independent optimum nll,1.3939563303598342e-14,1e-08,PASS
+balanced_19,independent optimum parameters,8.325586098312243e-08,0.0002,PASS
+balanced_19,conditional modes,8.326672684688674e-16,1e-10,PASS
+unbalanced_0,dense vs rank-one nll,4.696070307248977e-16,1e-10,PASS
+unbalanced_0,independent optimum nll,3.5220527304367438e-15,1e-08,PASS
+unbalanced_0,independent optimum parameters,4.278899556897642e-08,0.0002,PASS
+unbalanced_0,conditional modes,1.2212453270876722e-15,1e-10,PASS
+unbalanced_1,dense vs rank-one nll,1.1074805297486252e-15,1e-10,PASS
+unbalanced_1,independent optimum nll,5.537402648743136e-16,1e-08,PASS
+unbalanced_1,independent optimum parameters,3.994823316588736e-08,0.0002,PASS
+unbalanced_1,conditional modes,7.216449660063518e-16,1e-10,PASS
+unbalanced_2,dense vs rank-one nll,1.4518393964514499e-15,1e-10,PASS
+unbalanced_2,independent optimum nll,5.025597910793462e-15,1e-08,PASS
+unbalanced_2,independent optimum parameters,7.79165706399354e-08,0.0002,PASS
+unbalanced_2,conditional modes,8.881784197001252e-16,1e-10,PASS
+unbalanced_3,dense vs rank-one nll,0.0,1e-10,PASS
+unbalanced_3,independent optimum nll,3.4779690263829566e-15,1e-08,PASS
+unbalanced_3,independent optimum parameters,3.265426340437472e-08,0.0002,PASS
+unbalanced_3,conditional modes,1.0269562977782698e-15,1e-10,PASS
+unbalanced_4,dense vs rank-one nll,1.1742528844418854e-15,1e-10,PASS
+unbalanced_4,independent optimum nll,2.348505768883779e-15,1e-08,PASS
+unbalanced_4,independent optimum parameters,7.300358562112308e-08,0.0002,PASS
+unbalanced_4,conditional modes,4.440892098500626e-16,1e-10,PASS
+unbalanced_5,dense vs rank-one nll,3.419267865625827e-15,1e-10,PASS
+unbalanced_5,independent optimum nll,8.405700169663534e-15,1e-08,PASS
+unbalanced_5,independent optimum parameters,3.2405835126425586e-08,0.0002,PASS
+unbalanced_5,conditional modes,6.106226635438361e-16,1e-10,PASS
+unbalanced_6,dense vs rank-one nll,8.99095783482765e-16,1e-10,PASS
+unbalanced_6,independent optimum nll,1.7981915669655314e-16,1e-08,PASS
+unbalanced_6,independent optimum parameters,4.695436772728101e-08,0.0002,PASS
+unbalanced_6,conditional modes,5.551115123125783e-16,1e-10,PASS
+unbalanced_7,dense vs rank-one nll,4.741017446114586e-16,1e-10,PASS
+unbalanced_7,independent optimum nll,6.163322679948921e-15,1e-08,PASS
+unbalanced_7,independent optimum parameters,7.057259560301915e-09,0.0002,PASS
+unbalanced_7,conditional modes,4.440892098500626e-16,1e-10,PASS
+unbalanced_8,dense vs rank-one nll,1.033347758800869e-15,1e-10,PASS
+unbalanced_8,independent optimum nll,3.6905277100031216e-15,1e-08,PASS
+unbalanced_8,independent optimum parameters,3.8114565160259925e-09,0.0002,PASS
+unbalanced_8,conditional modes,6.661338147750939e-16,1e-10,PASS
+unbalanced_9,dense vs rank-one nll,1.1650601711735042e-15,1e-10,PASS
+unbalanced_9,independent optimum nll,3.883533903911687e-16,1e-08,PASS
+unbalanced_9,independent optimum parameters,8.974754054179103e-09,0.0002,PASS
+unbalanced_9,conditional modes,1.6653345369377348e-15,1e-10,PASS
+unbalanced_10,dense vs rank-one nll,3.5016267797266797e-16,1e-10,PASS
+unbalanced_10,independent optimum nll,7.82029980805631e-15,1e-08,PASS
+unbalanced_10,independent optimum parameters,2.56511213672024e-08,0.0002,PASS
+unbalanced_10,conditional modes,1.2212453270876722e-15,1e-10,PASS
+unbalanced_11,dense vs rank-one nll,1.5949045696954797e-15,1e-10,PASS
+unbalanced_11,independent optimum nll,1.9936307121193523e-16,1e-08,PASS
+unbalanced_11,independent optimum parameters,3.929959411479996e-08,0.0002,PASS
+unbalanced_11,conditional modes,1.2073675392798577e-15,1e-10,PASS
+unbalanced_12,dense vs rank-one nll,7.910469198498221e-16,1e-10,PASS
+unbalanced_12,independent optimum nll,8.38509735040805e-15,1e-08,PASS
+unbalanced_12,independent optimum parameters,1.463700732461962e-08,0.0002,PASS
+unbalanced_12,conditional modes,8.442323880371905e-16,1e-10,PASS
+unbalanced_13,dense vs rank-one nll,7.146498368418939e-16,1e-10,PASS
+unbalanced_13,independent optimum nll,3.061083467806208e-14,1e-08,PASS
+unbalanced_13,independent optimum parameters,1.982034869563165e-07,0.0002,PASS
+unbalanced_13,conditional modes,7.771561172376096e-16,1e-10,PASS
+unbalanced_14,dense vs rank-one nll,1.5694796631764605e-15,1e-10,PASS
+unbalanced_14,independent optimum nll,3.709679203871654e-15,1e-08,PASS
+unbalanced_14,independent optimum parameters,6.102361593818273e-08,0.0002,PASS
+unbalanced_14,conditional modes,2.211427675094183e-15,1e-10,PASS
+unbalanced_15,dense vs rank-one nll,0.0,1e-10,PASS
+unbalanced_15,independent optimum nll,5.229935487090268e-16,1e-08,PASS
+unbalanced_15,independent optimum parameters,4.6442759959432294e-08,0.0002,PASS
+unbalanced_15,conditional modes,8.876632147322591e-16,1e-10,PASS
+unbalanced_16,dense vs rank-one nll,4.121566167046653e-15,1e-10,PASS
+unbalanced_16,independent optimum nll,7.654337167372381e-15,1e-08,PASS
+unbalanced_16,independent optimum parameters,5.291090521275521e-08,0.0002,PASS
+unbalanced_16,conditional modes,8.881784197001252e-16,1e-10,PASS
+unbalanced_17,dense vs rank-one nll,9.420735926921208e-16,1e-10,PASS
+unbalanced_17,independent optimum nll,1.1775919908651659e-14,1e-08,PASS
+unbalanced_17,independent optimum parameters,1.0837673791730396e-07,0.0002,PASS
+unbalanced_17,conditional modes,9.749145934989656e-16,1e-10,PASS
+unbalanced_18,dense vs rank-one nll,6.552060499398977e-16,1e-10,PASS
+unbalanced_18,independent optimum nll,4.848524769555264e-15,1e-08,PASS
+unbalanced_18,independent optimum parameters,8.382487670655081e-08,0.0002,PASS
+unbalanced_18,conditional modes,8.881784197001252e-16,1e-10,PASS
+unbalanced_19,dense vs rank-one nll,0.0,1e-10,PASS
+unbalanced_19,independent optimum nll,1.307938946009396e-16,1e-08,PASS
+unbalanced_19,independent optimum parameters,4.8194270685364415e-08,0.0002,PASS
+unbalanced_19,conditional modes,6.661338147750939e-16,1e-10,PASS

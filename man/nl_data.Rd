@@ -15,6 +15,7 @@ A data frame.
 \description{
 Loads one of the frozen CSV teaching datasets distributed with nlrFlow.
 }
+\details{Available names (rows): agronomy_growth (96), okra_growth_means (10), okra_growth_raw (530), plant_physiology_light (162), sciml_crop_growth (180), sciml_fertility_dynamic (117), sciml_fruit_growth (132), sciml_irrigation_horizon (15), sciml_physiology_dynamic (200), sciml_soil_water (105), soil_fertility_p (84), soil_infiltration (150), soil_p_sorption (108), soil_water_retention (135). See the dataset provenance topic for origin and limitations.}
 \examples{
 # Example 1: raw okra observations
 head(nl_data("okra_growth_raw"))

@@ -1,0 +1,15 @@
+# Optional native NUTS replay; execute only after configuring Stan.
+library(nlrFlow)
+args <- commandArgs(TRUE)
+if(length(args)<1L) stop('Supply an output directory.')
+dir.create(args[1],recursive=TRUE,showWarnings=FALSE)
+backend <- if(length(args)>1) args[2] else 'cmdstanr'
+set.seed(812)
+d <- data.frame(x=seq(0,10,length.out=40));d$y <- 8*(1-exp(-.3*d$x))+rnorm(nrow(d),0,.3)
+f <- brms::bf(y~exp(la)*(1-exp(-exp(lk)*x)),la+lk~1,nl=TRUE)
+p <- c(brms::set_prior('normal(2,.5)',nlpar='la'),brms::set_prior('normal(-1,.5)',nlpar='lk'),brms::set_prior('exponential(2)',class='sigma'))
+fit <- nl_bayes(f,d,p,backend=backend,chains=4,iter=2000,seed=812,control=list(max_treedepth=10,adapt_delta=.95))
+g <- nl_bayes_diagnose(fit)
+saveRDS(g,file.path(args[1],'diagnostics.rds'));utils::write.csv(g$parameters,file.path(args[1],'parameters.csv'),row.names=FALSE);utils::write.csv(g$chains,file.path(args[1],'chains.csv'),row.names=FALSE)
+for(type in c('dens_overlay','scatter_avg')) ggplot2::ggsave(file.path(args[1],paste0(type,'.png')),nl_ppcheck(fit,type=type,ndraws=50,seed=812),width=8,height=5)
+writeLines(c(g$status,g$warnings,capture.output(utils::sessionInfo())),file.path(args[1],'session.txt'))

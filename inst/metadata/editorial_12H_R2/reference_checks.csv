@@ -1,0 +1,177 @@
+vignette,check,actual,expected,status
+V14,interval width row 0,1.0319492808140123,1.0319492808140123,PASS
+V14,Bonferroni wider row 0,1.0,1.0,PASS
+V14,raw p via symmetry 0,0.12268143730144684,0.12268143730144684,PASS
+V14,interval width row 1,1.0319492808140123,1.0319492808140123,PASS
+V14,Bonferroni wider row 1,1.0,1.0,PASS
+V14,raw p via symmetry 1,0.241851353102341,0.241851353102341,PASS
+V14,interval width row 2,1.6511188493024196,1.6511188493024198,PASS
+V14,Bonferroni wider row 2,1.0,1.0,PASS
+V14,raw p via symmetry 2,0.00620573661652474,0.00620573661652474,PASS
+V14,adjusted p never smaller,1.0,1.0,PASS
+V14,lognormal mean via moment formula,10.832870676749586,10.83287067674959,PASS
+V14,lognormal median,10.000000000000002,10.0,PASS
+V14,shared range minimum,7.0,7.0,PASS
+V14,shared range maximum,25.0,25.0,PASS
+V14,shared grid count,37.0,37.0,PASS
+V14,rounding equality,1.0,1.0,PASS
+V14,decision differs,1.0,1.0,PASS
+V14,CSV identifiers,1.0,1.0,PASS
+V14,CSV missing token,1.0,1.0,PASS
+V15,standardization 0.75,0.35000000000000003,0.35,PASS
+V15,standardization 0.25,0.6500000000000001,0.65,PASS
+V15,information condition,10000.0,10000.0,PASS
+V15,inverse information 0,0.01,0.01,PASS
+V15,inverse information 1,100.0,100.0,PASS
+V15,A availability,0.8,0.8,PASS
+V15,A conditional RMSE,0.5,0.5,PASS
+V15,B availability,1.0,1.0,PASS
+V15,B conditional RMSE,0.5999999999999999,0.6,PASS
+V15,empirical coverage,0.94,0.94,PASS
+V15,coverage MCSE,0.016792855623746664,0.0167928556,PASS
+V15,positive pinball,1.8,1.8,PASS
+V15,negative pinball,0.19999999999999996,0.2,PASS
+V15,covering attempt fraction,0.76,0.76,PASS
+V43,logistic root 10,11.605550845327546,11.60555084532756,PASS
+V43,Gompertz root 10,14.693462960086876,14.693462960086876,PASS
+V43,logistic root 20,16.0,16.0,PASS
+V43,Gompertz root 20,17.466051682326658,17.466051682326658,PASS
+V43,logistic root 30,20.3944491546725,20.39444915467244,PASS
+V43,Gompertz root 30,20.983597294829387,20.983597294828954,PASS
+V43,logistic root 38,27.777755916665768,27.77775591666576,PASS
+V43,Gompertz root 38,27.88078099616866,27.880780996168653,PASS
+V43,covariance positive definite,1.0,1.0,PASS
+V43,correlation invariant 0-1,0.15,0.15,PASS
+V43,correlation invariant 0-2,0.6,0.6,PASS
+V43,correlation invariant 1-2,0.2,0.20000000000000004,PASS
+V43,rate variance units,0.04938271604938272,0.04938271604938273,PASS
+V43,capacity crossing,8.99999999999999,9.0,PASS
+V43,early capacity ranking,1.0,1.0,PASS
+V43,late capacity ranking,1.0,1.0,PASS
+V43,power conversion 1,2.0,2.0,PASS
+V43,power conversion 10,7.9621434110699445,7.9621434110699445,PASS
+V43,power conversion 100,31.697863849222266,31.697863849222266,PASS
+V43,power conversion 1000,126.19146889603863,126.19146889603863,PASS
+V43,power-transform derivative,871.6997854563147,871.699785429121,PASS
+V43,small-x indistinguishability,1.0,1.0,PASS
+V43,large-x separation,6.666666666666666,6.666666666666666,PASS
+V43,target time variance,0.9259352694702451,0.9259352694702453,PASS
+V43,maximum rate kg/hour to g/day,2.25,2.25,PASS
+V43,effective saturation scale,0.5,0.5,PASS
+V43,effective saturation half,0.5,0.5,PASS
+V44,area difference 0-12,-18.428498748432585,-18.428498748432588,PASS
+V44,area difference 0-30,0.9404545668047604,0.9404545668047462,PASS
+V44,area difference 15-30,29.22406823373001,29.224068233729973,PASS
+V44,early area negative,1.0,1.0,PASS
+V44,late area positive,1.0,1.0,PASS
+V44,threshold sensitivity 5,0.8000000000230044,0.8,PASS
+V44,threshold sensitivity 10,0.5999999999950489,0.6,PASS
+V44,threshold sensitivity 15,0.8000000000230044,0.8,PASS
+V44,threshold sensitivity 19,3.1578947368160466,3.1578947368421053,PASS
+V44,"absolute interpolant -2,2,1",1.0,1.0,PASS
+V44,"absolute interpolant -2,-2,1",2.0,2.0,PASS
+V44,"absolute interpolant -1,3,2",2.5,2.5,PASS
+V44,"absolute interpolant 4,-1,3",5.1,5.1,PASS
+V44,left threshold root,1.0000000000000002,1.0,PASS
+V44,right threshold root,2.9999999999999987,3.0,PASS
+V44,tangent peak,9.0,9.0,PASS
+V44,quadratic convergence 0,1.0,1.0,PASS
+V44,quadratic convergence 1,1.0,1.0,PASS
+V44,quadratic convergence 2,1.0,1.0,PASS
+V44,quadratic convergence 3,1.0,1.0,PASS
+V44,quadratic convergence 4,1.0,1.0,PASS
+V44,bootstrap example sample sd,0.25819888974716115,0.2581988897471611,PASS
+V44,deficit exposure,31.0,31.0,PASS
+V44,uptake integral,4.0,4.0,PASS
+V45,difference gradient 2-0,0.0,0.0,PASS
+V45,difference gradient 2-1,0.4999999999810711,0.5,PASS
+V45,difference gradient 2-2,-0.25000000001274003,-0.25,PASS
+V45,log-ratio gradient 2-0,-0.02499999999933111,-0.024999999999999994,PASS
+V45,log-ratio gradient 2-1,0.09999999999593666,0.1,PASS
+V45,log-ratio gradient 2-2,0.0,0.0,PASS
+V45,difference gradient 5-0,0.0,0.0,PASS
+V45,difference gradient 5-1,0.714285714309426,0.7142857142857143,PASS
+V45,difference gradient 5-2,-0.204081632659836,-0.20408163265306123,PASS
+V45,log-ratio gradient 5-0,-0.02499999999933111,-0.024999999999999994,PASS
+V45,log-ratio gradient 5-1,0.10000000000426333,0.1,PASS
+V45,log-ratio gradient 5-2,0.0,0.0,PASS
+V45,difference gradient 8-0,-4.4408920985006255e-11,0.0,PASS
+V45,difference gradient 8-1,0.7999999999341866,0.8,PASS
+V45,difference gradient 8-2,-0.1600000000046009,-0.16,PASS
+V45,log-ratio gradient 8-0,-0.025000000007657782,-0.024999999999999994,PASS
+V45,log-ratio gradient 8-1,0.09999999998622221,0.1,PASS
+V45,log-ratio gradient 8-2,0.0,0.0,PASS
+V45,rank,2.0,2.0,PASS
+V45,positive covariance,1.0,1.0,PASS
+V45,area contrast,8.185714285714287,8.185714285714287,PASS
+V45,reference area numeric,8.185714285714287,8.185714285714287,PASS
+V45,secant 0,0.14285714285714296,0.14285714285714293,PASS
+V45,secant 1,0.05714285714285691,0.05714285714285694,PASS
+V45,transformed covariance diagonal 0,2.614870916389005,2.614870916389004,PASS
+V45,transformed covariance diagonal 1,0.0008811432736359865,0.000881143273635985,PASS
+V45,transformed covariance diagonal 2,0.00016683715118700598,0.00016683715118700552,PASS
+V45,Holm 0,0.036000000000000004,0.036,PASS
+V45,Holm 1,0.062,0.062,PASS
+V45,Holm 2,0.2,0.2,PASS
+V45,Bonferroni t critical greater,1.0,1.0,PASS
+V45,cultivar direction 0,-1.0,-1.0,PASS
+V45,cultivar direction 1,-1.0,-1.0,PASS
+V45,cultivar direction 2,1.0,1.0,PASS
+V45,shared control cancellation,0.25,0.25,PASS
+V45,shared control variance 0,0.13,0.13,PASS
+V45,shared control variance 1,0.2,0.2,PASS
+V45,shared control variance 2,0.29,0.29,PASS
+V46,break even 200,0.3,0.3,PASS
+V46,break even 300,0.2,0.2,PASS
+V46,break even 450,0.13333333333333333,0.13333333333333333,PASS
+V46,SE feasibility range,1.0,1.0,PASS
+V46,equivalence at zero 0.05,1.0,1.0,PASS
+V46,equivalence at zero 0.15,1.0,1.0,PASS
+V46,equivalence at zero 0.25,0.0,0.0,PASS
+V46,zero power when acceptance empty,0.0,0.0,PASS
+V46,power at precise zero,1.0,1.0,PASS
+V46,power symmetry,0.8033683250109676,0.8033683250109676,PASS
+V46,power quadrature 0/0.05,0.9999867021969806,0.9999867021969808,PASS
+V46,power quadrature 0.1/0.08,0.8033683250109676,0.8033683250109677,PASS
+V46,power quadrature 0/0.12,0.6075298800309881,0.607529880030988,PASS
+V46,power quadrature 0.05/0.1,0.7719772764104329,0.7719772764104329,PASS
+V46,adjustment monotonicity,1.0,1.0,PASS
+V46,small equivalence,1.0,1.0,PASS
+V46,large benefit,1.0,1.0,PASS
+V46,negative harm,1.0,1.0,PASS
+V46,uncertain all fail,1.0,1.0,PASS
+V46,reversed effect,1.1764705882352942,1.1764705882352942,PASS
+V46,reversed bound 0.9523809523809523,0.9523809523809523,0.9523809523809523,PASS
+V46,reversed bound 1.25,1.25,1.25,PASS
+V46,marginal interior 0,0.8333333333333334,0.8333333333333334,PASS
+V46,marginal interior 1,0.8333333333333334,0.8333333333333334,PASS
+V46,joint disjoint failures,0.6666666666666666,0.6666666666666666,PASS
+V46,joint aligned failures,0.8333333333333334,0.8333333333333334,PASS
+V46,posterior indicator MCSE,0.006892024376045111,0.00689202438,PASS
+V46,loss threshold,9.090909090909092,9.09090909090909,PASS
+V46,yield individual criterion,1.0,1.0,PASS
+V46,saving individual criterion,0.0,0.0,PASS
+V46,exploratory symmetric boundary,0.24,0.24,PASS
+V47,signed known,-3.0,-3.0,PASS
+V47,signed neural,4.5,4.5,PASS
+V47,signed total,1.5,1.5,PASS
+V47,magnitude known,8.0,8.0,PASS
+V47,magnitude neural,8.5,8.5,PASS
+V47,magnitude total,4.5,4.5,PASS
+V47,signed closure,1.5,1.5,PASS
+V47,neural fraction,0.5151515151515151,0.5151515151515151,PASS
+V47,cancellation,0.7272727272727273,0.7272727272727273,PASS
+V47,endpoint discrepancy,0.5,0.5,PASS
+V47,sign-changing interval true absolute,1.5,1.5,PASS
+V47,layer stock 10,26.0,26.0,PASS
+V47,layer stock 6,27.0,27.0,PASS
+V47,sampled RMSE,2.0,2.0,PASS
+V47,linear error integral,4.266666666666667,4.266666666666667,PASS
+V47,trapezoidal squared error,6.4,6.4,PASS
+V47,water storage,11.999999999999995,12.0,PASS
+V47,water closure,0.9999999999999947,1.0,PASS
+V47,seed prediction RMS,0.0,0.0,PASS
+V47,seed neural RMS,1.0,1.0,PASS
+V47,relative RMSE improvement,0.25,0.25,PASS
+V47,mixed alignment accepted,1.0,1.0,PASS
+V47,absolute-only alignment rejected,1.0,1.0,PASS

@@ -1,0 +1,5 @@
+# 12D-R2 editorial status
+
+All seven revised English vignettes reach the 4,000–4,800 approximate prose-word guide. The prior 12D inventory is unchanged; the current inventory is in `replay_12D/vignette_revision_inventory.csv`. The new content contains derivations, worked point references, design-aware laboratories, interpretation checkpoints, solved questions, and planned captions F01–F04, F06–F11 and F14. F05 is planned for the dedicated curve-feature vignette rather than here. No image assets have been generated. The 40 figure briefs and ten cheatsheets remain planned. Seven supplementary reading links are recorded separately; the existing bibliography was not re-certified.
+
+The independent Python reference checks and prior 12D checks passed. These results do not certify the R examples, fitted models, or native rendering. The inherited scientific backlog remains open. In particular, legacy optional mixed/Bayesian examples are not certified, and the original okra data lack confirmed units and hierarchy. The next stage is 12E.

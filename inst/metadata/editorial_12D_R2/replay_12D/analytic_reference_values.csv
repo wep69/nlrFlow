@@ -1,0 +1,5 @@
+quantity,value,unit,origin
+continuous economic dose,36.62040962227033,kg/ha,hypothetical analytical reference
+discrete economic dose,35,kg/ha,hypothetical grid reference
+light compensation,44.44444444444444,umol photons/m2/s,hypothetical analytical reference
+net assimilation asymptote,18,umol CO2/m2/s,hypothetical analytical reference

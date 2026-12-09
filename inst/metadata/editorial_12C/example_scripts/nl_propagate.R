@@ -1,0 +1,10 @@
+ok <- nl_data("okra_growth_means"); fit <- nl_fit(data=ok,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
+nl_propagate(coef(fit),vcov(fit$fit),function(b) b["Asym"]*b["k"]/exp(1))
+f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); sf <- nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls")
+nl_propagate(coef(sf),vcov(sf$fit),function(b) -log(.5)/b["k"])
+s <- subset(nl_data("soil_infiltration"),management=="NoTill"); si <- nl_fit(data=s,model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls")
+nl_propagate(coef(si),vcov(si$fit),function(b) b["Vmax"]*.5)
+nl_propagate(c(a=2),matrix(.04,1),identity,method="mc",n=128)
+nl_propagate(c(logK=0),matrix(.04,1),identity,method="qmc",n=128,
+  transform=function(z)c(K=exp(unname(z[1]))))
+nl_propagate(c(a=2,b=3),diag(c(.1,.2)),function(z)c(sum=sum(z),product=prod(z)))

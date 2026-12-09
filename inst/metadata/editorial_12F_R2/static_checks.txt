@@ -1,0 +1,47 @@
+PASS: v13-diagnostics-identifiability.Rmd length within guide
+PASS: v13-diagnostics-identifiability.Rmd original prefix retained
+PASS: v13-diagnostics-identifiability.Rmd paired fences
+PASS: v13-diagnostics-identifiability.Rmd unique chunk labels
+PASS: v13-diagnostics-identifiability.Rmd YAML unchanged
+PASS: v13-diagnostics-identifiability.Rmd library loaded
+PASS: v16-simulation-validation.Rmd length within guide
+PASS: v16-simulation-validation.Rmd original prefix retained
+PASS: v16-simulation-validation.Rmd paired fences
+PASS: v16-simulation-validation.Rmd unique chunk labels
+PASS: v16-simulation-validation.Rmd YAML unchanged
+PASS: v16-simulation-validation.Rmd library loaded
+PASS: v22-conformal-measurement-error.Rmd length within guide
+PASS: v22-conformal-measurement-error.Rmd original prefix retained
+PASS: v22-conformal-measurement-error.Rmd paired fences
+PASS: v22-conformal-measurement-error.Rmd unique chunk labels
+PASS: v22-conformal-measurement-error.Rmd YAML unchanged
+PASS: v22-conformal-measurement-error.Rmd library loaded
+PASS: v23-sensitivity-optimal-design.Rmd length within guide
+PASS: v23-sensitivity-optimal-design.Rmd original prefix retained
+PASS: v23-sensitivity-optimal-design.Rmd paired fences
+PASS: v23-sensitivity-optimal-design.Rmd unique chunk labels
+PASS: v23-sensitivity-optimal-design.Rmd YAML unchanged
+PASS: v23-sensitivity-optimal-design.Rmd library loaded
+PASS: v28-symbolic-knowledge-discovery.Rmd length within guide
+PASS: v28-symbolic-knowledge-discovery.Rmd original prefix retained
+PASS: v28-symbolic-knowledge-discovery.Rmd paired fences
+PASS: v28-symbolic-knowledge-discovery.Rmd unique chunk labels
+PASS: v28-symbolic-knowledge-discovery.Rmd YAML unchanged
+PASS: v28-symbolic-knowledge-discovery.Rmd library loaded
+PASS: v29-model-discrimination-sequential-discovery.Rmd length within guide
+PASS: v29-model-discrimination-sequential-discovery.Rmd original prefix retained
+PASS: v29-model-discrimination-sequential-discovery.Rmd paired fences
+PASS: v29-model-discrimination-sequential-discovery.Rmd unique chunk labels
+PASS: v29-model-discrimination-sequential-discovery.Rmd YAML unchanged
+PASS: v29-model-discrimination-sequential-discovery.Rmd library loaded
+PASS: protected scientific files unchanged
+PASS: all old metadata unchanged
+PASS: other vignettes unchanged
+PASS: no lost files
+PASS: 43 vignettes
+PASS: 124 manuals
+PASS: 100 exports
+PASS: new references
+PASS: replayed 12F references
+PASS: version metadata updated
+46/46 static checks; native R/Julia NOT RUN.

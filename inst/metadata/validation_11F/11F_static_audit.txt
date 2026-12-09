@@ -1,0 +1,23 @@
+PASS version sync
+PASS old manifest verified
+PASS all old files preserved
+PASS exports unchanged
+PASS 74 blocks unchanged
+PASS five class wrappers preserve computation
+PASS all other estimator sources unchanged
+PASS five explicit class dispatches
+PASS primary tables explicit
+PASS section allowlist and missing-data error
+PASS stored table returned unchanged
+PASS legacy dispatch retained
+PASS context separate and not verified
+PASS no new scientific claims
+PASS scale and diagnostic metadata
+PASS large grids explicitly omitted
+PASS missing optional results explicit
+PASS source and Rd new formals
+PASS five test blocks prepared
+PASS example ledgers
+PASS backlog preserved
+PASS two vignette adapters
+22/22 static checks

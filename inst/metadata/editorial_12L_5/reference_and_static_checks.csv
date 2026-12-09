@@ -1,0 +1,148 @@
+group,check,status
+SVG,F31 ratio 3:2,PASS
+SVG,F31 vector paths and no raster,PASS
+SVG,F31 title and accessible description,PASS
+SVG,F31 text and footer,PASS
+SVG,F31 no scripts or external href,PASS
+SVG,F32 ratio 3:2,PASS
+SVG,F32 vector paths and no raster,PASS
+SVG,F32 title and accessible description,PASS
+SVG,F32 text and footer,PASS
+SVG,F32 no scripts or external href,PASS
+SVG,F33 ratio 3:2,PASS
+SVG,F33 vector paths and no raster,PASS
+SVG,F33 title and accessible description,PASS
+SVG,F33 text and footer,PASS
+SVG,F33 no scripts or external href,PASS
+SVG,F34 ratio 3:2,PASS
+SVG,F34 vector paths and no raster,PASS
+SVG,F34 title and accessible description,PASS
+SVG,F34 text and footer,PASS
+SVG,F34 no scripts or external href,PASS
+SVG,F35 ratio 3:2,PASS
+SVG,F35 vector paths and no raster,PASS
+SVG,F35 title and accessible description,PASS
+SVG,F35 text and footer,PASS
+SVG,F35 no scripts or external href,PASS
+SVG,F36 ratio 3:2,PASS
+SVG,F36 vector paths and no raster,PASS
+SVG,F36 title and accessible description,PASS
+SVG,F36 text and footer,PASS
+SVG,F36 no scripts or external href,PASS
+SVG,F37 ratio 3:2,PASS
+SVG,F37 vector paths and no raster,PASS
+SVG,F37 title and accessible description,PASS
+SVG,F37 text and footer,PASS
+SVG,F37 no scripts or external href,PASS
+SVG,F38 ratio 3:2,PASS
+SVG,F38 vector paths and no raster,PASS
+SVG,F38 title and accessible description,PASS
+SVG,F38 text and footer,PASS
+SVG,F38 no scripts or external href,PASS
+SVG,F39 ratio 3:2,PASS
+SVG,F39 vector paths and no raster,PASS
+SVG,F39 title and accessible description,PASS
+SVG,F39 text and footer,PASS
+SVG,F39 no scripts or external href,PASS
+SVG,F40 ratio 3:2,PASS
+SVG,F40 vector paths and no raster,PASS
+SVG,F40 title and accessible description,PASS
+SVG,F40 text and footer,PASS
+SVG,F40 no scripts or external href,PASS
+STATIC,40 distinct SVG files,PASS
+STATIC,100 exports,PASS
+STATIC,48 vignettes,PASS
+STATIC,124 Rd files,PASS
+STATIC,all mapped source files exist,PASS
+STATIC,F01 prior SVG unchanged,PASS
+STATIC,F02 prior SVG unchanged,PASS
+STATIC,F03 prior SVG unchanged,PASS
+STATIC,F04 prior SVG unchanged,PASS
+STATIC,F05 prior SVG unchanged,PASS
+STATIC,F06 prior SVG unchanged,PASS
+STATIC,F07 prior SVG unchanged,PASS
+STATIC,F08 prior SVG unchanged,PASS
+STATIC,F09 prior SVG unchanged,PASS
+STATIC,F10 prior SVG unchanged,PASS
+STATIC,F11 prior SVG unchanged,PASS
+STATIC,F12 prior SVG unchanged,PASS
+STATIC,F13 prior SVG unchanged,PASS
+STATIC,F14 prior SVG unchanged,PASS
+STATIC,F15 prior SVG unchanged,PASS
+STATIC,F16 prior SVG unchanged,PASS
+STATIC,F17 prior SVG unchanged,PASS
+STATIC,F18 prior SVG unchanged,PASS
+STATIC,F19 prior SVG unchanged,PASS
+STATIC,F20 prior SVG unchanged,PASS
+STATIC,F21 prior SVG unchanged,PASS
+STATIC,F22 prior SVG unchanged,PASS
+STATIC,F23 prior SVG unchanged,PASS
+STATIC,F24 prior SVG unchanged,PASS
+STATIC,F25 prior SVG unchanged,PASS
+STATIC,F26 prior SVG unchanged,PASS
+STATIC,F27 prior SVG unchanged,PASS
+STATIC,F28 prior SVG unchanged,PASS
+STATIC,F29 prior SVG unchanged,PASS
+STATIC,F30 prior SVG unchanged,PASS
+F31,plateau value,PASS
+F31,first plateau grid point is 4,PASS
+F31,yield nondecreasing,PASS
+F31,economic optimum p=1 c=1,PASS
+F31,earlier optimum p=1 c=1,PASS
+F31,economic optimum p=2 c=1,PASS
+F31,earlier optimum p=2 c=1,PASS
+F31,economic optimum p=1 c=2,PASS
+F31,earlier optimum p=1 c=2,PASS
+F31,economic optimum p=1 c=3,PASS
+F31,earlier optimum p=1 c=3,PASS
+F32,first pool,PASS
+F32,second pool,PASS
+F32,states nonnegative,PASS
+F32,total nonincreasing,PASS
+F32,mass balance t=1,PASS
+F32,mass balance t=3,PASS
+F32,mass balance t=10,PASS
+F33,forward sensitivity finite difference,PASS
+F33,objective at reference,PASS
+F33,curvature at zero residual,PASS
+F33,local variance finite positive,PASS
+F34,equivalent decompositions yield same trajectory endpoint,PASS
+F34,equivalent decompositions yield same trajectory endpoint,PASS
+F34,equivalent decompositions yield same trajectory endpoint,PASS
+F34,generic UDE and dry-run route documented,PASS
+F35,weighted layer storage derivative,PASS
+F35,finite interval storage change,PASS
+F35,weighted layer storage derivative,PASS
+F35,finite interval storage change,PASS
+F36,all four frontier points nondominated,PASS
+F36,all three alternative points dominated,PASS
+F37,piecewise state recurrence,PASS
+F37,piecewise state recurrence,PASS
+F37,piecewise state recurrence,PASS
+F37,schedule meets illustrative bounds,PASS
+F37,piecewise state recurrence,PASS
+F37,piecewise state recurrence,PASS
+F37,piecewise state recurrence,PASS
+F37,schedule meets illustrative bounds,PASS
+F37,piecewise state recurrence,PASS
+F37,piecewise state recurrence,PASS
+F37,piecewise state recurrence,PASS
+F37,schedule meets illustrative bounds,PASS
+F37,schedule 3 best among shown,PASS
+F38,valid ratio domain,PASS
+F38,ratio reconstructs response,PASS
+F38,difference reconstructs response,PASS
+F38,difference variance with covariance,PASS
+F38,covariance matrix positive definite,PASS
+F38,log ratio gradient,PASS
+F38,log ratio gradient,PASS
+F39,CI centered,PASS
+F39,TOST and interval agree,PASS
+F39,CI centered,PASS
+F39,TOST and interval agree,PASS
+F39,ROPE integral versus CDF,PASS
+F39,ROPE mass valid,PASS
+F40,signed integral,PASS
+F40,absolute magnitude,PASS
+F40,total derivative integral,PASS
+F40,opposite signs present,PASS

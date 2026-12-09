@@ -1,0 +1,9 @@
+design,contrast_policy,covariance,runtime
+DIC,conditional,model;HC0;HC1;HC2;HC3,NOT RUN
+DBC,conditional,CR0;CR1,NOT RUN
+factorial,conditional,model;HC0;HC1;HC2;HC3,NOT RUN
+DQL,blocked,none,NOT RUN
+split_plot,blocked,none,NOT RUN
+repeated,blocked,none,NOT RUN
+multisite,blocked,none,NOT RUN
+custom,blocked,none,NOT RUN

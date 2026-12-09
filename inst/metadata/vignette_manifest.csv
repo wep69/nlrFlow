@@ -40,5 +40,10 @@ number,file,title,phase
 39,v39-dynamic-irrigation-and-fertigation-control.Rmd,Dynamic irrigation and fertigation control,phase_E_68_74
 40,v40-full-sciml-discovery-cycle.Rmd,Full SciML discovery cycle,phase_E_68_74
 41,v41-phase-e-api-examples.Rmd,Phase E API: cross-domain examples,phase_E_68_74
-42,v42-getting-started-tutorial.Rmd,Getting started with nlrFlow: a guided tour,core_1_44
-43,v42-getting-started-tutorial-pt.Rmd,Começando com o nlrFlow: um roteiro guiado,core_1_44
+42,v42-getting-started-tutorial.Rmd,nlrFlow: From Foundations to Advanced Nonlinear Regression and Scientific Machine Learning,integrative_12I
+43,v42-getting-started-tutorial-pt.Rmd,nlrFlow: dos fundamentos à regressão não linear avançada e à aprendizagem de máquina científica,integrative_12J
+44,v43-parameter-interpretation.Rmd,"Parameter meaning, units and alternative parameterizations",phase_11_interpretation
+45,v44-curve-features.Rmd,"Rates, areas and critical thresholds",phase_11_interpretation
+46,v45-scientific-contrasts.Rmd,Treatment curves and scientific contrasts,phase_11_interpretation
+47,v46-practical-relevance.Rmd,Uncertainty and practical relevance,phase_11_interpretation
+48,v47-sciml-interpretation.Rmd,Mechanistic interpretation and scientific reporting,phase_11_interpretation

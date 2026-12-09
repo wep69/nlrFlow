@@ -1,0 +1,43 @@
+PASS: v01-foundations.Rmd: balanced fence count
+PASS: v01-foundations.Rmd: unique explicit labels
+PASS: v01-foundations.Rmd: objectives, execution status and exercises
+PASS: v02-starting-values-convergence.Rmd: balanced fence count
+PASS: v02-starting-values-convergence.Rmd: unique explicit labels
+PASS: v02-starting-values-convergence.Rmd: objectives, execution status and exercises
+PASS: v03-okra-case-study.Rmd: balanced fence count
+PASS: v03-okra-case-study.Rmd: unique explicit labels
+PASS: v03-okra-case-study.Rmd: objectives, execution status and exercises
+PASS: v04-agronomy-general.Rmd: balanced fence count
+PASS: v04-agronomy-general.Rmd: unique explicit labels
+PASS: v04-agronomy-general.Rmd: objectives, execution status and exercises
+PASS: v05-soils.Rmd: balanced fence count
+PASS: v05-soils.Rmd: unique explicit labels
+PASS: v05-soils.Rmd: objectives, execution status and exercises
+PASS: v06-soil-fertility.Rmd: balanced fence count
+PASS: v06-soil-fertility.Rmd: unique explicit labels
+PASS: v06-soil-fertility.Rmd: objectives, execution status and exercises
+PASS: v07-plant-physiology.Rmd: balanced fence count
+PASS: v07-plant-physiology.Rmd: unique explicit labels
+PASS: v07-plant-physiology.Rmd: objectives, execution status and exercises
+PASS: seven assigned vignettes
+PASS: 43 vignette sources preserved
+PASS: okra_growth_raw: row count and distinct predictor values
+PASS: agronomy_growth: row count and distinct predictor values
+PASS: agronomy_growth: teaching unit identifiers
+PASS: soil_infiltration: row count and distinct predictor values
+PASS: soil_infiltration: teaching unit identifiers
+PASS: soil_water_retention: row count and distinct predictor values
+PASS: soil_water_retention: teaching unit identifiers
+PASS: soil_p_sorption: row count and distinct predictor values
+PASS: soil_p_sorption: teaching unit identifiers
+PASS: soil_fertility_p: row count and distinct predictor values
+PASS: plant_physiology_light: row count and distinct predictor values
+PASS: plant_physiology_light: teaching unit identifiers
+PASS: okra: 53 records on every sampling day
+PASS: okra: stored means and counts reproduced
+PASS: economic optimum: first-order condition
+PASS: economic optimum: discrete solution within grid spacing
+PASS: light compensation: net response zero
+PASS: light: net asymptote
+PASS: all 14 dataset hashes preserved
+42/42 checks passed. Native R NOT RUN.

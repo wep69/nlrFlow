@@ -1,0 +1,8 @@
+vignette,source,title,identifier_or_url,status
+v01,NIST Engineering Statistics Handbook,Nonlinear Least Squares Regression,https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd142.htm,Web metadata checked
+v02,NIST Engineering Statistics Handbook,Initial Non-Linear Fit,https://www.itl.nist.gov/div898/handbook/pmd/section6/pmd632.htm,Web metadata checked
+v02,R stats documentation,Nonlinear Least Squares,https://search.r-project.org/R/refmans/stats/help/nls.html,Web metadata checked
+v03,Tjorve and Tjorve (2017),The use of Gompertz models in growth analyses and new Gompertz-model approach,https://doi.org/10.1371/journal.pone.0178691,DOI and title checked
+v04,Roberts et al. (2017),Cross-validation strategies for data with temporal spatial hierarchical or phylogenetic structure,https://doi.org/10.1111/ecog.02881,DOI and title checked
+v05,van Genuchten (1980),A Closed-form Equation for Predicting the Hydraulic Conductivity of Unsaturated Soils,https://doi.org/10.2136/sssaj1980.03615995004400050002x,Publisher and DOI checked
+v07,Marshall and Biscoe (1980),A Model for C3 Leaves Describing the Dependence of Net Photosynthesis on Irradiance,https://doi.org/10.1093/jxb/31.1.29,Publisher and DOI checked

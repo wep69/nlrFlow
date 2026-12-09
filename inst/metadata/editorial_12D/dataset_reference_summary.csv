@@ -1,0 +1,8 @@
+dataset,rows,predictor,x_min,x_max,distinct_x,response,y_min,y_max,unit_columns,unit_count,origin
+okra_growth_raw,530,day_after_flowering,1.0,25.0,10,fruit_length,1.0,22.76666667,,,transcription; units/hierarchy unconfirmed
+agronomy_growth,96,day,20.0,105.0,8,biomass_Mg_ha,0.1,21.411,cultivar;block,12,frozen simulation
+soil_infiltration,150,time_min,1.0,120.0,10,cumulative_infiltration_mm,0.1,114.5688,management;block,15,frozen simulation
+soil_water_retention,135,pressure_head_kPa,1.0,1500.0,9,water_content_cm3_cm3,0.04644,0.53675,core_id,15,frozen simulation
+soil_p_sorption,108,solution_P_mg_L,0.5,120.0,9,sorbed_P_mg_kg,8.917,670.489,sample_id,12,frozen simulation
+soil_fertility_p,84,P2O5_kg_ha,0.0,180.0,7,grain_yield_Mg_ha,1.8673,9.2555,,,frozen simulation
+plant_physiology_light,162,PAR_umol_m2_s,0.0,1800.0,9,A_umol_CO2_m2_s,-3.0686,29.656,plant_id,18,frozen simulation

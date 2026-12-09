@@ -1,0 +1,101 @@
+check,status
+regular: expected test rows,PASS
+regular: no repeated test rows,PASS
+regular:1: strict past,PASS
+regular:1: gap,PASS
+regular:1: disjoint,PASS
+regular:1: whole times,PASS
+regular:2: strict past,PASS
+regular:2: gap,PASS
+regular:2: disjoint,PASS
+regular:2: whole times,PASS
+regular:3: strict past,PASS
+regular:3: gap,PASS
+regular:3: disjoint,PASS
+regular:3: whole times,PASS
+regular:1: fit success,PASS
+regular:2: fit success,PASS
+regular:3: fit success,PASS
+regular: initial unscored,PASS
+regular: complete test,PASS
+ties_irregular: expected test rows,PASS
+ties_irregular: no repeated test rows,PASS
+ties_irregular:1: strict past,PASS
+ties_irregular:1: gap,PASS
+ties_irregular:1: disjoint,PASS
+ties_irregular:1: whole times,PASS
+ties_irregular:2: strict past,PASS
+ties_irregular:2: gap,PASS
+ties_irregular:2: disjoint,PASS
+ties_irregular:2: whole times,PASS
+ties_irregular:1: fit success,PASS
+ties_irregular:2: fit success,PASS
+ties_irregular: initial unscored,PASS
+ties_irregular: complete test,PASS
+unequal_blocks: expected test rows,PASS
+unequal_blocks: no repeated test rows,PASS
+unequal_blocks:1: strict past,PASS
+unequal_blocks:1: gap,PASS
+unequal_blocks:1: disjoint,PASS
+unequal_blocks:1: whole times,PASS
+unequal_blocks:2: strict past,PASS
+unequal_blocks:2: gap,PASS
+unequal_blocks:2: disjoint,PASS
+unequal_blocks:2: whole times,PASS
+unequal_blocks:3: strict past,PASS
+unequal_blocks:3: gap,PASS
+unequal_blocks:3: disjoint,PASS
+unequal_blocks:3: whole times,PASS
+unequal_blocks:4: strict past,PASS
+unequal_blocks:4: gap,PASS
+unequal_blocks:4: disjoint,PASS
+unequal_blocks:4: whole times,PASS
+unequal_blocks:1: fit success,PASS
+unequal_blocks:2: fit success,PASS
+unequal_blocks:3: fit success,PASS
+unequal_blocks:4: fit success,PASS
+unequal_blocks: initial unscored,PASS
+unequal_blocks: complete test,PASS
+unequal_replicates: expected test rows,PASS
+unequal_replicates: no repeated test rows,PASS
+unequal_replicates:1: strict past,PASS
+unequal_replicates:1: gap,PASS
+unequal_replicates:1: disjoint,PASS
+unequal_replicates:1: whole times,PASS
+unequal_replicates:2: strict past,PASS
+unequal_replicates:2: gap,PASS
+unequal_replicates:2: disjoint,PASS
+unequal_replicates:2: whole times,PASS
+unequal_replicates:3: strict past,PASS
+unequal_replicates:3: gap,PASS
+unequal_replicates:3: disjoint,PASS
+unequal_replicates:3: whole times,PASS
+unequal_replicates:1: fit success,PASS
+unequal_replicates:2: fit success,PASS
+unequal_replicates:3: fit success,PASS
+unequal_replicates: initial unscored,PASS
+unequal_replicates: complete test,PASS
+unequal_group:metric 1,PASS
+unequal_group:metric 2,PASS
+unequal_group:metric 3,PASS
+unequal_group:metric 4,PASS
+unequal_group:metric 5,PASS
+unequal_group:metric 6,PASS
+signed:metric 1,PASS
+signed:metric 2,PASS
+signed:metric 3,PASS
+signed:metric 4,PASS
+signed:metric 5,PASS
+signed:metric 6,PASS
+zero:metric 1,PASS
+zero:metric 2,PASS
+zero:metric 3,PASS
+zero:metric 4,PASS
+zero:metric 5,PASS
+zero:metric 6,PASS
+group 1: no shared units,PASS
+group 1: held out complete,PASS
+group 2: no shared units,PASS
+group 2: held out complete,PASS
+group 3: no shared units,PASS
+group 3: held out complete,PASS

@@ -1,0 +1,335 @@
+---
+resource_files:
+  - figures/F04_growth_model_families.png
+  - figures/F09_soil_water_retention.png
+  - figures/F11_photosynthetic_light_response.png
+title: "Parameter Meaning, Units and Alternative Parameterizations"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Parameter Meaning, Units and Alternative Parameterizations}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
+```
+
+# Learning objectives and scope
+
+A nonlinear coefficient is meaningful only in the equation in which it is defined. Two studies may both report a parameter called `k` and nevertheless describe different biological quantities. This tutorial develops a translation from the registered mathematical model to an interpretable scientific statement. It assumes familiarity with the foundations in V01 and the initialization strategies in V02. All numerical scenarios below are invented teaching inputs, not estimates from field trials. The native package examples have not yet been executed for this snapshot.
+
+By the end, readers should be able to distinguish scale, shape and location parameters; convert a coefficient under a change of predictor units; derive landmarks from a registered equation; identify unsupported extrapolation; and explain why a parameter interpretation is not a confidence interval. The function `nl_interpret_parameters()` accepts a single named numeric vector in the canonical parameterization. It does not accept a fitted model or a covariance matrix. Inspect the equation and parameter contract with `nl_model_info()` first. Unit labels are descriptive; numerical conversion remains the researcher's responsibility.
+
+# 1. Growth curves: same asymptote, different timing
+
+The registered logistic mean is
+
+$$m(t)=\frac{A}{1+\exp(-(t-t_0)/s)},\quad A,s>0.$$
+
+Here $A$ is the asymptotic mass, $t_0$ is the location of both inflection and half response, and $s$ has units of time. Writing $k=1/s$ gives the reciprocal time rate constant, which is not the absolute growth rate. Differentiation yields $m'(t)=m(t)(1-m(t)/A)/s$. At the inflection the derivative is $A/(4s)$. With $A=20$ g, $t_0=12$ d and $s=3$ d, the growth rate at the inflection is $1.6667$ g per day. The reciprocal time constant is $0.3333$ per day. Reporting the latter as grams per day is a dimensional error.
+
+```{r logistic-meaning}
+p <- c(Asym=20,xmid=12,scal=3)
+z <- nl_interpret_parameters("logistic",p,"day","g",c(0,18))
+z$canonical
+z$alternative
+z$locations
+stopifnot(abs(unname(p["Asym"]/(4*p["scal"]))-20/12)<1e-12)
+```
+
+For the registered Gompertz curve,
+
+$$m(t)=A\exp[-\exp\{-k(t-t_i)\}].$$
+
+The inflection occurs at $t_i$, but the response there is $A/e$, not $A/2$. Solving $m(t)=A/2$ gives $t_{50}=t_i-\log(\log 2)/k$. A Gompertz curve with $A=20$, $t_i=12$ and $k=1/3$ reaches half mass about 1.10 days after its inflection. Its maximal slope is $Ak/e$, approximately 2.45 g/day. Comparing `xmid` values between logistic and Gompertz fits as if they were always half-response dates would conflate two estimands. A comparison of half-response dates or rates on common support is preferable.
+
+```{r gompertz-meaning}
+g <- nl_interpret_parameters("gompertz",c(Asym=20,xmid=12,k=1/3),
+                             "day","g",c(0,18))
+g$locations
+stopifnot(abs(20*exp(-exp(-(12-12)/3))-20/exp(1))<1e-10)
+```
+
+Richards adds a shape parameter $\nu$. Under this registry's convention,
+
+$$m(t)=A[1+\exp(-(t-xmid)/s)]^{-1/\nu}.$$
+
+The inflection occurs at $xmid-s\log\nu$, whereas the half response occurs at $xmid-s\log(2^\nu-1)$. For $\nu=2$ the two dates differ, and neither equals `xmid`. At $\nu=1$ both expressions reduce to the logistic location. Do not import a Richards formula from another article without checking the exponent and displacement convention. A shape parameter estimated from early growth alone may have enormous uncertainty even when the observed segment is fitted well.
+
+```{r richards-meaning}
+r <- nl_interpret_parameters("richards",c(Asym=20,xmid=12,scal=3,nu=2),
+                             "day","g",c(0,18))
+r$locations
+r$model_caution
+```
+
+# 2. Worked unit conversion
+
+Suppose the same logistic curve is represented in hours and kilograms instead of days and grams. Set $t_h=24t_d$, $m_{kg}=m_g/1000$. The equivalent coefficients are $A=0.020$ kg, $t_0=288$ h and $s=72$ h. The maximum absolute rate becomes $0.020/(4\times72)$ kg/h. Multiplying by 1000 and 24 converts it back to 1.6667 g/day. A change of units should not change predictions in a common physical system. The shape of the curve and relative uncertainty of corresponding coefficients remain unchanged under these linear transformations. If the predictor is centered as well as scaled, the location must also be shifted. Nonlinear parameter transformations require a different covariance calculation.
+
+```{r unit-conversion}
+logistic <- function(t,A,mid,s) A*plogis((t-mid)/s)
+t <- seq(0,24,by=2)
+stopifnot(max(abs(logistic(t,20,12,3)/1000-
+                     logistic(t*24,.020,288,72)))<1e-12)
+```
+
+# 3. Soil fertility and light response
+
+The Mitscherlich mean is $m(d)=A-\delta\exp(-kd)$. The zero-dose mean is $A-\delta$, and the increment remaining at dose $d$ is $\delta\exp(-kd)$. The dose to achieve half the initial increment is $\log 2/k$. For an illustrative $A=8$ Mg/ha, $\delta=5$ Mg/ha and $k=0.03$ per kg P2O5/ha, the zero-dose mean is 3 Mg/ha and the half-increment dose is 23.10 kg P2O5/ha. The initial marginal response is $k\delta=0.15$ Mg grain per kg P2O5 (area cancels). The asymptote is not an economic optimum: marginal yield must be compared with costs and other constraints. A dose response expressed in elemental phosphorus cannot reuse the same numerical `k` without converting the dose.
+
+```{r nutrient-meaning}
+fert <- nl_interpret_parameters("mitscherlich",c(Asym=8,delta=5,k=.03),
+                                "kg P2O5/ha","Mg/ha",c(0,100))
+fert$canonical
+fert$locations
+```
+
+For the rectangular hyperbola, net photosynthesis is $P(I)=A_{max}\alpha I/(A_{max}+\alpha I)-R_d$. The gross saturation is $A_{max}$, net saturation is $A_{max}-R_d$, and the initial slope is $\alpha$. At zero light, net exchange is $-R_d$. The half-gross location is $A_{max}/\alpha$; this is not the half-net response. If $A_{max}=20$, $\alpha=0.05$ and $R_d=2$, the compensation irradiance is obtained by setting $P=0$, giving $I_c=R_d A_{max}/[\alpha(A_{max}-R_d)]=44.44$. It is defined only when gross saturation exceeds respiration. The registered nonrectangular hyperbola modifies curvature; its half-gross location is $A_{max}(1-\theta/2)/\alpha$. When $\theta=1$ the response may have a kink rather than a differentiable maximum of curvature.
+
+```{r light-meaning}
+light <- nl_interpret_parameters("nonrectangular_hyperbola",
+  c(Amax=20,alpha=.05,theta=.8,Rd=2),"umol photons/m2/s",
+  "umol CO2/m2/s",c(0,800))
+light$locations
+```
+
+# 4. Water retention and support
+
+The van Genuchten retention relation is
+
+$$\theta(h)=\theta_r+(\theta_s-\theta_r)[1+(\alpha |h|)^n]^{-(1-1/n)}.$$
+
+Water content is a fraction. The parameter $\alpha$ is inverse suction scale; $1/\alpha$ is a characteristic suction magnitude, not a measured air-entry pressure. At this magnitude, effective saturation equals $2^{-(1-1/n)}$, not necessarily one half. With $n=2$ it is $1/\sqrt 2$. Keep one sign convention for pressure head throughout an analysis. For a negative-head experiment the signed landmark is negative; a positive suction convention yields the positive magnitude. Do not convert kPa to centimetres of water merely by relabeling the unit. If a fraction is reported as percent, transform numerical water contents before calling the package.
+
+```{r retention-meaning}
+w <- nl_interpret_parameters("van_genuchten",
+  c(theta_r=.08,theta_s=.42,alpha=.04,n=2),"cm","fraction",c(-100,-1))
+w$locations
+```
+
+A landmark outside the observed range is an extrapolation flag, not proof of invalidity. Conversely, a landmark inside the range is not proof that the data identify it: observations may be sparse or clustered, or the curve may be confounded with another parameter. A sparse late-season measurement does not identify a whole asymptote. An observed minimum and maximum convey nothing about sampling density between them. Report actual data coverage separately from these range flags.
+
+# 5. From interpretation to uncertainty
+
+For a smooth transformation $g(\beta)$, local covariance propagation uses $J\Sigma J^T$ where $J$ is the derivative of the transformation. In the logistic example, $g(A,s)=A/(4s)$, so $J=(1/(4s),-A/(4s^2))$. Suppose an illustrative covariance matrix for $A,s$ has variances 4 and .25 and covariance .6. The propagated variance includes the cross term, not merely two marginal standard errors. For this example, the positive covariance partly cancels the variance because the two derivatives have opposite signs. Ignoring correlation can either inflate or reduce uncertainty depending on the transformation. The point interpretation function does not perform this calculation; the following independent base-R exercise illustrates it only.
+
+```{r delta-rate}
+V <- matrix(c(4,.6,.6,.25),2,2)
+J <- matrix(c(1/12,-20/36),nrow=1)
+var_rate <- drop(J %*% V %*% t(J))
+stopifnot(var_rate>0)
+sqrt(var_rate)
+```
+
+A profile or bootstrap may be more appropriate near a boundary, at a nearly flat likelihood or for highly asymmetric landmarks. Refit or transform aligned joint draws rather than independently sampling marginal intervals. A ratio with an uncertain denominator near zero requires special attention. Consult V08, V13 and V44 for uncertainty and diagnostics. A biologically plausible estimate is a necessary screening criterion, not evidence that the model is uniquely correct. Distinguish estimated quantities, externally fixed parameters and illustrative values.
+
+# 6. Practice and reporting
+
+**Problem 1.** A cultivar has logistic $A=32$ g and $s=4$ days. What are the maximum slope and rate constant? Solution: $32/(4\cdot4)=2$ g/day, and $1/4=0.25$ per day. The two have different dimensions.
+
+**Problem 2.** A Mitscherlich fit has $A=9$, $\delta=6$, $k=.04$. Does a zero-dose mean of 3 establish the soil's nutrient-supply mechanism? Solution: no. The zero-dose mean is conditional on the specified treatment and other environmental inputs. It neither isolates nutrient supply nor establishes causality.
+
+**Problem 3.** Two growth studies report inflection dates, one logistic and one Gompertz. Can half-response dates be compared directly from these values? Solution: only after transforming the Gompertz location using its rate and carrying their joint uncertainty.
+
+Use `nl_table(z, section="locations")` to export supported landmarks separately from the canonical coefficients. A scientific report should name the equation, define the predictor origin, specify units and support, describe estimation uncertainty from an appropriate procedure and acknowledge the observational design. `nl_report()` can preserve these stored tables but cannot supply missing uncertainty or certify your biological interpretation.
+
+Planned figures F04, F09 and F11 show aligned growth landmarks, the suction convention and gross versus net light response. The core illustrations are included in the gallery below; they are not native model validation. See V03, V05, V07 and V44 for complementary applications.
+
+# 7. A translation laboratory: different equations, common scientific questions
+
+The registry is a catalogue of equations, not a collection of interchangeable coefficients. A useful comparison begins with a question whose answer has a definition independent of the equation. For example, the mass at a specified harvest date, the time required to reach a common absolute mass, or the increment between two feasible doses can be compared even when competing equations have different parameters. In contrast, the time of maximum absolute rate may not exist in every equation on the same domain. Before comparing such a quantity, determine whether each candidate has the relevant mathematical feature. A missing feature must be recorded as undefined, not assigned a conventional numerical value such as zero.
+
+The following map is a reading guide for the 24 registered models. It describes mathematical roles rather than endorsing any particular interpretation of a fitted parameter. Read the actual equation and bounds in the current registry, especially for parameter names shared across families.
+
+```{r parameter-registry-r2}
+registry <- nl_models()
+print(registry)
+```
+
+For sigmoid growth, distinguish a finite upper limit, the location of inflection, and the shape or rate coefficient. For an asymptotic saturation curve without an inflection in the physically admissible region, use an increment fraction or a specified response level. For a linear or quadratic plateau, distinguish the transition coordinate from the plateau height and remember that the continuation of the unrestricted polynomial is not the model. For soil infiltration, distinguish cumulative infiltration from instantaneous infiltration rate and distinguish coefficients with units of length from coefficients with units of length per time. For retention, express the response in volumetric units and define the sign of the pressure head. For sorption, distinguish maximum capacity from affinity and remember that the power-law model does not have a finite saturation limit. For radiation response, distinguish the gross limit from net exchange, respiratory offset and low-light slope. Other registered equations should be handled through their own domains, not by matching parameter names to this list.
+
+## 7.1. Comparing a common harvest target
+
+Consider a greenhouse trial with two candidate growth equations and identical upper asymptote 40 g. The logistic has midpoint 16 days and scale 4 days; the Gompertz has inflection at 16 days and rate 0.25 per day. These are deliberately chosen mathematical inputs, not fit results. The question is whether plants attain a target mass of 30 g by day 22. For the logistic, inversion gives
+
+$$t(c)=t_0+s\log\left(\frac{c}{A-c}\right).$$
+
+For the Gompertz, the corresponding inverse is
+
+$$t(c)=t_i-\frac{\log[-\log(c/A)]}{k}.$$
+
+At 30 g, the logistic target time is $16+4\log 3$, approximately 20.39 days. The Gompertz target time is $16-4\log[-\log(.75)]$, approximately 20.98 days. Despite a common location parameter and matching reciprocal time scale, target dates differ. They also yield different predictions at day 22. A grower who selects harvest by mass would not be served by a comparison of `xmid` alone. Neither difference is an estimated cultivar effect; it is a contrast between stipulated equations.
+
+```{r target-date-r2}
+mL <- function(t) 40*plogis((t-16)/4)
+mG <- function(t) 40*exp(-exp(-(t-16)/4))
+q <- 30
+tL <- 16+4*log(q/(40-q))
+tG <- 16-4*log(-log(q/40))
+stopifnot(abs(mL(tL)-q)<1e-10,abs(mG(tG)-q)<1e-10)
+data.frame(family=c("logistic","gompertz"),target_day=c(tL,tG),day22=c(mL(22),mG(22)))
+```
+
+Suppose measurements stopped at day 18. Both target times are extrapolations even though the model is mathematically defined there. The predicted target dates should be distinguished from dates confirmed by sampling. A practical design would extend harvests beyond day 22, with independent replicate plants at each destructive harvest and measurements distributed before and after the expected transition. If the experiment ends before the target is reached, report the observed range and do not convert a model prediction into an observed event.
+
+## 7.2. Transforming time origins and covariance
+
+Time origin matters even when units are unchanged. Suppose a trial records days after transplanting while another records days after flowering, with flowering on day 10 after transplanting. For a fixed common shift, $t_f=t_t-10$, the logistic midpoint becomes $t_{0,f}=t_{0,t}-10$; its scale does not change. If flowering varies across plants or is itself measured with error, the shift is no longer a fixed deterministic conversion. Aligning all plants by their recorded flowering date changes the observation process, and the induced error in time may matter. A model for a common fixed origin is not equivalent to a model using uncertain plant-specific origins.
+
+Consider a vector $(A,t_0,s)$ with covariance matrix $V$ in grams and days. For the conversion to kilograms and hours, and an exact origin shift of 10 days, the transformed vector is $(A/1000,24(t_0-10),24s)$. Its Jacobian is diagonal with entries $(.001,24,24)$. The covariance becomes $D V D^T$. Correlations are unchanged by positive scale factors, but individual covariance entries have new physical dimensions. A published table that changes estimates while leaving the standard errors in their former units is inconsistent. The same rule applies to the gradient of a derived characteristic: a new numerical gradient must be used with the new covariance matrix.
+
+```{r affine-covariance-r2}
+V <- matrix(c(4,.3,.6,.3,1,.1,.6,.1,.25),3,3)
+D <- diag(c(.001,24,24))
+Vnew <- D %*% V %*% D
+stopifnot(max(abs(cov2cor(V)-cov2cor(Vnew)))<1e-12)
+g <- c(1/(4*3),0,-20/(4*3^2))
+gnew <- c(1/(4*72),0,-.020/(4*72^2))
+stopifnot(abs(drop(gnew%*%Vnew%*%gnew)*(24000)^2-drop(g%*%V%*%g))<1e-12)
+```
+
+The numerical covariance is hypothetical and positive definite. In a real fit, identify the covariance ordering by names rather than relying on position. A variance expressed in grams squared is not directly comparable with one expressed in kilograms squared. Converting the estimate and its interval to common units is necessary before comparing studies, but does not repair differences in genotype, experiment, response definition or sample support.
+
+# 8. A soil-response workshop: affinity, capacity and marginal return
+
+A saturation equation frequently used for nutrient response and sorption is $m(x)=Ax/(K+x)$, with positive capacity $A$ and positive half-response concentration $K$. The derivative is $AK/(K+x)^2$ and the elasticity is $K/(K+x)$ for positive $x$. At $x=K$, response is $A/2$, marginal response is $A/(4K)$, and elasticity is one half. Capacity and affinity are not synonyms. If two soils have equal capacity but different $K$, their responses differ most substantially at intermediate concentrations; if their capacities differ, the ranking may depend on concentration.
+
+For an illustrative pair with $(A,K)=(12,3)$ and $(18,9)$, the nonzero crossing satisfies $12/(3+x)=18/(9+x)$, hence $x=9$. At lower positive concentration, the first curve is larger, while at higher concentration the second becomes larger. At zero both equal zero. Reporting the second soil as universally superior because its capacity is larger is incorrect. For sorption, higher capacity may itself be beneficial or undesirable depending on whether the target is retention or nutrient availability. Define the scientific direction separately from the mathematical ranking.
+
+```{r capacity-affinity-r2}
+f <- function(x,A,K) A*x/(K+x)
+xstar <- (12*9-18*3)/(18-12)
+stopifnot(xstar==9,abs(f(xstar,12,3)-f(xstar,18,9))<1e-12)
+stopifnot(f(1,12,3)>f(1,18,9),f(30,12,3)<f(30,18,9))
+```
+
+An alternative power relation $m(x)=K_F x^b$ has no finite positive horizontal asymptote for $b>0$. Here the exponent is dimensionless if the expression is interpreted in a consistent unit system, but the multiplier has units of response divided by concentration to the power $b$. A change from mg/L to g/L rescales the multiplier by a factor that depends on $b$. It is therefore unsafe to compare Freundlich multipliers from studies with different concentration units without converting the equations. At $x=1$ in the chosen units the numerical response equals $K_F$, a convention-dependent reference point rather than an invariant physical capacity. Comparing predicted sorption at a common physical concentration is usually clearer.
+
+For example, with $K_F=2$ and $b=0.6$ using mg/L, at 100 mg/L the response is $2(100)^{.6}$. In g/L, the equivalent multiplier is $2(1000)^{.6}$. Merely relabeling the predictor gives a response smaller by a factor of $1000^{.6}$. If $b$ is uncertain, the transformation of $K_F$ also depends on the uncertainty of $b$; the covariance cannot be obtained by multiplying the variance of $K_F$ by a fixed factor alone.
+
+```{r power-units-r2}
+b <- .6; K <- 2
+Knew <- K*1000^b
+stopifnot(abs(K*100^b-Knew*.1^b)<1e-10)
+J <- rbind(c(1000^b,Knew*log(1000)),c(0,1))
+V <- matrix(c(.04,-.001,-.001,.0025),2,2)
+J %*% V %*% t(J)
+```
+
+A fertility researcher should decide whether the response model represents yield, uptake or sorption before assigning units. The dose required for a fixed fraction of the maximum in a zero-baseline saturation curve is $Kp/(1-p)$, where $p$ is a fraction strictly between zero and one. For a curve with a nonzero baseline, use the increment above baseline if the intended estimand is a fraction of the response gain. For a model with no finite maximum, do not define the fraction of an asymptote. A technical threshold is not a recommendation because costs, environmental constraints, residual fertility and risk also determine decisions. The registry labels can help translate parameters but cannot resolve these choices automatically.
+
+# 9. When a transformed characteristic is poorly identified
+
+A high-quality fitted curve over a short interval can coexist with a poorly determined asymptote. To see this, expand the saturation mean at small $x$:
+
+$$\frac{Ax}{K+x}=\frac{A}{K}x-\frac{A}{K^2}x^2+O(x^3).$$
+
+When all concentrations are small relative to $K$, the first term dominates. Pairs with the same $A/K$ are hard to distinguish unless the curvature is measured precisely. For $(A,K)=(20,10)$ and $(40,20)$, the initial slope is 2 in both curves, but the asymptotes differ by a factor of two. At $x=0.1$, their predictions are approximately 0.198 and 0.199. At $x=20$ the predictions are 13.33 and 20. The ratio $A/K$ may be more precisely estimated than $A$ or $K$ separately, because the fitted parameters move together along a likelihood ridge. This is a question of practical identifiability, not evidence that the biological capacity is unimportant.
+
+```{r short-support-r2}
+x <- c(.1,.2,.5,20)
+a <- 20*x/(10+x); b <- 40*x/(20+x)
+stopifnot(abs(a[1]-b[1])<.002,abs(a[4]-b[4])>6)
+data.frame(x,a,b,difference=b-a)
+```
+
+A profile-likelihood investigation (Raue et al., 2009, https://doi.org/10.1093/bioinformatics/btp358) varies a parameter while reoptimizing nuisance parameters. This is not equivalent to holding all other coefficients fixed. For nonlinear least squares, transformed confidence regions can be poorly approximated by a symmetric local ellipse when curvature is substantial (Bates and Watts, 1988, https://doi.org/10.1002/9780470316757). A useful analysis reports both the parameter region and the resulting predictions on observed support. Do not infer the precision of a coefficient from the visual tightness of a fitted curve. If the likelihood remains nearly flat toward increasing capacity, describe the limitation explicitly or collect observations at informative concentrations.
+
+In practical terms, use a pilot experiment to estimate the scale of curvature, then include several levels below, near and above the proposed half-response concentration. Include a no-input control if scientifically appropriate. The distribution of independent pots, blocks or field plots matters more than the number of interpolated grid points. If very high dose is unsafe or infeasible, acknowledge that the asymptote may remain beyond identifiable support. A comparison of predicted yields within the feasible window can be a defensible alternative to comparing model capacities.
+
+## 9.1. Worked uncertainty of a target time
+
+For a logistic curve, $t_q=t_0+s\log(q/(1-q))$ for a prespecified fraction $q$ of the asymptote. At $q=.8$, the multiplier of $s$ is $\log 4$. If $\operatorname{Var}(t_0)=1$, $\operatorname{Var}(s)=.25$ and $\operatorname{Cov}(t_0,s)=-.2$, the variance is $1+.25\log^2(4)-.4\log(4)$. This is a local covariance calculation, although the transformation is linear when $q$ is fixed. If the target is an absolute mass $c$, the time depends on $A$ as well and can be undefined if a draw has $A\le c$. A fixed fraction of an estimated asymptote and a fixed commercial mass are different questions. A valid bootstrap must preserve the distinction.
+
+```{r fractional-target-uncertainty-r2}
+q <- .8; a <- log(q/(1-q))
+V <- matrix(c(1,-.2,-.2,.25),2,2)
+var <- drop(c(1,a)%*%V%*%c(1,a))
+stopifnot(abs(var-(1+.25*log(4)^2-.4*log(4)))<1e-12)
+```
+
+**Problem 4.** A logistic coefficient vector is reported with midpoint 400 hours, scale 80 hours and asymptote 0.030 kg. Convert the maximum absolute rate to grams/day. Solution: $0.030/(4\cdot80)=0.00009375$ kg/h; multiplying by 24,000 gives 2.25 g/day. The midpoint is 16.667 days relative to the original origin.
+
+**Problem 5.** A soil has fitted half-response concentration 10 mg/L but the largest observed concentration is 2 mg/L. Solution: the model-based half-response location is outside observed support. The absence of a visible plateau does not imply infinite capacity, and the numerical fit does not establish that the estimated capacity is accurate. Report the support and uncertainty and consider the predicted response at 2 mg/L instead.
+
+**Problem 6.** Two growth equations have the same predicted mass at day 20, but one is still accelerating and one is decelerating. Solution: a comparison at day 20 alone cannot identify the timing of peak growth. Use the rate and acceleration definitions on a common physical time scale; plan observations on both sides of the expected transition. A mechanistic interpretation needs additional measurements beyond a fitted growth shape.
+
+## 9.2. Study record for parameter interpretation
+
+A reproducible analysis record contains the equation, parameter names, fitted or fixed status, covariance method, response units, predictor units, predictor origin, observed support, transformation equations, derivative definitions and any undefined landmarks. Record the direction of transformations and whether inference was obtained by a joint covariance, profile or aligned draws. If an article reports a single derived coefficient, also preserve the vector used to compute it and its covariance. For models with several competing conventions, include the equation in the figure caption or a nearby methods section. A parameter label is insufficient to replicate an analysis.
+
+Use the point adapter for scientifically meaningful labels and transformations, the appropriate inference procedure for uncertainty, and the curve-feature tutorial for finite-support numerical geometry. Treat the registry and this teaching guide as aids, not as automatic biological validation. The planned parameter figure should juxtapose logistic, Gompertz and Richards landmarks with a common target mass, indicate observed support, and explicitly mark the hypothetical parameter values. It should avoid portraying a change of units as a different model. The reference laboratories above are independent of the fitted-model engine; native execution and review of exported graphics remain pending.
+
+## 9.3. A diagnostic exercise for retention measurements
+
+Imagine a pressure-plate study with water content recorded as volume percent but the model written for volumetric fraction. A residual fraction of .08 corresponds to 8 percent and a saturated fraction of .42 to 42 percent. The effective saturation $(\theta-\theta_r)/(\theta_s-\theta_r)$ is invariant under multiplication of all three water contents by 100, provided the numerator and denominator use the same units. In contrast, the derivative of water content with respect to pressure changes by a factor of 100. Mixing a percentage observation with fractional parameters can produce physically implausible predictions even if a fitting routine converges. An estimate of residual water content derived mainly from wet-range measurements may also be weakly identified. It is not a direct measurement at permanent wilting point; that requires an explicit pressure and scientifically justified interpretation.
+
+```{r retention-scale-r2}
+theta <- .25; tr <- .08; ts <- .42
+Se <- (theta-tr)/(ts-tr)
+stopifnot(abs(Se-(25-8)/(42-8))<1e-12,abs(Se-.5)<1e-12)
+```
+
+For a soil-water report, specify the sampling method, water-content definition, suction convention, range, and how the measured values were converted. A retention fit is not a hydraulic conductivity experiment, even if a constitutive model connects the two. Inference about infiltration or drainage needs additional assumptions and validation. If a transformed parameter is used in a subsequent dynamic model, propagate its uncertainty consistently and distinguish fixed external values from those estimated in the experiment. An apparent agreement between parameters from two studies may be an artifact of using different response units or pressure conventions. The first step in a comparative synthesis should therefore be to reproduce the equations on a common physical scale. Report any conversions and unresolved metadata rather than silently assuming equivalence.
+
+## 9.4. Registry-specific landmark index
+
+Use the canonical names below with the current registry. The list is deliberately a point-interpretation map; it neither estimates these parameters nor certifies their precision. For a different convention in published work, translate the equation before comparing values. In particular, the generic half-saturation scale in the capacity-affinity workshop corresponds to the reciprocal of the registered Langmuir `K`, and the generic power exponent in the Freundlich example corresponds to `1/n` in the registered Freundlich model.
+
+| Registered model | Landmark or scientific quantity | Interpretation guard |
+|---|---|---|
+| `logistic` | `xmid`, half and inflection | `scal` is time or predictor scale |
+| `gompertz` | `xmid`, inflection | Half-response time differs |
+| `richards` | `nu`, shape-dependent landmarks | `xmid` alone is not a common landmark |
+| `chapman_richards` | Half response, interior inflection if `m>1` | `m` is an exponent |
+| `mitscherlich` | Zero-dose response and half increment | `k` is not marginal yield |
+| `michaelis_menten` | `Km`, half saturation | Empirical affinity is not mechanism proof |
+| `hill` | `EC50`, half increment | `h` alone does not prove cooperativity |
+| `monomolecular` | `y0`, origin response | Origin may precede observations |
+| `power` | `a`, response at numerical x=1 | Depends on units |
+| `linear_plateau` | `breakpoint` | Technical, not economic optimum |
+| `quadratic_plateau` | `-b1/(2*b2)` | Plateau replaces declining branch |
+| `rectangular_hyperbola` | Gross and net saturation | `Amax` is gross |
+| `nonrectangular_hyperbola` | Half-gross location | Curvature can approach a kink |
+| `gaussian_peak` | `mu`, peak; `sigma`, width | Width is not residual SD |
+| `weibull_growth` | `scal`, 1-exp(-1) fraction | Not half response |
+| `von_bertalanffy` | Physical origin, inflection and half response | `b` is a displacement factor |
+| `emax` | `EC50`, half increment | Limit is `E0+Emax` |
+| `exponential_decay` | Half excess above plateau | Not half of total response |
+| `langmuir` | `1/K`, half saturation | `K` is reciprocal concentration |
+| `freundlich` | `Kf`, response at unit concentration | Exponent is `1/n`; no finite plateau |
+| `van_genuchten` | `1/alpha`, suction magnitude | Not measured air-entry threshold |
+| `log_logistic4` | `EC50`, half response | Positive slope decreases response |
+| `substrate_inhibition` | `sqrt(Km*Ki)`, peak | `Vmax` is not attained maximum |
+| `brain_cousens` | Nominal `EC50` location | Not generally the effective ED50 |
+
+The domain and admissibility restrictions in the registry remain applicable even when the mathematical expression could be extended formally. An extrapolated root, inflection or optimum is not an additional observed data point. In particular, a peak of the substrate-inhibition equation requires a positive predictor and the corresponding admissible parameters, while a nominal location in a hormetic model is not automatically a half-effect dose. The table provides navigation for independent interpretation and must be used together with the exact model equation, units and support record.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F04 | Growth model families {#fig-f04}
+
+```{r infographic-f04-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F04. Increasing sigmoid families differ in asymmetry and the response fraction at maximum absolute growth.", fig.alt="Three-panel conceptual diagram: shared-axis sigmoid curves with common positive asymptote A. markers for logistic t_i=xmid, Gompertz t_i=xmid, Richards t_i=xmid−scal log(nu). relative response at logistic and Gompertz inflection A/2 and A/e; Richards A/(1+nu)^(1/nu).", error=FALSE}
+knitr::include_graphics("figures/F04_growth_model_families.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F09 | Soil water retention {#fig-f09}
+
+```{r infographic-f09-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F09. The van Genuchten retention curve relates volumetric water fraction to a consistently defined suction magnitude.", fig.alt="Three-panel conceptual diagram: water retention curve θ versus nonnegative suction magnitude, decreasing from θs to θr. equation θ=θr+(θs−θr)/[1+(αs)^n]^(1−1/n). unit key, 0≤θr<θs≤1, n>1, α inverse suction.", error=FALSE}
+knitr::include_graphics("figures/F09_soil_water_retention.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F11 | Photosynthetic light response {#fig-f11}
+
+```{r infographic-f11-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F11. Gross and net photosynthesis differ by dark respiration in this model; compensation occurs where net assimilation is zero.", fig.alt="Three-panel conceptual diagram: gross rectangular-hyperbola response rises from zero to Amax. net curve is gross minus Rd, starts at −Rd and tends to Amax−Rd. mark compensation irradiance where net crosses zero and initial slope α.", error=FALSE}
+knitr::include_graphics("figures/F11_photosynthetic_light_response.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

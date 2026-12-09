@@ -1,0 +1,61 @@
+check,status
+20 pages,PASS
+10 outline destinations,PASS
+10 individual PDFs,PASS
+CS01 two pages and exact extracted text,PASS
+CS02 two pages and exact extracted text,PASS
+CS03 two pages and exact extracted text,PASS
+CS04 two pages and exact extracted text,PASS
+CS05 two pages and exact extracted text,PASS
+CS06 two pages and exact extracted text,PASS
+CS07 two pages and exact extracted text,PASS
+CS08 two pages and exact extracted text,PASS
+CS09 two pages and exact extracted text,PASS
+CS10 two pages and exact extracted text,PASS
+page 01 A4 landscape and text in bounds,PASS
+page 01 status and readable text,PASS
+page 02 A4 landscape and text in bounds,PASS
+page 02 status and readable text,PASS
+page 03 A4 landscape and text in bounds,PASS
+page 03 status and readable text,PASS
+page 04 A4 landscape and text in bounds,PASS
+page 04 status and readable text,PASS
+page 05 A4 landscape and text in bounds,PASS
+page 05 status and readable text,PASS
+page 06 A4 landscape and text in bounds,PASS
+page 06 status and readable text,PASS
+page 07 A4 landscape and text in bounds,PASS
+page 07 status and readable text,PASS
+page 08 A4 landscape and text in bounds,PASS
+page 08 status and readable text,PASS
+page 09 A4 landscape and text in bounds,PASS
+page 09 status and readable text,PASS
+page 10 A4 landscape and text in bounds,PASS
+page 10 status and readable text,PASS
+page 11 A4 landscape and text in bounds,PASS
+page 11 status and readable text,PASS
+page 12 A4 landscape and text in bounds,PASS
+page 12 status and readable text,PASS
+page 13 A4 landscape and text in bounds,PASS
+page 13 status and readable text,PASS
+page 14 A4 landscape and text in bounds,PASS
+page 14 status and readable text,PASS
+page 15 A4 landscape and text in bounds,PASS
+page 15 status and readable text,PASS
+page 16 A4 landscape and text in bounds,PASS
+page 16 status and readable text,PASS
+page 17 A4 landscape and text in bounds,PASS
+page 17 status and readable text,PASS
+page 18 A4 landscape and text in bounds,PASS
+page 18 status and readable text,PASS
+page 19 A4 landscape and text in bounds,PASS
+page 19 status and readable text,PASS
+page 20 A4 landscape and text in bounds,PASS
+page 20 status and readable text,PASS
+all card bottoms clear,PASS
+non-ASCII source glyphs in font,PASS
+100 unique exports indexed,PASS
+all 100 names visible in PDF,PASS
+all reference manuals present,PASS
+"80 cards, 30 equations, 21 R snippets",PASS
+24 exact registry names indexed,PASS

@@ -1,0 +1,76 @@
+PASS: v14-publication-outputs.Rmd balanced fences
+PASS: v14-publication-outputs.Rmd unique explicit labels
+PASS: v14-publication-outputs.Rmd package load and vignette index
+PASS: v14-publication-outputs.Rmd called nl_* functions exported
+PASS: v14-publication-outputs.Rmd meaningful expansion
+PASS: v14-publication-outputs.Rmd previous text retained
+PASS: v15-state-of-the-art.Rmd balanced fences
+PASS: v15-state-of-the-art.Rmd unique explicit labels
+PASS: v15-state-of-the-art.Rmd package load and vignette index
+PASS: v15-state-of-the-art.Rmd called nl_* functions exported
+PASS: v15-state-of-the-art.Rmd meaningful expansion
+PASS: v15-state-of-the-art.Rmd previous text retained
+PASS: v43-parameter-interpretation.Rmd balanced fences
+PASS: v43-parameter-interpretation.Rmd unique explicit labels
+PASS: v43-parameter-interpretation.Rmd package load and vignette index
+PASS: v43-parameter-interpretation.Rmd called nl_* functions exported
+PASS: v43-parameter-interpretation.Rmd meaningful expansion
+PASS: v43-parameter-interpretation.Rmd three solved problems
+PASS: v43-parameter-interpretation.Rmd no claim of native execution
+PASS: v43-parameter-interpretation.Rmd figure plan
+PASS: v44-curve-features.Rmd balanced fences
+PASS: v44-curve-features.Rmd unique explicit labels
+PASS: v44-curve-features.Rmd package load and vignette index
+PASS: v44-curve-features.Rmd called nl_* functions exported
+PASS: v44-curve-features.Rmd meaningful expansion
+PASS: v44-curve-features.Rmd three solved problems
+PASS: v44-curve-features.Rmd no claim of native execution
+PASS: v44-curve-features.Rmd figure plan
+PASS: v45-scientific-contrasts.Rmd balanced fences
+PASS: v45-scientific-contrasts.Rmd unique explicit labels
+PASS: v45-scientific-contrasts.Rmd package load and vignette index
+PASS: v45-scientific-contrasts.Rmd called nl_* functions exported
+PASS: v45-scientific-contrasts.Rmd meaningful expansion
+PASS: v45-scientific-contrasts.Rmd three solved problems
+PASS: v45-scientific-contrasts.Rmd no claim of native execution
+PASS: v45-scientific-contrasts.Rmd figure plan
+PASS: v46-practical-relevance.Rmd balanced fences
+PASS: v46-practical-relevance.Rmd unique explicit labels
+PASS: v46-practical-relevance.Rmd package load and vignette index
+PASS: v46-practical-relevance.Rmd called nl_* functions exported
+PASS: v46-practical-relevance.Rmd meaningful expansion
+PASS: v46-practical-relevance.Rmd three solved problems
+PASS: v46-practical-relevance.Rmd no claim of native execution
+PASS: v46-practical-relevance.Rmd figure plan
+PASS: v47-sciml-interpretation.Rmd balanced fences
+PASS: v47-sciml-interpretation.Rmd unique explicit labels
+PASS: v47-sciml-interpretation.Rmd package load and vignette index
+PASS: v47-sciml-interpretation.Rmd called nl_* functions exported
+PASS: v47-sciml-interpretation.Rmd meaningful expansion
+PASS: v47-sciml-interpretation.Rmd three solved problems
+PASS: v47-sciml-interpretation.Rmd no claim of native execution
+PASS: v47-sciml-interpretation.Rmd figure plan
+PASS: 7 assigned vignettes
+PASS: 5 new vignettes
+PASS: 48 vignettes
+PASS: 124 Rd
+PASS: R/ previous files unchanged
+PASS: man/ previous files unchanged
+PASS: inst/julia/ previous files unchanged
+PASS: inst/extdata/ previous files unchanged
+PASS: tests/ previous files unchanged
+PASS: inst/metadata/validation_ previous files unchanged
+PASS: inst/metadata/editorial_12G_R3/ previous files unchanged
+PASS: other prior vignette files unchanged
+PASS: all previous paths retained
+PASS: 100 exports and NAMESPACE unchanged
+PASS: block registry unchanged
+PASS: version consistent
+PASS: vignette manifest exact file coverage
+PASS: reference_checks.csv all passed
+PASS: replay_11A_checks.csv all passed
+PASS: replay_11B_checks.csv all passed
+PASS: replay_11C_checks.csv all passed
+PASS: replay_11D_checks.csv all passed
+PASS: replay_11E_checks.csv all passed
+75/75 static checks. Native R/Julia NOT RUN.

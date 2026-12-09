@@ -1,4 +1,9 @@
 ---
+resource_files:
+  - figures/F21_bayesian_workflow.png
+  - figures/F22_mcmc_diagnostic_signals.png
+  - figures/F23_sbc_ranks.png
+  - figures/F24_psis_loo.png
 title: "Bayesian nonlinear models"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,22 +17,32 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
+## Learning objectives and prerequisites
+
+Readers should construct a proper prior, differentiate posterior and predictive targets, assess the sampling algorithm before interpreting posterior quantities, and use appropriate predictive validation. Review nonlinear parameterization, likelihood and uncertainty in v01 and v08.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
+
 Bayesian nonlinear models require explicit, scientifically defensible priors, especially when nonlinear parameters are weakly identified.
 
-```{r eval=FALSE}
-# bf <- brms::bf(fruit_length ~ Asym*exp(-exp(-k*(day_after_flowering-xmid))), Asym~1,k~1,xmid~1,nl=TRUE)
-# fit <- nl_bayes(bf,nl_data("okra_growth_raw"),prior=...)
-# nl_ppcheck(fit)
-nl_capabilities()
-nl_doctor()
-nl_teach("gompertz")
-```
-
-```{r, eval=FALSE}
-# Sampling diagnostics
+```{r bayes-independent, eval=FALSE}
+# Synthetic independent crop observations; requires brms and working rstan.
+set.seed(301)
+x <- rep(seq(1,20,length.out=20),each=3)
+d <- data.frame(x=x,y=12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25))
+f0 <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8))), a+b ~ 1,nl=TRUE)
+pr <- c(brms::set_prior("normal(2.5,0.5)",nlpar="a"),
+        brms::set_prior("normal(-1,0.6)",nlpar="b"),
+        brms::set_prior("exponential(1)",class="sigma"))
+fit_bayes <- nl_bayes(f0,d,pr,backend="rstan",chains=4,iter=2000,
+                      cores=1,seed=401,save_pars=brms::save_pars(all=TRUE))
+f1 <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8)))+c0,a+b+c0~1,nl=TRUE)
+fit_bayes_alt <- nl_bayes(f1,d,c(pr,brms::set_prior("normal(0,.5)",nlpar="c0")),
+                          backend="rstan",chains=4,iter=2000,cores=1,seed=501,
+                          save_pars=brms::save_pars(all=TRUE))
 nl_bayes_diagnose(fit_bayes)
-# PSIS-LOO comparison and stacking weights after fitting alternative models
-nl_bayes_compare(list(M1=fit_bayes, M2=fit_bayes_alt), method="stacking")
+nl_bayes_compare(list(base=fit_bayes,offset=fit_bayes_alt),independent_rows=TRUE)
 ```
 
 
@@ -38,33 +53,25 @@ nl_bayes_compare(list(M1=fit_bayes, M2=fit_bayes_alt), method="stacking")
 ```{r eval=FALSE}
 nl_confint(fit_bayes, method = "posterior", level = 0.95)
 
-new_okra <- data.frame(day_after_flowering = seq(1, 25, length.out = 100))
-nl_predict(fit_bayes, newdata = new_okra,
+new_crop <- data.frame(x = seq(1, 20, length.out = 100))
+nl_predict(fit_bayes, newdata = new_crop,
            interval = "confidence", nsim = 1000)
-nl_predict(fit_bayes, newdata = new_okra,
+nl_predict(fit_bayes, newdata = new_crop,
            interval = "prediction", nsim = 1000)
 ```
 
-For hierarchical models, arguments such as `re_formula` can be passed through `...` to control whether predictions are conditional on, or marginal over, group-level effects.
+For hierarchical models, arguments such as `re_formula` can be passed through `...` to control inclusion of fitted group-level effects. Setting `re_formula = NA` sets group-level contributions to zero; in a nonlinear model this is generally not integration over the random-effect distribution.
 
-```{r eval=FALSE}
-# Population-level agronomic curve
-nl_predict(agri_bayes, newdata = agri_grid,
-           interval = "confidence", re_formula = NA)
-
-# Plant-level physiology prediction, retaining fitted group effects
-nl_predict(phys_bayes, newdata = phys_grid,
-           interval = "prediction", re_formula = NULL)
-```
+For a hierarchical fit constructed with matching group identifiers and a grid containing its predictors, use `re_formula = NULL` for fitted-group conditional prediction. New-group predictions require an explicit native new-level policy. Neither is demonstrated by the independent-row crop fit above.
 
 ## Publication output
 
 ```{r eval=FALSE}
 nl_table(fit_bayes, type = "parameters")
 nl_plot(fit_bayes,
-        x = "day_after_flowering", y = "fruit_length",
+        x = "x", y = "y",
         interval = "confidence")
-nl_report(fit_bayes, "okra_bayesian_report.md")
+nl_report(fit_bayes, "synthetic_crop_bayesian_report.md")
 ```
 
 The plotting function requires explicit `x` and `y` names for `brms` objects because a nonlinear `brmsformula` may contain multiple parameter submodels and cannot be safely reduced to a single base-R formula automatically.
@@ -75,10 +82,291 @@ Growth rates, inflection timing, midpoint timing and AUC can be propagated throu
 
 ```{r eval=FALSE}
 nl_derive(fit_bayes,
-          predictor = "day_after_flowering",
+          predictor = "x",
           quantities = c("AGR", "RGR", "inflection", "AGRmax", "t50", "AUC"),
           nsim = 1000,
           re_formula = NA)
 ```
 
 For treatment contrasts, `nl_contrast()` also accepts a named contrast matrix whose columns match `brms` posterior coefficient names and reports posterior intervals and the posterior probability that each contrast exceeds zero.
+
+## Prior declarations and parameter coordinates (08A)
+
+For positive asymptotes and rates, formulate a nonlinear mean with `exp(la)` and `exp(lk)` and assign normal priors to `la` and `lk`. This defines lognormal priors on the physical parameters. For a parameter in a finite interval, use a scaled inverse-logit with a prior on its unconstrained coordinate; a normal prior on that coordinate does not imply a uniform or beta prior on the physical parameter.
+
+There are two distinct constructions: a prior defined on an unconstrained coordinate followed by a deterministic transformation requires no extra Jacobian; a density defined on a physical coordinate and evaluated in another coordinate requires the log absolute Jacobian determinant of the physical map. Stan handles its own constrained parameters. Do not add the correction twice. The internal scalar change-of-measure reference is not an automatic Stan or RTMB density adjustment.
+
+```{r eval=FALSE}
+set.seed(100)
+d <- data.frame(day_after_flowering=rep(1:20,each=3))
+d$fruit_length <- 18*exp(-exp(-.4*(d$day_after_flowering-8)))+rnorm(nrow(d),0,.4)
+f <- brms::bf(fruit_length ~ exp(la)*exp(-exp(-exp(lk)*(day_after_flowering-tm))),
+              la+lk+tm ~ 1,nl=TRUE)
+p <- c(brms::set_prior("normal(3,1)",nlpar="la"),
+       brms::set_prior("normal(-2,1)",nlpar="lk"),
+       brms::set_prior("normal(12,5)",nlpar="tm"),
+       brms::set_prior("exponential(1)",class="sigma"))
+# Illustrative priors only: elicit scales from external knowledge and units.
+brms::validate_prior(p,f,d)
+# Prior predictive simulation uses the native backend, not nl_bayes().
+prior_fit <- brms::brm(f,data=d,prior=p,sample_prior="only",seed=100)
+brms::pp_check(prior_fit)
+fit <- nl_bayes(f,d,p,seed=101)
+fit$metadata$prior_audit$preflight$table
+fit$metadata$prior_audit$fitted$table
+fit$metadata$prior_audit$table_identical
+```
+
+Check plausible biological ranges of the expected response and of new observations separately, including extrapolation and residual variation. Use external scientific evidence to refine priors, and record sensitivity to alternatives. `nl_bayes()` retains native prior tables, flags explicit flat labels and blank rows for review, and excludes prior-only or reused fits from the posterior wrapper. The table comparison is descriptive; blank class-level entries can be placeholders, and even nonempty density strings do not prove joint propriety. Posterior sampling diagnostics are a separate gate. See the [brms prior resolver](https://paulbuerkner.com/brms/reference/validate_prior.html) and [Stan change-of-variables guide](https://mc-stan.org/docs/stan-users-guide/reparameterization.html).
+
+## Sampling diagnostics and replicated observations (08B)
+
+Inspect rank-normalized folded split R-hat, bulk and tail ESS, and MCSE of the mean for each variable. The default screen uses R-hat > 1.01, ESS < 400 (total across chains) and chain E-BFMI < 0.3 as failure flags. Four or more chains are recommended. Tree-depth saturation is an efficiency warning, not itself proof of bias. Unknown evidence is incomplete rather than a pass. MCSE is in the parameter's units and must be assessed relative to scientific precision. These thresholds are screening conventions, not universal guarantees. Constant quantities can have undefined diagnostics and require explicit review. The E-BFMI calculation uses successive retained energies; thinning can weaken its interpretation. Prefer unthinned chains.
+
+```{r eval=FALSE}
+dg <- nl_bayes_diagnose(fit)
+dg$status
+dg$parameters
+dg$chains
+dg$warnings
+nl_table(dg, "diagnostics")
+plot(fit$fit) # native trace/density plots; inspect chain overlap and trends
+nl_ppcheck(fit,type="dens_overlay",ndraws=50,seed=101)
+nl_ppcheck(fit,type="stat",stat="sd",ndraws=200,seed=102)
+nl_ppcheck(fit,type="scatter_avg",seed=103)
+```
+
+For synthetic fruit growth, check the full length distribution and the growth-stage pattern; for soil fertility, check residual spread across dose and soil classes; for light-response models, check the tails and response saturation. For grouped PPC, use native `type="dens_overlay_grouped"` and the relevant fitted grouping variable. These are replicated observations, not draws of the conditional mean. PPC is in-sample model criticism, not a p-value test or out-of-sample calibration. Row-level scoring and likelihood identity are reserved for 08C. Inspect priors, chain mixing, parameter geometry and biological plausibility even when the screen passes. See [Stan diagnostics](https://mc-stan.org/learn-stan/diagnostics-warnings.html), [posterior diagnostics](https://mc-stan.org/posterior/reference/diagnostics.html) and [brms PPC](https://paulbuerkner.com/brms/reference/pp_check.brmsfit.html).
+
+## Predictive comparison (08C)
+
+Refit both candidates with 08C or later. Use the same complete ordered input data, response and measurement units. The independent-row confirmation must describe the actual experimental design, not just the absence of a random effect in the formula. For repeated plant measurements, blocks, spatial dependence or forecasts, use a validation design that holds out entire relevant units or future time windows. The 08C adapter does not implement these alternatives.
+
+Inspect `result$diagnostics` and `result$sampling` before interpreting `result$comparison` or `result$weights`. The Pareto threshold is `min(1 - 1/log10(S), 0.7)`, where S is the retained draw count. ELPD is higher-is-better; LOOIC is lower-is-better. Differences have paired uncertainty across the same observations. Stacking and bootstrap pseudo-BMA weights describe predictive combinations, not posterior model probabilities. Request moment matching only after saving all parameters; reloo may require expensive refits. Initial and final diagnostics remain available, and unresolved diagnostics withhold ranking.
+
+Official references: [brms LOO](https://paulbuerkner.com/brms/reference/loo.brmsfit.html), [loo glossary](https://mc-stan.org/loo/reference/loo-glossary.html), [model weights](https://mc-stan.org/loo/reference/loo_model_weights.html).
+
+## Simulation-based calibration (08E)
+
+PPC criticizes the fitted data model; SBC instead checks whether a posterior algorithm recovers prior-predictive truth across repeated experiments. A calibrated algorithm can still use a scientifically inadequate model. Choose proper priors and a simulator identical to the fitted likelihood, and specify parameters and data-dependent quantities before inspecting outcomes. A rank is the number of retained posterior draws strictly below the simulated truth plus a uniform integer from zero to the number of ties. The finite null distribution is discrete uniform on zero through the draw count. For unequal bin sizes the expected probabilities differ. The simultaneous binomial reference uses a Bonferroni correction across methods, quantities and bins. Central rank coverage is not the same as empirical coverage of arbitrary credible intervals.
+
+```{r eval=FALSE}
+g <- 1-exp(-.3*(1:6))
+p <- function() c(A=rnorm(1))
+sim <- function(theta) rnorm(6,theta[1]*g,1)
+v <- 1/(1+sum(g^2))
+exact <- function(data,n_draws,seed) list(
+  draws=cbind(A=rnorm(n_draws,v*sum(g*data),sqrt(v))),
+  status="ok",dependence="iid")
+z <- nl_sbc(p,sim,list(exact=exact),n_sim=500,n_draws=99,
+  quantity=function(theta,data) c(A=unname(theta[1]),
+    loglik=sum(dnorm(data,theta[1]*g,1,log=TRUE))))
+z$screen
+z$coverage
+plot(z,"exact","loglik")
+```
+
+Callbacks must return the same named parameters on the same scale and exactly the requested number of draws. Test quantities must be deterministic functions of parameters and data; callbacks must honor the supplied seed and must not change RNG kinds or use hidden truth. Compare MCMC, local Laplace, ADVI and ABC on shared simulated data. For MCMC, check convergence, bulk/tail ESS and dependence of the retained test quantities; preserve chain structure when selecting an approximately independent subset, and declare `approx_independent` rather than `iid`. No automatic thinning or certification of independence is performed. For approximate draws, `iid` describes independent sampling *from the approximation*, not exact posterior correctness. Inspect all failure/warning rows before interpreting the successful subset. `no_rank_deviation_flag` does not certify calibration; power depends on replications and the test quantity. See [Talts et al. (2018)](https://arxiv.org/abs/1804.06788), [Modrak et al. (2025)](https://doi.org/10.1214/23-BA1404), and the [Stan SBC guide](https://mc-stan.org/docs/stan-users-guide/simulation-based-calibration.html).
+
+## Posterior mass and practical relevance (11D)
+
+Use aligned joint posterior draws of a scientific contrast, not differences
+of independent marginal quantiles. For example, subtract the reference
+response from treatment response within each posterior draw. The following
+synthetic draws illustrate the calculation, not a fitted posterior.
+
+```{r}
+z <- seq(-.2,.4,length.out=101)
+d <- cbind(uptake=z, biomass=2*z)
+nl_practical_effect(d,c(-.1,-.2),c(.1,.2),method="posterior")$summary
+```
+
+The `prob_*` columns describe full empirical posterior mass below, strictly
+inside, above, and exactly on the practical boundaries. Equal-tailed empirical
+intervals are not HDIs. This does not implement the HDI-ROPE decision rule,
+assign a posterior decision threshold, or supply an MCMC convergence audit.
+Check `nl_bayes_diagnose()` and the ESS of the derived effect before
+interpretation. No frequentist multiplicity correction is applied to mass.
+See [Kruschke (2018)](https://doi.org/10.1177/2515245918771304) for the distinct
+HDI-ROPE approach.
+
+
+## A generative description before a posterior computation
+
+A Bayesian analysis begins with a distribution for scientifically meaningful unknowns and a conditional distribution for observations. For independent Gaussian errors, $y_i\mid\theta,\sigma\sim N(f(x_i,\theta),\sigma^2)$. The posterior is proportional to the product of the likelihood and the joint prior. In a hierarchical experiment, the likelihood must retain the unit-specific parameters and their distribution. Assigning independent normal priors to all raw coefficients is not a substitute for scientific elicitation; an apparently broad prior can allocate substantial mass to impossible trajectories. Examine prior predictive distributions over the entire intended design, including time zero and the saturated regime. Priors on asymptote and rate may induce strong nonlinear dependencies among meaningful quantities such as inflection time and maximum growth rate. Elicit on a scale that can be explained to a domain expert and translate the joint density consistently.
+
+The data likelihood determines how the prior updates. If the measured times cover only early growth, the asymptote can remain prior-sensitive even when predictions interpolate well. Report sensitivity to a prespecified set of scientifically plausible priors rather than tuning the prior to obtain a preferred conclusion. A proper prior ensures normalization of the prior itself, not necessarily posterior numerical stability. The posterior should be proper, the parameterization appropriate for the sampler, and the observation model scientifically defensible.
+
+## Worked conjugate reference with a nonlinear predictor
+
+Let $g_i=1-\exp(-0.3x_i)$, with observations $y_i=A g_i+\epsilon_i$ and independent errors of known SD 1. The predictor shape is nonlinear in time but the unknown amplitude is conditionally linear. Give $A$ a normal prior with mean 0 and variance 4. This is a mathematical reference, not a biologically restricted positive amplitude model. Completing the square gives posterior variance $v=(1/4+\sum g_i^2)^{-1}$ and posterior mean $m=v\sum g_i y_i$. The new conditional mean at time $t$ has posterior variance $g(t)^2v$; a new observation adds variance 1 under the assumed independent Gaussian model.
+
+```{r bayes-conjugate-reference}
+x <- 1:6; y <- c(2,4,6,7,8,9); g <- 1-exp(-.3*x)
+v <- 1/(.25+sum(g^2)); m <- v*sum(g*y)
+gnew <- 1-exp(-.3*8)
+c(mean=m,sd=sqrt(v),expected_sd=gnew*sqrt(v),
+  predictive_sd=sqrt(1+gnew^2*v))
+```
+
+This reference supplies a known posterior for comparing sampling, Laplace and approximate methods. A truncated prior on positive amplitudes would change the posterior to a truncated normal. Estimating the rate jointly would also change the posterior shape, and the conjugate formula would no longer apply. The example is deliberately simple enough to audit, not a claim that nonlinear models are normally distributed in general.
+
+## A diagnostic workflow for the independent synthetic crop example
+
+First inspect prior simulations and record the prior table. Then inspect the chain-level warnings, the parameter-specific R-hat, bulk and tail ESS and the MCSE of derived quantities. R-hat screens differences among chains; it does not test the observation model. Low effective sample size makes posterior estimates noisy even if the number of stored draws is large. A divergence can indicate geometry not adequately explored; more iterations do not necessarily resolve it. Reparameterization, a physically better model or more informative priors may be needed. An increased target acceptance can reduce integration error, but it is not an automatic cure. Tree depth can limit efficiency. Inspect the derived growth landmarks and predicted contrasts, not only raw coefficients. A mean parameter with small MCSE does not guarantee accurate tail probability for a nonlinear transformation.
+
+After sampling checks, assess replicated observations at measured predictor values. Compare response distributions and residual spread separately by growth stage; consider minima, maxima and time patterns. A credible interval describes uncertainty about a specified posterior quantity; a posterior predictive interval includes future sampling variation. Neither has an automatic conditional coverage guarantee on new field data. The same posterior draws must be used jointly for transformations and paired contrasts. A probability that a treatment exceeds a biologically meaningful margin requires a declared margin and a well-defined contrast, not a substitution of a probability for a frequentist p-value.
+
+## Predictive comparison and data identity
+
+For each independent observed unit, LOO estimates the log predictive density under the posterior conditioned on the other observations. Its sum is ELPD. The difference between candidates should be computed pointwise on identical held-out units; a standard error based on paired differences respects their shared evaluation data. A high Pareto-k indicates unstable importance weights; inspect native diagnostics and use moment matching or refitting where supported. Do not treat a blocked ranking as a tie. Stacking weights optimize a predictive mixture and can put zero weight on plausible candidates; they are not posterior probabilities of mechanisms. For a new farm or future season the relevant held-out unit differs from a row, so independent-row PSIS-LOO is not the appropriate automatic route.
+
+## Calibration exercise
+
+If 99 independent posterior draws are used per simulated dataset, there are 100 possible integer ranks, including 0 and 99. Ten equal bins have expected probability 0.1 each. A U-shaped rank histogram can indicate underdispersion, a central concentration can indicate overdispersion, and asymmetry can indicate bias, but none is uniquely diagnostic. Correlation, numerical failures and incorrect simulation can also change the pattern. Run the exact conjugate sampler as a positive reference and a deliberately too narrow sampler as a negative control. Retain the same generated datasets across methods and examine failed fits as outcomes rather than replacing them silently.
+
+**Solved interpretation.** A fit with R-hat 1.002 and no divergences nevertheless places 60% of its posterior on biologically impossible negative rates. It is not scientifically acceptable: the sampler may accurately represent an inappropriate model. A second fit with a plausible prior predictive distribution but unexplained divergences has an unresolved computational problem. These are distinct failure modes, and neither should be described as validated.
+
+## Planned figures and references
+
+F21 separates the generative model, prior predictive, posterior and PPC; F22 illustrates chain and geometry warnings; F23 shows simulated rank patterns with finite-sample reference envelopes; F24 depicts pointwise LOO and the dependence restriction. Consult the [Stan convergence diagnostics](https://mc-stan.org/learn-stan/diagnostics-warnings.html), [Pareto-k diagnostic](https://mc-stan.org/loo/reference/pareto-k-diagnostic.html) and [Stan SBC guide](https://mc-stan.org/docs/stan-users-guide/simulation-based-calibration.html). The backend-dependent examples above are candidate scripts, not reported MCMC runs.
+
+## Bayesian analysis of a treatment contrast: a complete mathematical reference
+
+### Construct a model that reflects allocation
+
+Consider a hypothetical independent-pot experiment with two irrigation regimes. Each pot contributes one biomass measurement after its scheduled growth period, so the likelihood conditions on the observed time and regime without treating repeated measurements as independent. A possible mean model is $\mu_i=A_{z_i}(1-e^{-k_{z_i}t_i})$, with $z_i$ identifying the regime. Positivity of capacities and rates can be imposed through log coordinates. The treatment effect on log capacity is the logarithm of a ratio, but this ratio is not the ratio of expected biomass at every time. If the objective is harvest biomass, define a contrast at the actual harvest time and calculate it from each joint draw. If the objective is cumulative assimilation, integrate each paired trajectory before taking a difference. The scientific quantity should be chosen before comparing posterior probabilities.
+
+For replicated plants measured repeatedly, modify the data-generating process instead of merely changing the syntax of the same independent-row likelihood. A plant-specific rate, for example, can be modeled as a fixed regime-specific log rate plus a Gaussian random deviation. A common block effect can account for shared conditions when allocation occurs within blocks. Prediction for a new plant then integrates or samples a new deviation; prediction for an existing plant uses information from its measured trajectory. A posterior predictive check that replicates the fitted plants is not identical to a check of new-plant generalization. The latter requires appropriate held-out units and conditioning. The independent-row PSIS comparison implemented in the package does not automatically handle this hierarchical target.
+
+### Prior information must be expressed in interpretable quantities
+
+For a positive capacity with lognormal prior $\log A\sim N(m,s^2)$, the median is $e^m$, the mean is $e^{m+s^2/2}$, and a central 95% prior interval is obtained by exponentiating the normal endpoints. If a researcher specifies a median of 20 and a central interval approximately from 10 to 40, choose $m=\log20$ and $s=\log2/1.96$. This is an elicitation example rather than a generally appropriate crop prior. Prior information on time to reach a fraction of capacity can be even more interpretable: for an exponential saturation response the half-time is $\log2/k$. Independent priors on two quantities that both depend on the rate cannot be imposed without accounting for their dependence. A model with a common rate across treatments may express biological knowledge or an approximation; inspect how the posterior changes if the rates are allowed to differ.
+
+Prior predictive checks are performed before conditioning on outcomes. Simulate parameters from their joint prior, then simulate observations under the likelihood. Plot the resulting trajectories over measured and scientifically relevant times. If most trajectories reach saturation before the first possible germination or imply implausible biomass, the prior-model combination deserves reconsideration. A normal measurement distribution may generate negative readings even when the latent curve is positive; determine whether that is plausible for the assay or whether a different observation distribution is needed. Changing the prior after seeing observed outcomes is a sensitivity or model revision, not a prespecified prior predictive analysis. Retain a clear record of which information was used for elicitation.
+
+### A conjugate two-treatment benchmark
+
+To isolate the inferential calculation, fix the shape $g(t)=1-e^{-0.3t}$, give each amplitude an independent normal prior with mean 10 and variance 4, and assume known residual SD 1. For a group with observed vector $y$ and shape vector $g$, the posterior variance is $v=(1/4+g^\mathsf{T}g)^{-1}$ and its posterior mean is $m=v(10/4+g^\mathsf{T}y)$. Use times 2, 4, 6 and 8 in both groups; use responses 4, 7, 8 and 9 in group A and 5, 8, 10 and 11 in group B. Because the priors and likelihoods are independent across the two groups, the amplitude difference has a normal posterior with mean $m_B-m_A$ and variance $v_A+v_B$. Multiplying by $g(8)$ gives the posterior distribution of the latent response difference at harvest. If the practical threshold is one biomass unit, the probability of a benefit larger than that threshold follows directly from the normal CDF. A paired future-observation difference adds two independent observation variances; a shared block or observation covariance would change this calculation. This benchmark is deliberately conditionally linear; jointly estimating the rates removes the conjugacy.
+
+```{r r2-bayesian-treatment-reference}
+t <- c(2,4,6,8); g <- -expm1(-.3*t)
+v <- 1/(.25+sum(g^2))
+m <- function(y) v*(2.5+sum(g*y))
+d <- tail(g,1)*(m(c(5,8,10,11))-m(c(4,7,8,9)))
+s <- tail(g,1)*sqrt(2*v)
+c(mean=d,sd=s,prob_benefit=pnorm(1,d,s,lower.tail=FALSE),
+  predictive_sd=sqrt(s^2+2))
+```
+
+This provides a positive reference for a custom Bayesian model, a Laplace approximation and a posterior reporting pipeline. A simulated sampler should recover these moments within a tolerance that accounts for its Monte Carlo uncertainty. A sampler that replaces joint draws with independent marginal quantiles may still recover individual summaries while giving the wrong uncertainty in a contrast. For this independent benchmark it is valid to sample the two amplitudes independently; in a model with shared rates or blocks it is not. Preserve the draw index and group label together.
+
+## A hierarchy of diagnostic questions
+
+Begin with geometry. The rank-normalized split R-hat compares within- and between-chain variability, including a folded version that can detect scale differences. Inspect the worst and undefined diagnostics, rather than an average across parameters. ESS describes the information equivalent of independent draws for particular summaries; bulk ESS is not a guarantee of sufficient tail information. A tail probability such as the probability of a harvest benefit can have a different ESS from the amplitude itself. For an indicator of benefit with posterior probability $p$, the independent-sampling Monte Carlo standard error is approximately $\sqrt{p(1-p)/S}$. With dependent draws use an appropriate effective sample size for that indicator. A probability estimated as exactly zero or one in a finite chain is not proof of an impossible or certain event. Chain diagnostics, divergences, tree-depth saturation and energy behavior provide complementary information. Absence of warnings does not validate the likelihood.
+
+Next inspect the observation model. Choose discrepancy summaries with biological meaning, such as the fraction of plants below a survival threshold, within-group spread, the timing of peak growth or residual variation near saturation. Generate replicated datasets under the fitted observation process. Compare their statistics with the observed statistic; the resulting posterior predictive tail area is not an ordinary frequentist p-value. Using data for both posterior fitting and checking can make such diagnostics conservative for some discrepancies. A model can match the average curve yet fail to reproduce the observed spread or the frequency of extreme stress. Conversely, a good posterior predictive check cannot establish causal correctness or out-of-sample performance. Distinguish latent mean checks from new-observation checks and make the grouping structure explicit.
+
+Finally inspect predictive comparison. For two candidates on identical independent units, compute pointwise differences of their log predictive densities. The uncertainty of the difference is based on the variation of those paired differences, not on two independent reported standard errors. PSIS uses importance sampling to approximate a leave-one-out fit; a high Pareto shape estimate can indicate unstable weights. Corrections such as moment matching or exact refits must preserve the data identity, likelihood and target. The package deliberately blocks weights and rankings when diagnostic evidence is insufficient. Do not select the largest ELPD regardless of uncertainty or report a stacking weight as a posterior probability that a mechanism is true. If models are practically indistinguishable on the evaluation target, report that uncertainty and consider scientific plausibility and external validation.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Prior predictive capacity quantiles
+
+**Question.** A positive capacity has prior median 20 and log-SD 0.4. Compute its central 95% prior interval and probability of capacity above 40.
+
+**Solution.** Exponentiate $\log(20)\pm1.96(0.4)$, obtaining [9.1315, 43.804]. The prior probability above 40 is 0.04156.
+
+**Scientific interpretation.** This is a statement about prior scientific assumptions, not observed yield. A prior predictive check also requires the rate, other parameters and observation model.
+
+**Extension for the reader.** Simulate the entire curve over the design; quantify how often it violates an independently justified physical threshold before examining observed outcomes.
+
+### Problem 2: Posterior contrast with shared uncertainty
+
+**Question.** A posterior distribution gives two harvest means with marginal variances 0.25 and 0.36 and covariance 0.20. Compare the SD of the difference with the SD under independent pairing.
+
+**Solution.** The paired variance is 0.21, giving SD 0.45826. Independent pairing gives variance 0.61 and SD 0.78102.
+
+**Scientific interpretation.** Shared block and rate uncertainty can materially affect a contrast. The calculation uses a covariance identity and does not require a Gaussian posterior; a Gaussian interval would require an additional approximation.
+
+**Extension for the reader.** Compute the contrast for each original draw and calculate posterior mass above a practical margin, rather than combining marginal intervals.
+
+### Problem 3: Monte Carlo precision of a benefit probability
+
+**Question.** A posterior indicator of benefit has estimated mean 0.85 and effective sample size 400. Approximate its simulation standard error.
+
+**Solution.** The approximation $\sqrt{0.85(0.15)/400}$ equals 0.017854. Doubling ESS reduces this by a factor of $\sqrt2$, not two.
+
+**Scientific interpretation.** This describes numerical precision of a probability estimate, not uncertainty in the biological effect or calibration of the posterior.
+
+**Extension for the reader.** Estimate ESS for the indicator itself and inspect chain-specific probabilities, especially if the benefit decision is close to a prespecified threshold.
+
+### Problem 4: Predictive comparison uses paired units
+
+**Question.** Four held-out independent units have log predictive density differences 1.2, -0.5, 0.4 and 0.1 between candidate A and candidate B. Compute the ELPD difference and its usual paired standard error.
+
+**Solution.** The sum is 1.2. The sample variance of differences is 0.5; the standard error $\sqrt{4s_d^2}$ is 1.4142.
+
+**Scientific interpretation.** The positive difference is modest relative to the reference error. Four units are insufficient for strong asymptotic conclusions, and this example contains no PSIS diagnostic information.
+
+**Extension for the reader.** Do not assign a mechanistic winner using only the positive difference. Inspect the unit-level contributions, independence, Pareto diagnostics where applicable and external prediction.
+
+### Problem 5: Prior sensitivity with weak information
+
+**Question.** An observation is 2 with known SD 1. Compare normal priors with mean 0 and variances 1 and 100 for its unknown mean.
+
+**Solution.** Posterior means are 1 and 1.9802; posterior variances are 0.5 and 0.9901. The weak data permit material dependence on prior concentration.
+
+**Scientific interpretation.** A narrow posterior under the informative prior is not evidence that the likelihood identifies the parameter well. The conjugate calculation deliberately separates prior information and data information.
+
+**Extension for the reader.** For a growth rate, compare plausible priors on the rate and on its logarithm through their induced physical distributions and prior predictive curves.
+
+### Problem 6: Rank bins with finite simulation size
+
+**Question.** An SBC study uses 99 independent posterior draws per simulation, 500 independent simulated datasets, and ten equal rank bins. What are the expected bin count and marginal bin SD under exact calibration?
+
+**Solution.** There are 100 ranks and each bin has probability 0.1. The expected count is 50, with marginal bin SD 6.7082. The ten counts are multinomial, so they are not mutually independent.
+
+**Scientific interpretation.** A simultaneous reference envelope should account for multiple bins. The marginal standard deviation alone is not a simultaneous acceptance band. Dependence or fitting failures can invalidate the uniform-rank reference.
+
+**Extension for the reader.** Run a known exact posterior as a positive control and a deliberately biased or narrow approximation as negative controls; record all attempted simulations.
+
+
+## Complementary reading for the extended laboratories
+
+- [Stan User’s Guide, Posterior and Prior Predictive Checks](https://mc-stan.org/docs/stan-users-guide/posterior-predictive-checks.html). Prior and posterior checks.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F21 | Bayesian workflow {#fig-f21}
+
+```{r infographic-f21-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F21. Bayesian workflows connect prior assumptions, observations and posterior predictive checks while keeping prior and posterior prediction distinct.", fig.alt="Three-panel conceptual diagram: prior and prior predictive simulation before observing data. likelihood + prior → posterior. posterior predictive simulations compared to observed summaries.", error=FALSE}
+knitr::include_graphics("figures/F21_bayesian_workflow.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F22 | MCMC diagnostic signals {#fig-f22}
+
+```{r infographic-f22-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F22. MCMC diagnostics assess sampling behavior and precision; they do not prove the model is scientifically adequate.", fig.alt="Three-panel conceptual diagram: schematic mixing chains versus separated chains. diagnostic cards for rank-normalized R-hat, bulk/tail ESS and divergent transitions. revise parameterization or sampler and rerun, investigate scientific model.", error=FALSE}
+knitr::include_graphics("figures/F22_mcmc_diagnostic_signals.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F23 | SBC ranks {#fig-f23}
+
+```{r infographic-f23-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F23. Simulation-based calibration uses repeated prior-predictive datasets to test whether posterior ranks behave as expected under the specified model.", fig.alt="Three-panel conceptual diagram: draw parameter from prior, simulate data, fit posterior, compute rank. conceptual roughly uniform rank histogram. conceptual U-shaped and sloped histograms with caution against unique diagnoses.", error=FALSE}
+knitr::include_graphics("figures/F23_sbc_ranks.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F24 | PSIS-LOO {#fig-f24}
+
+```{r infographic-f24-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F24. PSIS-LOO approximates leave-one-out predictive assessment and requires compatible held-out units and diagnostic checks.", fig.alt="Three-panel conceptual diagram: posterior draws by independent held-out unit log-likelihood matrix. PSIS approximation and Pareto-k diagnostic flag. compare predictive scores only with compatible data/units; refit or revise when unreliable.", error=FALSE}
+knitr::include_graphics("figures/F24_psis_loo.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

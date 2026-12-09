@@ -1,0 +1,67 @@
+check,status
+rank 1 0.05,PASS
+rank 1 0.1,PASS
+rank 1 0.2,PASS
+rank 1 0.5,PASS
+rank 4 0.05,PASS
+rank 4 0.1,PASS
+rank 4 0.2,PASS
+rank 4 0.5,PASS
+rank 8 0.05,PASS
+rank 8 0.1,PASS
+rank 8 0.2,PASS
+rank 8 0.5,PASS
+rank 9 0.05,PASS
+rank 9 0.1,PASS
+rank 9 0.2,PASS
+rank 9 0.5,PASS
+rank 18 0.05,PASS
+rank 18 0.1,PASS
+rank 18 0.2,PASS
+rank 18 0.5,PASS
+rank 19 0.05,PASS
+rank 19 0.1,PASS
+rank 19 0.2,PASS
+rank 19 0.5,PASS
+rank 20 0.05,PASS
+rank 20 0.1,PASS
+rank 20 0.2,PASS
+rank 20 0.5,PASS
+rank 39 0.05,PASS
+rank 39 0.1,PASS
+rank 39 0.2,PASS
+rank 39 0.5,PASS
+rank 99 0.05,PASS
+rank 99 0.1,PASS
+rank 99 0.2,PASS
+rank 99 0.5,PASS
+ties,PASS
+unit weighted coverage,PASS
+pooled coverage,PASS
+joint coverage,PASS
+equal joint: coverage within MC tolerance,PASS
+equal random_row: coverage within MC tolerance,PASS
+equal: joint intervals no narrower on average,PASS
+unequal joint: coverage within MC tolerance,PASS
+unequal random_row: coverage within MC tolerance,PASS
+unequal: joint intervals no narrower on average,PASS
+informative_size joint: coverage within MC tolerance,PASS
+informative_size random_row: coverage within MC tolerance,PASS
+informative_size: joint intervals no narrower on average,PASS
+scaled joint: coverage within MC tolerance,PASS
+scaled random_row: coverage within MC tolerance,PASS
+scaled: joint intervals no narrower on average,PASS
+small joint: coverage within MC tolerance,PASS
+joint small: infinite sentinel,PASS
+small random_row: coverage within MC tolerance,PASS
+random_row small: infinite sentinel,PASS
+shift: joint intervals no narrower on average,PASS
+mondrian_low joint: coverage within MC tolerance,PASS
+mondrian_low random_row: coverage within MC tolerance,PASS
+mondrian_low: joint intervals no narrower on average,PASS
+mondrian_high joint: coverage within MC tolerance,PASS
+mondrian_high random_row: coverage within MC tolerance,PASS
+mondrian_high: joint intervals no narrower on average,PASS
+independent refit converged,PASS
+five cluster scores,PASS
+cutoff is maximum,PASS

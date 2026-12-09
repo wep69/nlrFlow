@@ -14,7 +14,10 @@ nl_saemix(
   parameter_names,
   covariate_model = NULL,
   transform_par = rep(0, length(parameter_names)),
-  ...
+  ...,
+  covariates = NULL,
+  model_options = list(),
+  data_options = list()
 )
 }
 \arguments{
@@ -26,7 +29,7 @@ nl_saemix(
 
 \item{id}{Subject/group identifier column.}
 
-\item{predictor}{Predictor column.}
+\item{predictor}{Predictor column names.}
 
 \item{response}{Response column.}
 
@@ -36,7 +39,10 @@ nl_saemix(
 
 \item{transform_par}{Parameter transformations.}
 
-\item{...}{Additional arguments passed to \code{saemixModel} or \code{saemix}.}
+\item{...}{Optional native control list; other arguments must use explicit constructor lists.}
+\item{covariates}{Explicit subject-level covariate column names.}
+\item{model_options}{Named additional arguments for saemixModel.}
+\item{data_options}{Named additional arguments for saemixData.}
 }
 \value{
 A fitted \code{saemix} object wrapped in \code{nlrfit}.
@@ -44,13 +50,22 @@ A fitted \code{saemix} object wrapped in \code{nlrfit}.
 \description{
 Provides a transparent adapter to \code{saemix} for difficult nonlinear mixed-effects models. The user supplies the model function and mapping explicitly because SAEM parameterizations are study-specific.
 }
+\details{Parameter names are supplied at construction; file output is disabled by default. Explicit prediction targets are restricted to stored, aligned constant-error structural-model predictions. Convergence is not certified.}
 \examples{
 \dontrun{
-# Example 1: agronomy repeated growth uses a user-defined logistic function.
-a <- nl_data("agronomy_growth"); # nl_saemix(model_fun,a,psi0,... )
-# Example 2: soil infiltration can use subject/block-specific Vmax.
-s <- nl_data("soil_infiltration"); # nl_saemix(model_fun,s,psi0,... )
-# Example 3: physiology can use plant-level Amax and alpha.
-p <- nl_data("plant_physiology_light"); # nl_saemix(model_fun,p,psi0,... )
+# Repeated growth, log-normal amplitude and rate.
+d <- data.frame(id=rep(1:12,each=8),x=rep(1:8,12))
+d$y <- exp(2+0.1*sin(d$id))*(1-exp(-0.4*d$x))+0.05*cos(seq_len(nrow(d)))
+fun <- function(psi,id,xidep) psi[id,1]*(1-exp(-psi[id,2]*xidep[,1]))
+ctl <- list(seed=42,save=FALSE,save.graphs=FALSE,displayProgress=FALSE)
+a <- nl_saemix(fun,d,matrix(c(7,0.4),1),"id","x","y",c("A","k"),transform_par=c(1,1),control=ctl)
+# Saturation: additive Gaussian amplitude, positive half-saturation.
+s <- d; s$y <- (8+0.3*sin(s$id))*s$x/(3+s$x)+0.05*cos(seq_len(nrow(s)))
+f <- function(psi,id,xidep) psi[id,1]*xidep[,1]/(psi[id,2]+xidep[,1])
+b <- nl_saemix(f,s,matrix(c(8,3),1),"id","x","y",c("Vmax","Km"),transform_par=c(0,1),control=ctl)
+# Exponential response with a specified diagonal random covariance.
+e <- d; e$y <- exp(1+0.1*sin(e$id)+0.2*e$x)+0.05*cos(seq_len(nrow(e)))
+f <- function(psi,id,xidep) exp(psi[id,1]+psi[id,2]*xidep[,1])
+c <- nl_saemix(f,e,matrix(c(1,0.2),1),"id","x","y",c("a","b"),control=ctl,model_options=list(covariance.model=diag(2)))
 }
 }

@@ -1,4 +1,7 @@
 ---
+resource_files:
+  - figures/F19_bootstrap_units.png
+  - figures/F20_confidence_versus_prediction.png
 title: "Bootstrap and nonlinear uncertainty"
 output: rmarkdown::html_vignette
 vignette: >
@@ -12,10 +15,252 @@ knitr::opts_chunk$set(collapse=TRUE, comment="#>")
 library(nlrFlow)
 ```
 
-```{r}
+## Learning objectives and prerequisites
+
+After the classical tutorials, readers should distinguish sampling units, define a resampling law, interpret parameter and prediction intervals, and audit a failed nonlinear refit. Basic familiarity with NLS and experimental randomization is required.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
+
+The okra means are an illustration of the interface, not independent raw experimental units. The following small bootstrap is a smoke example only; its interval cannot be interpreted as design-valid inference without verified sampling provenance.
+
+```{r eval=FALSE}
 okra <- nl_data("okra_growth_means")
 f <- nl_fit(data=okra,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
 b <- nl_boot(f,R=50,type="residual",seed=10)
 nl_confint(f,"bootstrap",boot=b)
 nl_predict(f,interval="confidence",boot=b)
 ```
+
+## Practical relevance of estimated effects (11D)
+
+The smallest effect of agronomic interest must be justified before examining
+outcomes, in the same units as the contrast. A nonsignificant difference from
+zero is not evidence of equivalence. TOST uses two one-sided tests, requiring
+both to reject. Noninferiority is a separate directional claim. For a common
+fit, pass `nl_curve_contrast(...)$wald` (on its analysis scale) and prespecified
+margins; do not use the exponentiated ratio estimates with log-scale errors.
+
+```{r}
+d <- data.frame(estimate=c(.05,.05,.8),se=c(.04,.5,.1),df=30,
+                row.names=c("precise","imprecise","large"))
+nl_practical_effect(d,-.3,.3,prespecified=TRUE)$summary
+```
+
+The default Holm adjustment covers all five claims for each effect. Report
+the unadjusted pointwise intervals separately from adjusted decisions; these
+are not simultaneous confidence intervals. Wald inference is conditional on
+valid standard errors, reference degrees of freedom and local approximation.
+For smaller-is-better outcomes reverse the contrast. See [Lakens (2017)](https://doi.org/10.1177/1948550617697177).
+
+
+## From a fitted curve to a sampling distribution
+
+A point estimate answers a question about the observed sample. A bootstrap distribution approximates the distribution of an estimator under an explicitly chosen repeated-sampling mechanism. For a nonlinear response $\mu_i=f(x_i,\theta)$, a change in one observation can change the entire curve, its asymptote and its rate jointly. Resampling fitted coefficients separately destroys that dependence. Instead, each bootstrap replicate constructs a new dataset and refits the same estimator with the declared protocol. A confidence interval for a derived dose must be calculated from the dose within each replicate, not by substituting marginal endpoints of its component coefficients.
+
+Case resampling draws observation pairs and changes the empirical distribution of predictors. It approximates random-design sampling when independent rows are the sampling units. Residual resampling keeps the predictor design fixed and adds sampled centered residuals to the fitted mean. Its simplest form assumes exchangeable errors of comparable variance. A parametric bootstrap draws from an explicit error model, and its accuracy depends on that model. Inverse-variance weights require resampling standardized residuals and returning to the response scale; raw residuals cannot be shuffled as if they had constant variance. A wild bootstrap uses zero-mean, unit-variance multipliers to maintain heterogeneity under the working design. Its multiplier law and leverage correction matter for small samples. Neither method repairs an incorrect mean function.
+
+## Laboratory: choose the experimental unit before choosing the bootstrap
+
+Consider 12 independently randomized plots, each measured on six dates. Sampling 72 rows breaks the plot trajectories. Sampling 12 whole plots preserves the observations and within-plot association. If treatments were assigned within blocks, the resampling should also reflect the randomization and the target population of blocks or plots. A hierarchy with subsampling within plots may require more than one resampling stage. For an irregular single temporal series, a moving-block procedure is not automatically valid: time spacing, approximate stationarity, block length and the forecasting target must be justified. The package provides specialized routes subject to its design contracts; inspect `?nl_boot` and record the chosen unit, not merely the option name.
+
+```{r bootstrap-independent, eval=FALSE}
+set.seed(1208)
+d <- data.frame(x=rep(seq(1,20,length.out=15),each=3))
+d$y <- 10*d$x/(4+d$x)+rnorm(nrow(d),0,.25)
+f <- nl_fit(y~A*x/(K+x),d,start=list(A=9,K=3),engine="nls")
+b1 <- nl_boot(f,R=999,type="case",seed=1208)
+b2 <- nl_boot(f,R=999,type="residual",seed=1209)
+b3 <- nl_boot(f,R=999,type="parametric",seed=1210)
+nl_confint(f,method="bootstrap",boot=b2)
+```
+
+These are different sampling models on the same synthetic independent dataset, not three independent experiments. Case resampling can omit informative high-dose observations, producing highly asymmetric parameter estimates. Record the number of attempted and accepted fits, messages, invalid derived quantities and any change to starts. Dropping hard fits can remove exactly the replicates that express the greatest uncertainty. A low success fraction requires investigation, not a narrower interval calculated on a convenient subset. For reproducibility, keep a fixed seed, software versions and original row identifiers. A final analysis should assess Monte Carlo precision by repeating independent bootstrap batches or increasing the number of attempts; 50 replicates are insufficient for precise tail quantiles.
+
+## Worked calculation: dependence and interval width
+
+Suppose a plot supplies six observations with variance 4 and pairwise intraplot correlation 0.4. For a balanced sample with 12 independent plots, the grand mean variance is $4[1+5(0.4)]/72=1/6$. Treating rows as independent gives $4/72=1/18$. The resulting standard error is too small by a factor of $\sqrt{3}$. This calculation is exact for the stated covariance model, not an estimate of bootstrap performance on an observed trial.
+
+```{r bootstrap-design-reference}
+m <- 6; G <- 12; rho <- .4; sig2 <- 4
+V <- matrix(sig2*rho,m,m); diag(V) <- sig2
+vmean <- sum(V)/(G*m^2)
+stopifnot(all.equal(vmean,1/6))
+sqrt(vmean/(sig2/(G*m)))
+```
+
+For independent Gaussian future errors with variance 4 and fitted mean variance 0.25, the prediction variance is 4.25, compared with 0.25 for the fitted mean. This simple additive identity does not hold without the assumed independence. A bootstrap prediction distribution must reproduce the future observation mechanism, not merely the fitted means. A new plot may also involve a new random effect.
+
+## Solved exercises and interpretation
+
+**Exercise 1.** A soil incubation trial has 20 cores, each analyzed twice. Which unit should be sampled for inference about cores? Sample cores with both technical analyses; resampling assays separately treats measurement repetition as biological replication.
+
+**Exercise 2.** A fitted saturation dose is undefined in 8% of replicates. Can the remaining 92% establish a finite two-sided interval? Not without defining the scientific target and explaining the missing mass. A finite interval conditional on successful dose calculation answers a different question. Report the failure probability, inspect the parameter domain, and assess a boundary or one-sided interpretation.
+
+**Exercise 3.** The case and residual bootstrap disagree on the interval for the asymptote. Which wins? Neither by default. Check random versus fixed predictor design, leverage, heteroscedasticity, support for saturation and failed replicates. Compare against a design-consistent parametric simulation. Choose the law before looking at interval widths.
+
+## Figure briefs and further study
+
+Planned F19: show a row bootstrap that breaks trajectories beside a whole-plot resample preserving IDs; label both as conceptual. Planned F20: show conditional mean uncertainty and the larger future-observation uncertainty under a specified additive error model. The corresponding core illustrations are available in the gallery below; the brief can be used as an extension exercise. Continue with the diagnostics and design-aware prediction tutorials; the phase 06 reference scripts supply independent mathematical checks, not native bootstrap certification.
+
+## A sampling-law decision tree for agricultural trials
+
+### Start with the experiment, not the bootstrap menu
+
+Suppose the research team wants the uncertainty of the difference in maximum growth rate between two maize cultivars. The estimand is a function of parameters from two curves, not a difference between two independently calculated confidence limits. If plots were randomized within blocks and plants were repeatedly measured, the sampling variation may arise from blocks, plots, plants and measurement errors. These components are not necessarily interchangeable. Resampling a plant from a plot while ignoring the shared plot treatment creates an artificial randomization. If blocks are fixed environmental strata, sampling blocks with replacement may also change the intended target. A defensible protocol describes the target population and randomization before proposing an exchangeable sampling unit. 
+
+For the fixed experimental design, a parametric residual generator can condition on treatment and dose. For a random sample of farms, a cluster bootstrap that samples entire farms is more natural, provided farms are independent. For a stratified design with different sampling probabilities, use a method reflecting those probabilities; sampling equal numbers from every treatment without explanation changes the empirical distribution. In all cases, assign unique bootstrap IDs to duplicate clusters when a model includes grouping factors. The same original cluster sampled twice represents two bootstrap copies, not additional measurements from a single latent effect. This is especially important if the refitting engine uses group identities to estimate random effects or correlation. The current `nl_boot()` adapter does not promise arbitrary nested or crossed resampling. Check its manual and use a custom external resampling loop when the design is outside that contract.
+
+### Derive a conditional sampling law
+
+Write the fitted observation model as $Y_i=\widehat\mu_i+\widehat\sigma_i Z_i$ with centered unit-variance errors. If the errors are independent and the fitted variance law is credible, draw new $Z_i$ from the specified standardized distribution. If using empirical standardized residuals, subtract their mean before resampling; this prevents a systematic shift of the synthetic responses. Reapply the scale $\widehat\sigma_i$ at each target observation. If the original fit uses precision weights proportional to $1/\sigma_i^2$, preserve that convention in the refit. Resampling raw residuals from a high-variance dose onto a low-variance dose can distort both the mean estimate and its precision. A covariance matrix with nonzero off-diagonal entries requires a joint residual generator or a justified block procedure. The familiar Cholesky construction $e^*=Lz$ with $LL^\mathsf{T}=\widehat\Sigma$ generates the assumed covariance for independent standardized components. It is not a nonparametric repair of an inappropriate covariance model.
+
+For a wild bootstrap, let each centered residual be multiplied by an independently generated weight with mean zero and variance one. Conditional on the original residual, its generated variance equals the squared residual. This helps retain heterogeneity across the design. A common multiplier for all measurements in a cluster creates a different dependence structure. Leverage adjustment and small-sample choice of multipliers must be justified separately. One should not claim design-valid inference from a wild bootstrap simply because the original residual plot looked heteroscedastic. A poor nonlinear mean, informative missingness or unmodeled spatial dependence remains a scientific problem.
+
+### Propagate uncertainty to a characteristic, not merely a coefficient
+
+For the Gompertz curve $y=A\exp[-\exp\{-k(t-t_m)\}]$, the maximum absolute growth rate is $Ak/e$. For two treatments use the same bootstrap replication to evaluate the difference of their maximum rates whenever they arise from the same fitted model. A paired contrast retains shared covariance from common blocks or parameters. If a replicate has an invalid rate or asymptote, the derived quantity is undefined. Record this separately from a failed optimizer; discarding every negative or extreme derived quantity changes the reported distribution unless the constraint belongs to the estimator. The same principle applies to the economic optimum at a dose boundary. A replicate that places the optimum at zero is a legitimate decision outcome, not a failed fit. If many replicates place the optimum at the largest investigated dose, report the probability mass at the boundary and the limited support for an interior optimum.
+
+A percentile interval uses the empirical quantiles of the statistic. A basic interval reflects the percentile endpoints about the observed statistic. Neither guarantees nominal coverage for weakly identified, constrained or highly biased estimators. A studentized interval additionally requires a reliable standard error in each replication. The bias-corrected and accelerated interval uses bias and acceleration corrections whose assumptions can fail at nonsmooth landmarks. Do not state that every variant is supported by the package. Its documented methods and returned failure records define what may be computed directly; other methods can be studied as external extensions.
+
+## Worked laboratory: a paired, nonlinear contrast
+
+The following small base-R exercise is intentionally independent of the optional backends. Consider two curves from the same experiment, with jointly varying $A_1,A_2$ and a common positive rate $k$. The artificial vectors represent five refits, not draws from an actual trial. Calculate each treatment's maximum growth rate and the contrast before summarizing. Compare this with the same calculation after reversing the order of the second treatment's amplitudes. The marginal samples of amplitudes are unchanged, but their relationship has been destroyed. This is a useful negative control for a reporting pipeline: sorting coefficients separately should never be a step in joint propagation.
+
+```{r r2-paired-bootstrap-reference}
+A1 <- c(18,19,20,21,22); A2 <- A1+c(2,2.1,2.2,2.1,2)
+k <- c(.25,.28,.30,.32,.35)
+g1 <- A1*k/exp(1); g2 <- A2*k/exp(1)
+paired <- g2-g1
+unpaired <- rev(A2)*k/exp(1)-g1
+stopifnot(all.equal(paired,(A2-A1)*k/exp(1)))
+c(paired_sd=sd(paired),broken_pairing_sd=sd(unpaired))
+```
+
+In a real bootstrap, the ordering represents a replicate identifier. Keep it alongside the parameters, treatment labels and status codes. The standard deviations here describe five synthetic reference contrasts; they are not precise uncertainty estimates. For a real trial, increase the number of attempted replicates and inspect how tail quantiles stabilize across batches. A useful output is a table of the median and tail quantiles together with a count of failures and a record of the chosen estimator. If the target is a future observation rather than a latent mean, generate future observation error in the same replicate using the observation model, without adding the original fitted residual twice. If the target is a new cluster, simulate its random effects as well where the model supports that target. These distinctions make the prediction interval wider for specific reasons, not as a generic penalty for uncertainty.
+
+## Troubleshooting the refit sequence
+
+First reproduce the original estimator under the same starts, bounds, objective and scaling. An attempt with altered tuning or a different optimizer may be useful as a prespecified recovery step, but it should not silently enter the reference distribution as an equivalent fit if it changes the estimator. Keep the sequence of attempts in a ledger. Record the index of sampled units or the simulated random seed, the reason for the initial failure, whether the retry preserved the same dataset and the final status. A retry using new simulated data is a new attempt, not a repair of the previous replicate.
+
+Second, inspect the relationship between failure and design. In a dose-response example, failures may concentrate in bootstrap samples that omit high-dose information. In a growth experiment, they may occur where few late observations remain. In a hierarchical trial, a singular variance estimate may be induced by resampling too few clusters. Report the pattern before considering a change of design or estimator. A failure rate of 1% can be important if the lost replicates occupy an extreme tail. Conversely, not every convergence warning means the fitted curve is useless; compare the objective, constraints and scientific quantities against the predeclared acceptance rules.
+
+Third, distinguish uncertainty in the sampled data from numerical Monte Carlo uncertainty in the estimated bootstrap distribution. For a 2.5% tail probability and $B=999$ independent successful replications, the expected count is about 25. The binomial standard deviation of the count is about 4.94. This gives a sense of uncertainty in the empirical tail probability, not a direct standard error for the corresponding quantile, which also depends on the local density. The number of replicates must be selected according to the desired precision. The reproducibility record should identify the RNG settings, seeds, software versions, and the bootstrap type. Two runs with different seeds can reveal simulation variability, while using the same seed to reproduce a defect is appropriate for debugging.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Comparing two measurement budgets
+
+**Question.** A breeding program has resources for 60 readings. Design A measures 20 independent plants three times; design B measures 10 independent plants six times. Suppose within-plant residual variance is 9 and intraplant correlation is 0.4. Compare the standard errors of an overall mean under equal observation weights.
+
+**Solution.** The variance is $9[1+(m-1)0.4]/60$. The two standard errors are 0.51962 and 0.67082. The independent plant count changes information even though the total number of readings is identical.
+
+**Scientific interpretation.** This calculation isolates dependence under a compound-symmetry model. Nonlinear growth parameters also depend on the dates of measurements, so the smaller mean standard error is not proof of the better growth-curve design.
+
+**Extension for the reader.** Explain how you would compare the two budgets for an inflection-time estimand. Simulate trajectories at the actual dates, refit the same model and compare the precision and failure patterns at the plant level.
+
+### Problem 2: Unequal plot sizes change the estimand
+
+**Question.** Three independent plots contribute 2, 4 and 8 measurements with means 4, 6 and 10. Compute the row-weighted mean and the mean of the plot means. Which quantity is appropriate for a randomly sampled plot?
+
+**Solution.** The first is $(2\times4+4\times6+8\times10)/14=8$; the second is $(4+6+10)/3=6.6667$. For a randomly selected plot with equal inclusion probabilities, the second target weights plots equally.
+
+**Scientific interpretation.** A cluster bootstrap that preserves all rows can still estimate a row-weighted statistic if the fitting procedure uses row weights. Correct resampling alone does not change the estimand.
+
+**Extension for the reader.** If plot size is itself associated with a treatment response, describe that association and predeclare whether the target represents a plant or a plot. A design-weighted estimator may be necessary.
+
+### Problem 3: Residual scale under two fertilizer doses
+
+**Question.** A fixed-design trial has fitted mean 3 at one dose and 9 at another, with known residual SDs 0.3 and 0.9. The observed residual at the second dose is 0.6. What is the corresponding standardized residual and what perturbation would it generate at the first dose?
+
+**Solution.** The standardized residual is $0.6/0.9=2/3$. Reapplying the first-dose scale yields $0.3(2/3)=0.2$. A raw residual shuffle would instead add 0.6 to the first dose, three times as much.
+
+**Scientific interpretation.** The example assumes a common standardized error law. If the standardized residual distributions differ in shape across doses, the generator is still misspecified. Residual centering and leverage corrections also affect the resampling law.
+
+**Extension for the reader.** Extend the calculation to a covariance model for repeated dates. Generate a joint standardized vector and apply the Cholesky factor, not separate marginal resampling of correlated residuals.
+
+### Problem 4: Percentile and basic intervals answer with different endpoints
+
+**Question.** A dose optimum is estimated at 45. A bootstrap distribution has empirical 2.5% and 97.5% quantiles of 28 and 70. Compute the percentile interval and the reflected basic interval.
+
+**Solution.** The percentile interval is [28,70]. The basic interval is $[2(45)-70,2(45)-28]=[20,62]$. The displacement reflects the skewness or bias of the bootstrap distribution relative to the observed estimate.
+
+**Scientific interpretation.** A basic interval can violate a physical dose constraint. Truncating it at zero is not generally a coverage-preserving remedy. An asymmetric distribution may arise from a flat optimum or weakly identified rate, not only from sampling bias.
+
+**Extension for the reader.** Inspect the distribution of the optimum and the fraction at each dose boundary before selecting an interval. Do not choose the narrower interval after seeing both results.
+
+### Problem 5: Monte Carlo precision in a boundary decision
+
+**Question.** In 2,000 attempted refits, 1,850 are accepted; among accepted fits 370 put the economic optimum at the maximum studied dose. Calculate the conditional frequency and the range of all-attempt frequencies if the 150 failures could have either boundary status.
+
+**Solution.** The accepted-fit frequency is $370/1850=0.20$. The all-attempt fraction can range from $370/2000=0.185$ to $(370+150)/2000=0.26$ if the unobserved statuses could take either value.
+
+**Scientific interpretation.** These are worst-case bounds for a binary status, not a confidence interval. They show the information lost when failed attempts are ignored. The status of the missing estimates is unknown, so an accepted-only proportion must be labeled.
+
+**Extension for the reader.** Trace failures to missing design support, invalid parameter values or optimizer limits. Improve the estimator or simulation design before treating the accepted distribution as representative.
+
+### Problem 6: Quantile of a derived quantity is not a function of quantiles
+
+**Question.** Five paired synthetic draws have amplitudes 18, 19, 20, 21, 22 and rates 0.35, 0.32, 0.30, 0.28, 0.25. Compare the largest paired product with the product of marginal maxima.
+
+**Solution.** The maximum paired product is 6.3; the product of maxima is $22(0.35)=7.7$. Divide by $e$ for maximum Gompertz growth rate. The latter uses two different draws.
+
+**Scientific interpretation.** Marginal interval endpoints cannot be combined as though jointly observed. Dependence among fitted parameters often reflects compensating directions in nonlinear curves. Breaking that dependence can produce an impossible derived quantity.
+
+**Extension for the reader.** Repeat with a dose optimum that depends on the logarithm of a price-rate ratio. Keep invalid cases and boundary solutions in a ledger, because they carry different meanings.
+
+### Problem 7: A block-aware paired contrast
+
+**Question.** In a randomized complete-block experiment, four block-level paired treatment differences in a reference response are 1, 2, 0 and 3. Determine the mean and its ordinary standard error assuming independent blocks.
+
+**Solution.** The mean is 1.5 and the sample standard deviation is 1.291; the standard error is 0.6455. A bootstrap for a population of blocks would sample complete paired blocks.
+
+**Scientific interpretation.** The four block contrasts are a deliberately simplified reference. If the target conditions on these particular blocks, a random-block sampling law may not be appropriate. Distinguish randomization-based and superpopulation uncertainty.
+
+**Extension for the reader.** For a nonlinear response contrast estimated jointly across doses, resample or simulate at the design level and refit the entire curve model. Do not bootstrap the published curve endpoints as independent observations.
+
+### Problem 8: Forecast error versus mean error
+
+**Question.** At a future time, an estimated conditional mean has variance 0.16. A new measurement from an independent plant has residual variance 0.64 and an additional random plant deviation with variance 0.25 on the response scale. Assume these components are independent and additive.
+
+**Solution.** The variance of a future observation is $0.16+0.64+0.25=1.05$, with SD 1.0247. The uncertainty in the estimated mean alone has SD 0.4. The prediction target determines which components enter.
+
+**Scientific interpretation.** This additive example is not a generic rule for nonlinear random parameters. Their effects may depend on time, and covariance can contribute cross terms. Simulate the appropriate population and observation model jointly.
+
+**Extension for the reader.** Explain why a residual bootstrap for a fixed-effect mean is insufficient by itself to predict a new random plant. Identify the additional model and data needed to quantify that variation.
+
+## A simulation study of interval coverage as a teaching project
+
+A bootstrap exercise with one dataset estimates a distribution conditional on that dataset. It cannot demonstrate the repeated-sampling coverage of an interval. To study coverage, define an outer data-generating experiment and an inner bootstrap algorithm. For example, generate independent plants measured at a fixed set of times from a logistic curve with known parameters and plant-specific deviations. Choose a target such as the population-averaged response at a fixed harvest time, rather than an ambiguous combination of individual parameters. For each outer dataset, fit the declared model, construct the interval using a specified inner resampling law, and record whether the true target is included. Do not count only the successful outer datasets as though failures had never occurred. Report the unconditional attempt rate, conditional coverage among intervals obtained, and the fraction of experiments for which no interval was produced. This allows the reader to assess both inferential accuracy and computational usability.
+
+Compare three designs using the same generating parameters: independent observations, repeated measurements with independent plant-level deviations, and repeated measurements with serially correlated errors. In the independent case, a case or correctly specified residual bootstrap may be reasonable. In the second case, preserving whole plant trajectories can address the independent-unit structure. In the third, a parametric generator needs both plant and temporal covariance. A simulation study may use methods outside the package's current refitting contract, but the distinction between an external method and a directly supported call must remain explicit. Select the number of outer replications according to the desired precision: for a true coverage near 0.95, the binomial Monte Carlo SE with 1,000 independent outer datasets is about 0.0069. Coverage close to 0.95 in one scenario does not certify other designs. Also report interval width and boundary behavior, because a trivially wide interval can achieve excellent coverage without useful precision. Archive simulation seeds, design, true quantities, and attempt-level records before drawing conclusions.
+
+When publishing the simulation, distinguish the number of outer experiments from the number of inner bootstrap replicates. A large inner count does not compensate for a small number of outer experiments in estimating coverage. Conversely, many outer experiments with very few inner replicates can produce unstable interval endpoints. For a reproducible teaching assignment, run a small smoke test first, record all failures, then increase both counts according to the precision requirement. The final comparison must use the same truth and evaluation rule for every method. Store the entire coverage indicator and interval-width distribution rather than only an average.
+
+
+## Complementary reading for the extended laboratories
+
+- [Efron and Tibshirani (1993), An Introduction to the Bootstrap](https://doi.org/10.1007/978-1-4899-4541-9). Sampling-law and bootstrap foundations.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F19 | Bootstrap units {#fig-f19}
+
+```{r infographic-f19-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F19. Bootstrap resampling should follow the independent sampling unit and preserve the dependence structure required by the analysis.", fig.alt="Three-panel conceptual diagram: individual row resampling for independent rows. cluster resampling with complete trajectories, repeated clusters identified as separate sampled copies. repeat fit and derived quantity, count failures.", error=FALSE}
+knitr::include_graphics("figures/F19_bootstrap_units.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+### F20 | Confidence versus prediction {#fig-f20}
+
+```{r infographic-f20-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F20. Uncertainty about a conditional mean differs from uncertainty about a future observation; the method and target must be specified.", fig.alt="Three-panel conceptual diagram: mean curve with narrow illustrative mean-confidence band. same mean curve plus wider future-observation prediction band under a common Gaussian illustration. separate conformal interval box labelled marginal coverage under exchangeability.", error=FALSE}
+knitr::include_graphics("figures/F20_confidence_versus_prediction.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

@@ -1,0 +1,4 @@
+function,scenario,acceptance,status
+nl_migrate_fit,current fit,Idempotence; retain fit identity and point predictions,Documented; NOT RUN
+nl_migrate_fit,trusted RDS restoration,Same native coefficients and predictions; no certification,Documented; NOT RUN
+nl_migrate_fit,declared design,Preserve original inference restriction,Documented; NOT RUN

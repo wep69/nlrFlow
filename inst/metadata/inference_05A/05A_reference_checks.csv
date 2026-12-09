@@ -1,0 +1,101 @@
+case,method,check,max_absolute_error,scaled_error,tolerance,status,scope
+linear_iid,model,local covariance vs Statsmodels,2.168404344971009e-19,1.4070149024107836e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,model,common weight multiplier invariance,2.168404344971009e-19,1.4070149024107836e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,model,parameter scale equivariance,4.607859233063394e-19,2.9899066676229153e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC0,local covariance vs Statsmodels,6.505213034913027e-19,6.422125605497713e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,HC0,common weight multiplier invariance,6.505213034913027e-19,6.422125605497709e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC0,parameter scale equivariance,6.505213034913027e-19,6.422125605497709e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC1,local covariance vs Statsmodels,6.505213034913027e-19,6.368607892118565e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,HC1,common weight multiplier invariance,8.673617379884035e-19,8.491477189491414e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC1,parameter scale equivariance,6.505213034913027e-19,6.368607892118561e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC2,local covariance vs Statsmodels,8.673617379884035e-19,8.4706342320182655e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,HC2,common weight multiplier invariance,8.673617379884035e-19,8.470634232018259e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC2,parameter scale equivariance,8.673617379884035e-19,8.470634232018259e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC3,local covariance vs Statsmodels,6.505213034913027e-19,6.284489640597532e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,HC3,common weight multiplier invariance,8.673617379884035e-19,8.379319520796704e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC3,parameter scale equivariance,4.336808689942018e-19,4.189659760398352e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,CR0,local covariance vs Statsmodels,2.846030702774449e-19,4.0328048292158302e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,CR0,common weight multiplier invariance,6.505213034913027e-19,9.21783960963618e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,CR0,parameter scale equivariance,4.336808689942018e-19,6.145226406424121e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,CR1,local covariance vs Statsmodels,2.981555974335137e-19,4.0318674036395365e-16,1e-07,PASS,Independent Python; R NOT RUN
+linear_iid,CR1,common weight multiplier invariance,8.673617379884035e-19,1.172906881058774e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,CR1,parameter scale equivariance,3.2526065174565133e-19,4.3984008039704025e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,leverage,sum of diagonal hat values,1.3322676295501878e-15,6.661338147750939e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,CR1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,HC1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+linear_iid,model,rank and covariance geometry,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,model,local covariance vs Statsmodels,7.37257477290143e-18,2.431514914414733e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,model,common weight multiplier invariance,3.469446951953614e-18,1.1442423126657539e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,model,parameter scale equivariance,3.903127820947816e-18,1.287272601748973e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC0,local covariance vs Statsmodels,4.553649124439119e-18,2.5756275595951767e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,HC0,common weight multiplier invariance,2.8189256484623115e-18,1.5944361083208195e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC0,parameter scale equivariance,1.734723475976807e-18,9.811914512743506e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC1,local covariance vs Statsmodels,4.553649124439119e-18,2.5541639965985502e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,HC1,common weight multiplier invariance,2.8189256484623115e-18,1.5811491407514794e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC1,parameter scale equivariance,1.734723475976807e-18,9.730148558470642e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC2,local covariance vs Statsmodels,4.553649124439119e-18,2.549035012161229e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,HC2,common weight multiplier invariance,2.6020852139652106e-18,1.4565914355206985e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC2,parameter scale equivariance,2.168404344971009e-18,1.2138261962672488e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC3,local covariance vs Statsmodels,4.7704895589362195e-18,2.642787717608063e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,HC3,common weight multiplier invariance,2.3852447794681098e-18,1.3213938588040282e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC3,parameter scale equivariance,1.951563910473908e-18,1.0811404299305684e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,CR0,local covariance vs Statsmodels,2.6020852139652106e-18,1.638201661921612e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,CR0,common weight multiplier invariance,2.3852447794681098e-18,1.5016848567614754e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,CR0,parameter scale equivariance,1.0842021724855044e-18,6.825840258006707e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,CR1,local covariance vs Statsmodels,3.0357660829594124e-18,1.8239368689421296e-15,1e-07,PASS,Independent Python; R NOT RUN
+linear_weighted,CR1,common weight multiplier invariance,3.0357660829594124e-18,1.8239368689421265e-15,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,CR1,parameter scale equivariance,1.3010426069826053e-18,7.816872295466257e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,leverage,sum of diagonal hat values,6.661338147750939e-16,3.3306690738754696e-16,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,CR1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,HC1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+linear_weighted,model,rank and covariance geometry,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,model,local covariance vs Statsmodels,1.5178830414797062e-18,1.2916912500257929e-15,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,model,common weight multiplier invariance,3.0357660829594124e-18,2.5833825000515853e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,model,parameter scale equivariance,1.3010426069826053e-18,1.1071639285935366e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC0,local covariance vs Statsmodels,2.1180973641676815e-15,1.6489112841507267e-12,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC0,common weight multiplier invariance,6.505213034913027e-19,5.064223845680116e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC0,parameter scale equivariance,1.0842021724855044e-18,8.440373076133526e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC1,local covariance vs Statsmodels,2.1358782797964437e-15,1.6488972168622664e-12,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC1,common weight multiplier invariance,6.505213034913027e-19,5.022021980299447e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC1,parameter scale equivariance,8.673617379884035e-19,6.69602930706593e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC2,local covariance vs Statsmodels,2.1313246306720046e-15,1.6434905230433897e-12,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC2,common weight multiplier invariance,8.673617379884035e-19,6.688332579290226e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC2,parameter scale equivariance,1.5178830414797062e-18,1.1704582013757896e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC3,local covariance vs Statsmodels,2.144768737610825e-15,1.6381813142484305e-12,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC3,common weight multiplier invariance,6.505213034913027e-19,4.968702803309415e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC3,parameter scale equivariance,1.0842021724855044e-18,8.281171338849026e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR0,local covariance vs Statsmodels,1.8865117801247777e-17,1.392272813829624e-14,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR0,common weight multiplier invariance,2.168404344971009e-19,1.6003135791145327e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR0,parameter scale equivariance,4.336808689942018e-19,3.2006271582290654e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR1,local covariance vs Statsmodels,1.973247953923618e-17,1.389767441455069e-14,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR1,common weight multiplier invariance,1.0842021724855044e-19,7.636084843159827e-17,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR1,parameter scale equivariance,6.505213034913027e-19,4.581650905895895e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,leverage,sum of diagonal hat values,6.661338147750939e-16,3.3306690738754696e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,CR1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,HC1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_iid,model,rank and covariance geometry,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,model,local covariance vs Statsmodels,2.168404344971009e-19,1.7908400005576461e-16,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,model,common weight multiplier invariance,4.119968255444917e-18,3.402596001059527e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,model,parameter scale equivariance,1.0842021724855044e-18,8.95420000278823e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC0,local covariance vs Statsmodels,2.0123226002199956e-14,1.9007533290976725e-11,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC0,common weight multiplier invariance,1.0842021724855044e-18,1.0240907141730786e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC0,parameter scale equivariance,5.421010862427522e-19,5.120453570865393e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC1,local covariance vs Statsmodels,2.0292144700673198e-14,1.9007360902373177e-11,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC1,common weight multiplier invariance,1.0842021724855044e-18,1.0155566248883031e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC1,parameter scale equivariance,5.421010862427522e-19,5.077783124441516e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC2,local covariance vs Statsmodels,2.0292578381542192e-14,1.8962928977098615e-11,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC2,common weight multiplier invariance,1.1926223897340549e-18,1.1144770885312519e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC2,parameter scale equivariance,6.505213034913027e-19,6.078965937443192e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC3,local covariance vs Statsmodels,2.0463665484360405e-14,1.8918587356783222e-11,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC3,common weight multiplier invariance,1.0842021724855044e-18,1.0023411264538811e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC3,parameter scale equivariance,4.336808689942018e-19,4.0093645058155246e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR0,local covariance vs Statsmodels,5.5294310796760726e-18,6.799061979513402e-15,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR0,common weight multiplier invariance,1.0842021724855044e-18,1.333149407747735e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR0,parameter scale equivariance,3.2526065174565133e-19,3.999448223243205e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR1,local covariance vs Statsmodels,5.637851296924623e-18,6.61573069415228e-15,1e-07,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR1,common weight multiplier invariance,1.0842021724855044e-18,1.2722559027216005e-15,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR1,parameter scale equivariance,4.336808689942018e-19,5.089023610886403e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,leverage,sum of diagonal hat values,6.661338147750939e-16,3.3306690738754696e-16,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,CR1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,HC1,finite sample factor,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN
+nonlinear_weighted_cluster,model,rank and covariance geometry,0.0,0.0,1e-08,PASS,Independent Python; R NOT RUN

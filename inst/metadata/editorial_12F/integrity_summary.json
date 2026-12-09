@@ -1,0 +1,17 @@
+{
+  "base_files": 988,
+  "modified": 15,
+  "added_including_summary": 25,
+  "removed": 0,
+  "total_including_summary": 1013,
+  "static_checks": 46,
+  "reference_checks": 62,
+  "replayed_checks": 320,
+  "words_before": 2079,
+  "words_after": 7663,
+  "r_chunks_before": 25,
+  "r_chunks_after": 35,
+  "worked_problems_added": 18,
+  "within_guide": 0,
+  "note": "change_manifest excludes itself and integrity_summary; counts include both. Native NOT RUN."
+}

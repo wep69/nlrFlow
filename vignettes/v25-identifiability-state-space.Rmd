@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F28_parameter_identifiability.png
 title: "Structural Identifiability Screens and Stochastic State-Space Models"
 output: rmarkdown::html_vignette
 bibliography: references.bib
@@ -10,7 +12,15 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse=TRUE, comment="#>")
+library(nlrFlow)
 ```
+
+## Learning objectives and prerequisites
+
+Readers should distinguish structural and practical identifiability, deterministic and stochastic state trajectories, prediction and filtering, and process versus observation noise. Familiarity with Jacobians and Gaussian conditional distributions is recommended.
+
+**Execution status:** the added teaching calculations have independent numerical references; all R chunks and optional backends await native validation. Chunks marked `eval=FALSE` require deliberate execution and inspection; their output is not reported as observed. Simulations are pedagogical, not field evidence.
+
 
 # Local structural screening
 
@@ -27,21 +37,276 @@ f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_structural_identi
 The optional `ctsmTMB` backend separates stochastic state evolution from measurement error. This is preferable to absorbing all temporal variation into an iid residual whenever process variability is scientifically meaningful.
 
 ```{r ss, eval=FALSE}
-builder <- function(m){
-  m$addSystem(dx ~ theta*(mu-x)*dt + sigma_x*dw)
-  m$addObs(y ~ x)
-  m$setVariance(y ~ sigma_y^2)
-  m$setParameter(theta=c(initial=1,lower=.001,upper=20),mu=c(initial=1,lower=-10,upper=10),sigma_x=c(initial=.1,lower=1e-5,upper=5),sigma_y=.1)
-  m$setInitialState(list(mean=1,cov=.01)); m
+library(nlrFlow)
+builder <- function(m) {
+  m$addSystem(dx~theta*(mu-x)*dt+sigma_x*dw)
+  m$addObs(y~x); m$setVariance(y~sigma_y^2)
+  m$setParameter(theta=c(initial=1,lower=.01,upper=10),mu=1,
+    sigma_x=c(initial=.2,lower=.001,upper=2),sigma_y=.1)
+  m$setInitialState(list(mean=1,cov=.04)); m
 }
-# fit_soil <- nl_state_space(builder, soil_sensor_series)
-# fit_phys <- nl_state_space(builder, physiology_series)
-# fit_agro <- nl_state_space(builder, agronomy_series)
-# nl_error_decompose(fit_soil,"sigma_x","sigma_y")
-# nl_error_decompose(fit_phys,"sigma_x","sigma_y")
-# nl_error_decompose(fit_agro,"sigma_x","sigma_y")
+set.seed(71)
+make_data <- function(t, sx=.2, sy=.1) {
+  x <- numeric(length(t)); x[1] <- rnorm(1,1,.2)
+  for(i in 2:length(t)) {
+    a <- exp(-(t[i]-t[i-1])); x[i] <- 1+a*(x[i-1]-1)+
+      rnorm(1,0,sx*sqrt((1-a^2)/2))
+  }
+  data.frame(t=t,y=x+rnorm(length(t),0,sy))
+}
+regular <- make_data(seq(0,12,by=.2))
+irregular <- make_data(c(0,cumsum(runif(60,.1,.4))))
+gaps <- make_data(seq(0,18,by=.3)); gaps$y[seq(8,55,7)] <- NA
+fit1 <- nl_state_space(builder,regular)
+fit2 <- nl_state_space(builder,irregular)
+fit3 <- nl_state_space(builder,gaps)
+nl_error_decompose(fit1,"sigma_x","sigma_y",fixed_parameters=c(sigma_y=.1))
+nl_error_decompose(fit2,"sigma_x","sigma_y",fixed_parameters=c(sigma_y=.1))
+nl_error_decompose(fit3,"sigma_x","sigma_y",fixed_parameters=c(sigma_y=.1))
 ```
+
+## Interpreting uncertainty
+
+The diffusion coefficient is on the process equation scale; its contribution to state variance depends on the elapsed time and dynamics. Measurement variance is on the observation scale. A prior state is conditional on earlier observations, a posterior state includes the current observation, and a smoothed state may include future observations. These are distinct targets. The reference OU filter uses the exact transition for a scalar linear Gaussian process with known parameters, not a general nonlinear filter. Missing observations skip the update; time steps may be irregular. Parameter uncertainty is not included in its conditional state intervals. The adapter does not infer identifiability from optimizer success or covariance alone. User-declared fixed values are conditional assumptions. Check profiles, repeated measurements, external sensor calibration and sampling duration. Native backend execution remains a release gate.
+
+Backend documentation: [Getting Started](https://CRAN.R-project.org/package=ctsmTMB) and [Parameter Estimation](https://CRAN.R-project.org/package=ctsmTMB).
 
 ## Method references
 
 The distinction between structural and practical identifiability follows the current review of @Heinrich2025.
+
+
+## Local identifiability and the geometry of the experiment
+
+For a differentiable noise-free mean map, the columns of its sensitivity matrix describe changes in observed outputs induced by changes in parameters. Collinear columns imply parameter directions that the chosen observation design cannot distinguish locally. Full column rank is necessary for many regular local inference procedures, but not a demonstration of global uniqueness. The parameter domain, nonlinear symmetries and numerical scale matter. For an early-growth exponential saturation curve, $A(1-e^{-kt})\approx Akt$ when $kt$ is small. Measurements only in that regime primarily inform the product $Ak$, not the two factors individually. Extend the design to include the changing slope and saturation, if feasible, rather than interpreting every coefficient from a poorly informed curve.
+
+For $f(t,a,b)=e^{a+b}t$, both sensitivities equal $f$ at every time. No number of repeats at the same observation type distinguishes $a$ from $b$; only their sum is identified. This exact example differs from a near-collinear sensitivity matrix in a narrow design, which can be improved by changing measurement conditions. Numerical singular values should be compared under meaningful parameter scaling and differentiation tolerances. A local Hessian covariance may be unstable even when a solver reports a full-rank result. Profiles, multiple starts and external measurements can reveal alternatives.
+
+```{r state-identifiability-reference}
+t <- 1:6; f <- exp(.2+.3)*t
+J <- cbind(f,f)
+stopifnot(qr(J)$rank==1L)
+svd(J)$d
+```
+
+## A scalar state-space reference
+
+A mean-reverting process can be represented by the stochastic differential equation $dX_t=\kappa(\mu-X_t)dt+q\,dW_t$ with measurement $Y_t=X_t+e_t$, where independent errors have variance $r^2$. For elapsed time $\Delta$, the exact conditional transition has coefficient $a=e^{-\kappa\Delta}$, mean $\mu+a(X_t-\mu)$ and innovation variance $Q=q^2(1-a^2)/(2\kappa)$. This variance increases with elapsed time and approaches the stationary variance, while observation variance does not accumulate across elapsed time. Treating both as a single independent residual loses their different scientific meanings.
+
+Suppose the current filtered state mean is 1.2 and variance 0.04, the long-term mean is 1, the reversion rate is 1, diffusion is 0.2, and the next measurement SD is 0.1. With elapsed time 0.5, the predicted state variance is $a^2(0.04)+Q$. The observation innovation variance adds 0.01; the Kalman gain divides predicted state variance by this sum. A missing measurement skips the update but does not skip the process transition.
+
+```{r state-filter-reference}
+a <- exp(-.5); Q <- .2^2*(1-a^2)/2
+mp <- 1+a*(1.2-1); Pp <- a^2*.04+Q
+S <- Pp+.1^2; K <- Pp/S
+y <- 1.05; mf <- mp+K*(y-mp); Pf <- (1-K)*Pp
+c(predicted_mean=mp,predicted_var=Pp,gain=K,
+  filtered_mean=mf,filtered_var=Pf)
+```
+
+This is an exact conditional calculation for a known-parameter scalar Gaussian model. A nonlinear filter such as an extended Kalman filter linearizes the dynamics or observation map, so its accuracy requires independent assessment. The smoothing distribution uses later observations and is not a prospective prediction. A filter can be useful for monitoring soil moisture, but a smoothed reconstruction cannot be presented as a forecast that would have been available in real time.
+
+## Scientific design and interpretation
+
+To distinguish process variability from measurement noise, obtain repeated sensor readings over short intervals, independent calibration measurements or observations over several characteristic time scales. Large diffusion and large measurement variance can produce similar marginal scatter but different lagged covariance. A long time series with sparse observations may still provide weak information about rapid dynamics. Investigate profile shapes, correlation of estimated parameters and sensitivity to fixed initial state assumptions. A covariance matrix at one optimum does not establish identifiability or quantify uncertainty in a misspecified process. Intervals conditional on estimated parameters omit parameter uncertainty unless it is explicitly propagated.
+
+**Exercise 1.** When $\Delta$ tends to zero, the innovation variance tends to zero while observation variance stays constant. This explains why replicate sensor measurements at nearly the same time are informative about observation error under the stated model.
+
+**Exercise 2.** Two processes have equal diffusion but different reversion rates. Their stationary variances are not generally equal because $q^2/(2\kappa)$ depends on both. Do not compare diffusion values alone as total environmental variability.
+
+**Exercise 3.** A model has an excellent smoothed trajectory but poor one-step prediction. The future observations may be correcting past state estimates. Evaluate innovations and prospective predictions separately; assess temporal validation and the observation mechanism before interpreting the trajectory.
+
+Planned F28 depicts collinear sensitivity directions and a likelihood ridge; it must label the result as local numerical screening rather than proof of global structural identifiability. Native `ctsmTMB` estimation and its parameter uncertainty require validation on the local R environment.
+
+## Information geometry and state-space diagnostics
+
+### Local rank is a property of a model and design
+
+Consider a nonlinear response $f(x)=A(1-e^{-kx})$. Its sensitivity columns for amplitude and rate are $1-e^{-kx}$ and $Ax e^{-kx}$. At small $kx$, the first is approximately $kx$ and the second approximately $Ax$, so the columns are nearly proportional. Early observations identify the product $Ak$ more strongly than either parameter separately. At large $kx$, the rate derivative approaches zero, and late observations mostly identify amplitude. A design covering both regimes and the transition can separate the directions better. A numerical rank computed at one parameter vector depends on scaling, perturbation step and tolerance. For a dimensionally meaningful comparison, scale columns by scientifically meaningful parameter scales or use log coordinates for positive parameters. A nonsingular local Jacobian is not a symbolic proof of globally unique parameters; multiple separated solutions can yield the same curve.
+
+For independent Gaussian measurements with known variances, the local mean-model information is $J^\mathsf{T}WJ$. Its eigenvalues are the squared singular values of $W^{1/2}J$. Computing the rank from the latter avoids squaring the condition number. A poorly conditioned information matrix indicates weak separation of some directions, not necessarily a poor prediction of every response. A derived quantity that aligns with a well-informed direction may be precise even when individual coefficients are uncertain. Conversely, extrapolated saturation can be unstable despite narrow intervals in the observed early region. A local covariance based on information assumes the specified error model and local approximation; it can fail near bounds or in flat or asymmetric likelihoods. Profile likelihood explores one parameter or characteristic while reoptimizing nuisance quantities. A slice holding other parameters fixed is not a profile and can seriously underestimate uncertainty when parameters compensate each other.
+
+### Worked laboratory: dose design and information
+
+Take $A=12$, $k=0.2$ and compare six low doses between 0.05 and 0.3 with six doses between 0.5 and 25. Calculate the Jacobian in log amplitude and log rate coordinates. Standardize each column by its Euclidean norm to examine the angle, and inspect the singular values and condition number. The normalized comparison isolates collinearity; the unnormalized information also reflects the magnitude of the derivatives. Both are useful, and neither is a general proof of identifiability. This calculation assumes identical independent errors and a fixed parameter vector; a design criterion under uncertain parameters should evaluate several plausible scenarios.
+
+```{r r2-design-rank-reference}
+J <- function(x) cbind(12*(-expm1(-.2*x)),12*.2*x*exp(-.2*x))
+condition <- function(x) {
+ a <- J(x); b <- sweep(a,2,sqrt(colSums(a^2)),"/")
+ s <- svd(b)$d; max(s)/min(s)
+}
+a <- condition(seq(.05,.3,length.out=6))
+b <- condition(seq(.5,25,length.out=6))
+stopifnot(a>b)
+c(low=a,wide=b)
+```
+
+For an agronomic experiment, increasing the range may require treatment doses that are physically or ethically infeasible. A better design balances information against feasibility and risk. Additional measurement times can improve identifiability of a dynamic rate without increasing maximum exposure. Independent external measurements of one parameter, or a scientifically justified prior, can reduce a ridge. Such information must be distinguished from information supplied by the experimental data itself. A Bayesian posterior narrowed by a strong prior does not establish practical identifiability from the data alone. Report likelihood or sensitivity evidence and prior sensitivity separately.
+
+### From state transition to observation innovation
+
+For a continuous mean-reverting Gaussian process, the exact transition at elapsed time $\Delta$ has coefficient $a=e^{-\kappa\Delta}$ and variance $Q=q^2(1-a^2)/(2\kappa)$. The scalar filter propagates the conditional state mean and variance, then updates them with a measurement. The innovation is the observed value minus its predicted mean, with variance $S=P^-+r^2$. Under known correct parameters and observation model, the normalized innovations are independent standard normal variables. The log likelihood is the sum of their Gaussian log densities, including $\log S$ as well as the squared standardized innovation. When a measurement is missing, propagate the state but omit the observation update and its likelihood contribution. If missingness depends on the latent state, simply skipping the update may not describe the observation mechanism.
+
+For a stationary process the marginal latent variance is $q^2/(2\kappa)$, and the observed variance adds $r^2$. At a positive lag the covariance of two observations is the latent variance times $e^{-\kappa\Delta}$ if measurement errors are independent. Two parameter combinations can have identical marginal observation variance but different lag covariance. Repeated sensor readings at essentially the same time can help isolate measurement error, provided they share the same underlying state and have independent calibration errors. Common sensor drift violates that assumption. Longer spacing can reveal the relaxation scale, while observations separated by much more than the characteristic time may contain little information about the precise decay rate. Design measurements across several scales and document the initial-state assumption.
+
+### Worked laboratory: missing observations and prospective forecasts
+
+Use a known mean 1, reversion rate 0.8, diffusion 0.3 and observation SD 0.15. Start with a normal state of mean 1 and variance 0.05 at time zero. At times 0, 0.5, 1.5 and 3 record measurements 1.1, missing, 0.8 and 1.2. For each time, propagate from the previous filtered distribution, then update if a measurement is available. After the final update, forecast a future measurement at time 4 without using its value. This base-R filter is a pedagogical reference for an exact scalar model, not an implementation of the package's nonlinear backend.
+
+```{r r2-filter-missing-reference}
+t <- c(0,.5,1.5,3); y <- c(1.1,NA,.8,1.2)
+m <- 1; P <- .05; tab <- matrix(NA,length(t),5)
+for(i in seq_along(t)) {
+ dt <- if(i==1) 0 else t[i]-t[i-1]; a <- exp(-.8*dt)
+ mp <- 1+a*(m-1); Pp <- a^2*P+.3^2*(1-a^2)/1.6
+ S <- Pp+.15^2
+ if(is.na(y[i])) {m <- mp; P <- Pp} else {
+  K <- Pp/S; m <- mp+K*(y[i]-mp); P <- (1-K)*Pp
+ }
+ tab[i,] <- c(mp,Pp,S,m,P)
+}
+stopifnot(tab[2,1]==tab[2,4],tab[2,2]==tab[2,5])
+colnames(tab) <- c('pred_mean','pred_var','innov_var','filt_mean','filt_var')
+a <- exp(-.8); forecast <- c(mean=1+a*(m-1),variance=a^2*P+.3^2*(1-a^2)/1.6+.15^2)
+list(filter=tab,forecast=forecast)
+```
+
+A smoothed estimate at time 0.5 would use information from times 1.5 and 3. It can be valuable for retrospective reconstruction but is not the prediction that would have been available at time 0.5. To validate a forecasting procedure, use rolling-origin or held-out trajectory tests consistent with the deployment information. Refit parameters only using the training segment or an explicitly described update rule. If the target is a new field, evaluate independent fields rather than splitting measurements at random. When the process is nonlinear, compare the filter with a trusted numerical or simulation reference; linearization may fail during rapid changes, near constraints or with multimodal state distributions. Report conditional state uncertainty separately from uncertainty due to estimated parameters.
+
+
+## Applied problem set with worked solutions
+
+All quantities in these problems are hypothetical teaching references. The worked solutions are based on the stated mathematical assumptions, not output from the optional package backends. Try each question before reading the solution, and identify the target population and units before extending it to a real experiment.
+
+### Problem 1: Parameter combinations with identical response
+
+**Question.** For $f(t)=ab(1-e^{-t})$, compare parameter pairs (2,3), (1,6) and (4,1.5). What can data from this equation alone identify?
+
+**Solution.** All three products equal 6 and hence all give identical trajectories. The two sensitivity columns are proportional for any fixed pair with nonzero a and b. The individual parameters are structurally confounded in this simple equation.
+
+**Scientific interpretation.** A full trajectory observed without noise cannot distinguish these pairs. More observations of the same response do not resolve this algebraic redundancy.
+
+**Extension for the reader.** Measure one factor independently or reparameterize by their product if only the combined quantity is scientifically relevant. Distinguish this exact proof from the numerical screens used for more complex models.
+
+### Problem 2: Characteristic relaxation time
+
+**Question.** For a mean-reverting process with rate 0.4 per day, compute the half-life and transition coefficient after five days.
+
+**Solution.** The half-life is $\log2/0.4=1.7329$ days and the coefficient is $e^{-2}=0.13534$.
+
+**Scientific interpretation.** The half-life describes decay of deviations from the long-term mean in the conditional expected state, not the half-life of individual noisy trajectories.
+
+**Extension for the reader.** Design observations on a scale that captures this relaxation. Very sparse observations may reveal marginal variance but provide little information about the rate.
+
+### Problem 3: Same variance, distinct mechanisms
+
+**Question.** Compare stationary models with kappa=1, diffusion 0.2, measurement SD 0.1 and kappa=0.5, diffusion 0.1, measurement SD sqrt(0.02).
+
+**Solution.** The first latent variance is 0.02 and measurement variance 0.01. The second latent variance is 0.01 and measurement variance 0.02. Both observed variances are 0.03. Lag-one-day covariances are 0.0073576 and 0.0060653.
+
+**Scientific interpretation.** The marginal histogram cannot distinguish these mechanisms; the lag covariance carries additional information. In finite data, that information may still be weak.
+
+**Extension for the reader.** Add short-lag replicate measurements and independent sensor calibration. Inspect profiles and uncertainty of both components rather than claiming separation from the point estimates alone.
+
+### Problem 4: Missing measurement does not stop time
+
+**Question.** A filtered state variance is 0.01. With kappa=1 and diffusion 0.4, predict the variance after two days without observations.
+
+**Solution.** The stationary variance is 0.08. The prediction variance is $e^{-4}(0.01)+(1-e^{-4})0.08=0.078718$. No measurement update occurs.
+
+**Scientific interpretation.** Uncertainty increases because the latent process evolves. Imputing the last observed value as an exact measurement would produce an artificial update.
+
+**Extension for the reader.** If missingness is related to extreme moisture conditions or sensor saturation, investigate an informative observation mechanism rather than assuming the missing values are ignorable.
+
+### Problem 5: A precise sensor versus a noisy one
+
+**Question.** At a given time the predicted latent variance is 0.04. Compute Kalman gains for observation SDs 0.1 and 0.4, and the updated variances.
+
+**Solution.** The gains are 0.8 and 0.2. The updated variances are 0.008 and 0.032. The more precise sensor provides a stronger correction under the stated model.
+
+**Scientific interpretation.** These are conditional variances given known process parameters and error scales. A sensor with systematic bias is not adequately represented by just increasing independent measurement variance.
+
+**Extension for the reader.** Use independent calibration to evaluate bias and correlated sensor errors. A high gain can amplify an incorrect measurement model.
+
+### Problem 6: Local information for a derived quantity
+
+**Question.** Two parameters have local covariance matrix with unit marginal variances and covariance -0.95. Compare variances of their sum and difference.
+
+**Solution.** The variance of the sum is 0.1; the variance of the difference is 3.9. Individual coefficients may be uncertain while a particular combination is well informed.
+
+**Scientific interpretation.** This is a local linear covariance reference, not a guarantee that a nonlinear landmark is normally distributed. A profile for the landmark may be more appropriate.
+
+**Extension for the reader.** Relate the well-informed direction to a biological quantity such as initial slope. Report uncertainty of that quantity without implying precise identification of both coefficients.
+
+## Designing experiments to distinguish parameters and sources of dynamic variation
+
+### Sensitivity over time, parameter scales and observation maps
+
+Consider a dynamic nutrient-pool model whose observed concentration is a function of an unobserved total pool and soil water volume. If only concentration is measured, changes in total amount and volume may compensate each other. Even a perfectly accurate concentration curve need not identify the two latent processes separately. Additional measurements of volume or total amount can alter the observation map and create new sensitivity directions. This illustrates the difference between increasing the number of measurements of the same quantity and increasing the information content of the experiment. For a state model, the observed sensitivity is the derivative of the observation map composed with the state solution. An unobserved state may have a large parameter sensitivity while the measured response has almost none. Identifiability diagnostics must use the actual observation map, time schedule and measured states rather than every simulated state as though it were observed.
+
+A local sensitivity matrix can be scaled by parameter values, scientifically meaningful perturbations and measurement precision. If parameters have different units, unscaled singular values can depend strongly on arbitrary unit conversions. Log coordinates for positive rates give derivatives with respect to relative changes, which can help comparison. Nevertheless, the parameter scale chosen for conditioning diagnostics should be documented. Rank thresholds are numerical conventions, not significance tests. Check the stability of estimated rank against reasonable differentiation steps and tolerances. If a singular value is near the threshold, report the ambiguity. If columns are exactly proportional by algebra, no numerical threshold is needed to establish the redundancy. For more complex systems, numerical screening is evidence of local information, not proof of global structural uniqueness. Multiple initial conditions, alternative parameter combinations and symbolic analysis can provide additional evidence.
+
+### A profile likelihood exercise with a compensating direction
+
+Suppose the mean response is $f(t)=A(1-e^{-kt})$ and the observation errors have known unit variance. Conditional on a fixed rate $k>0$, the least-squares amplitude has an explicit solution $\widehat A(k)=\sum_i g_i(k)y_i/\sum_i g_i(k)^2$, with $g_i(k)=1-e^{-kt_i}$. Substituting this amplitude into the squared residual objective produces a profile for the rate. A slice that fixes amplitude at the value from one selected rate is a different function and typically has more curvature. The following base-R exercise compares the two for early-time synthetic data and illustrates how reoptimizing a nuisance parameter reveals a compensating direction. The small deterministic deviations are teaching values, not measurements from a field trial.
+
+```{r r2-profile-reference}
+t <- c(.25,.5,.75,1,1.25,1.5)
+y <- 12*(-expm1(-.2*t))+c(.01,-.02,.01,.02,-.01,0)
+g <- function(k) -expm1(-k*t)
+Ahat <- function(k) sum(g(k)*y)/sum(g(k)^2)
+obj <- function(A,k) sum((A*g(k)-y)^2)/2
+ks <- seq(.05,.8,length.out=100)
+profile <- sapply(ks,function(k)obj(Ahat(k),k))
+slice <- sapply(ks,function(k)obj(Ahat(.2),k))
+stopifnot(all(profile<=slice+1e-12))
+```
+
+A valid profile interval requires an appropriate likelihood-ratio reference or another calibrated inferential procedure. With boundary parameters, small samples or severe weak identification, the conventional asymptotic reference may fail. The exercise does not calculate a confidence interval. It shows the numerical geometry of nuisance reoptimization. For an applied model, inspect the profile over a broad scientifically admissible range, identify any disconnected regions or boundaries, and report whether the threshold is reached within that range. Do not force a finite interval if the profile remains flat over all plausible parameter values. A parameter can be poorly identified even when a particular response prediction is stable. In such cases report the better-informed derived quantity and the limitations of interpreting the raw coefficient.
+
+### Compare filtering, smoothing and future observation distributions
+
+For a scalar linear Gaussian reference with known parameters, the filtered state at time $t_i$ conditions on observations up to that time. A one-step predicted state conditions on the earlier observations but not the current measurement. A smoother conditions on later measurements as well. If the research question concerns a retrospective estimate of water storage between recorded sensor readings, smoothing may be scientifically useful. If the question concerns an irrigation decision at the current time, smoothing with future data is not available. An out-of-sample validation should reproduce the information set of the intended decision. Comparing a smoothed estimate to the same observations that informed it can create an optimistic picture of prediction accuracy. This is analogous to evaluating a regression curve on its training data, but the time-order information makes the distinction especially important.
+
+Observation forecasts include measurement variance in addition to predicted latent-state variance. If the state represents the true underlying soil moisture, its uncertainty is not the same as uncertainty of a new noisy sensor reading. In a nonlinear model, observation variance may depend on the state and the forecast distribution may not be Gaussian. A filter using a local linearization approximates these distributions; compare its predictions with an appropriate simulation reference when dynamics are strongly nonlinear. A filter can also be numerically stable while the underlying process model is scientifically wrong. Check innovation means, variances and temporal dependence separately, and examine large deviations in context. An irrigation event, abrupt rainfall or instrument replacement may violate a stationary process assumption. Known forcing should be included explicitly when it is part of the scientific model, and its future availability must match the intended forecast.
+
+### A reference for the observational covariance over irregular times
+
+If the latent scalar process is stationary with variance $v$ and reversion rate $\kappa$, its observed covariance at distinct times is $v\exp(-\kappa|t_i-t_j|)$; its diagonal has the additional independent measurement variance $r^2$. This provides a direct multivariate Gaussian reference for the sequential filter likelihood. Construct the covariance at the actual elapsed times, remove missing observations only from the observational covariance calculation, and compare the multivariate density with the sum of innovation log densities. The latent process still advances across missing times. This test can detect indexing errors, wrong initialization and incorrect handling of irregular intervals. It does not establish the accuracy of a nonlinear approximation or identify parameters from data. For a nonstationary initial distribution the covariance formula must be modified; using the stationary covariance as a reference with an arbitrary initial state is incorrect.
+
+```{r r2-state-covariance-reference}
+t <- c(0,.25,1.5,4); kappa <- .8; q <- .3; r <- .15
+v <- q^2/(2*kappa)
+V <- v*exp(-kappa*abs(outer(t,t,"-")))+diag(r^2,length(t))
+stopifnot(all(eigen(V,symmetric=TRUE,only.values=TRUE)$values>0),
+          all.equal(diag(V),rep(v+r^2,length(t))))
+V
+```
+
+### Plan a practical sensor calibration experiment
+
+A useful design includes near-simultaneous replicated readings from independently calibrated sensors, repeated readings separated by times comparable to the expected relaxation scale, and observations during meaningful changes in environmental forcing. Near-simultaneous replicate differences can estimate independent measurement variance when the latent state is shared. If the two instruments share calibration drift, the variance of their difference does not reveal the shared component. Intermediate lags help estimate process persistence; long gaps may reveal the marginal variability while offering limited information about rapid dynamics. Include repeated independent experimental units if generalization across fields is intended. Distinguish a fixed unknown initial state, a known initial distribution and a stationary initial assumption. They yield different early predictions. Before deployment, test the forecasting pipeline on held-out time periods or independent fields, record parameter-fitting failures and assess whether the prediction errors are compatible with the stated uncertainties. Report conclusions about the source of variation cautiously when profiles or sensitivity diagnostics show confounding.
+
+### A numerical distinction between prediction and inference
+
+A candidate process model may accurately predict next-day moisture because the previous reading is highly informative. That does not show that its diffusion coefficient or mean-reversion rate is well estimated. Compare a fitted dynamic model with a simple persistence reference over identical prospective forecast periods. If the dynamic model improves the average prediction error, examine whether its predictive uncertainty and performance during irrigation events also improve. A comparison based only on one-step forecasts may favor a model that performs poorly over longer horizons. Prespecify horizons relevant to management decisions and report the number of forecasts available at each horizon. For parameter inference, use profiles and sensitivity analyses conditional on the design rather than treating forecasting skill as a surrogate for identification. When a parameter remains weakly identified, additional sensors, controlled changes in forcing, or measurements of another state can be more useful than fitting a more flexible stochastic process. A scientifically interpretable result must make clear which claim is supported by observed measurements and which depends on modeling assumptions.
+
+
+## Complementary reading for the extended laboratories
+
+- [Durbin and Koopman (2012), Time Series Analysis by State Space Methods, 2nd ed.](https://doi.org/10.1093/acprof:oso/9780199641178.001.0001). State-space filtering and smoothing.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F28 | Parameter identifiability {#fig-f28}
+
+```{r infographic-f28-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F28. Near-collinear sensitivities can yield weak practical identifiability even when a numerical optimization converges.", fig.alt="Three-panel conceptual diagram: two near-proportional sensitivity columns. elongated likelihood contour/ridge. measure at times where sensitivities differ, then re-evaluate.", error=FALSE}
+knitr::include_graphics("figures/F28_parameter_identifiability.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

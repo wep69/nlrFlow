@@ -1,0 +1,5 @@
+# 12F-R2 editorial status
+
+Six English vignettes expanded, approximate lexical word counts 7663 before and 24655 after, 38 new R chunks. All six meet the 4000–4800 guide. 126 independent Python checks and 62 replayed 12F checks passed. Native R, Julia, optional backends, rendering and R CMD check remain NOT RUN. No changes to estimators, APIs, datasets or earlier metadata. No infographics were generated. Bibliographic audit remains incomplete.
+
+A first reference incorrectly assumed that the minimum c-optimal target variance was exactly one; independent interpolation-weight calculation verified a minimum of approximately 0.902669. The reference expectation was corrected, and all candidate pairs checked by both identities. This is a local linearization, not evidence of a native optimal-design implementation. The nested, risk, conformal, symbolic and sequential labs are teaching references, not claims of additional native package functionality. R stochastic examples have not been executed, and Python RNG outputs are not R RNG replays.

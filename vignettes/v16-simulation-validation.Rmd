@@ -1,4 +1,6 @@
 ---
+resource_files:
+  - figures/F25_predictive_validation.png
 title: "Simulation and validation framework"
 output: rmarkdown::html_vignette
 vignette: >
@@ -18,3 +20,281 @@ s2 <- nl_simulate("mitscherlich",c(0,30,60,90,120,180),c(Asym=8,delta=5,k=.025),
 s3 <- nl_simulate("rectangular_hyperbola",c(0,100,300,600,1000),c(Amax=30,alpha=.07,Rd=1.2),sigma=.6,seed=3)
 head(s1); head(s2); head(s3)
 ```
+
+## Choose the validation target before splitting (09A)
+
+A new independent row, a new experimental unit, and a future observation are different prediction problems. Random row folds can include measurements of the same plant in both partitions. Use whole-unit folds for transport to unseen units; for prediction at future times use expanding training windows and disjoint ordered test blocks. These principles follow [Roberts et al. (2017)](https://doi.org/10.1111/ecog.02881) and [Hyndman and Athanasopoulos, time series cross-validation](https://otexts.com/fpp3/toolbox.html#sec-tscv).
+
+```{r target-cv-09a}
+d <- data.frame(t=rep(1:30,4), plant=rep(letters[1:4],each=30))
+d$y <- 10*d$t/(4+d$t)+.15*sin(seq_len(nrow(d)))
+f <- nl_fit(y~a*t/(b+t),d,start=list(a=9,b=3),engine="nls")
+row_cv <- nl_cv(f,k=4,target="new_row") # exploratory: repeated plants
+unit_cv <- nl_cv(f,k=4,target="new_group",group="plant",prespecified=TRUE)
+time_cv <- nl_cv(f,k=3,target="future",time="t",initial=12,gap=1,prespecified=TRUE)
+rbind(row=row_cv$metrics,plant=unit_cv$metrics,future=time_cv$metrics)
+time_cv$folds
+head(time_cv$oof[time_cv$oof$scored,])
+```
+
+The simulated curve does not contain random plant effects; the split demonstration does not establish independence or predictive transfer in field data. Row-pooled error weights larger groups more heavily; equal-unit RMSE takes the square root of the mean within-unit MSE. Choose a weighting matching the scientific decision. Time gaps and horizons count distinct measurement times, not days when sampling is irregular. Earlier test blocks can enter training for later forecasts, as in prospective updating. The first window is not a failed prediction. Test predictors must actually be available at the forecast origin; a gap does not protect against leakage through constructed covariates, full-data model selection or preprocessing. `prespecified=TRUE` is an analyst declaration, not an automatic certificate. These are NLS conditional mean point predictions; use dedicated methods for interval coverage, new random effects or simultaneous new-site/future targets. Marginal range flags identify extrapolation on observed numeric predictors, not joint support.
+
+## Cluster conformal reference experiments (09B)
+
+The independent Python reference (`tools/reference_conformal_09b.py`) evaluates fixed-predictor scores across 24,000 simulated cluster experiments, including unequal and outcome-associated cluster sizes, positive known scales, sparse calibration and deliberate distribution shift. It is not an R backend benchmark. Inspect `inst/metadata/validation_09B/09B_coverage.csv`: compare the joint target using joint coverage, and the random-row target using equal-cluster row coverage. The naive row-pooling comparator has no general hierarchical coverage guarantee. Low and high Mondrian cases are separate stratum simulations, not a pooled multistratum experiment. `tools/benchmark_conformal_09b.R` replays a deterministic nonlinear refit against SciPy; native execution is pending.
+
+
+## Target-aware model comparison and stacking
+
+For a new plot or future measurement, use the same held-out units for all candidates. `nl_compare(..., cv=TRUE, target="future", time="day")` uses progressive training; `nl_select(..., criterion="CV_unit_RMSE")` targets equal-unit loss. Inspect `attr(tab,"candidate_failures")` and `attr(tab,"cv_results")`. Do not use the score optimized by stacking as an independent performance estimate. Use nested validation or a separate test set.
+
+```{r combination-09c, eval=FALSE}
+d <- data.frame(day=1:30); d$y <- 10*d$day/(4+d$day)+.1*sin(d$day)
+a <- nl_fit(y~a*day/(b+day),d,start=list(a=9,b=3),engine="nls")
+b <- nl_fit(y~a*day/(b+day)+c0,d,start=list(a=9,b=3,c0=.1),engine="nls")
+z <- nl_model_average(list(a=a,b=b),method="stacking",k=3,
+                      target="future",time="day",prespecified=TRUE)
+z$weights
+z$optimization
+```
+
+## Multimodel decisions and scenario risk (09E)
+
+The `components` matrix of `nl_model_average` can supply dose-aligned model
+scenarios. If model weights are used, they must be positive and aligned with
+component columns; explicitly remove zero-weight components and report the
+retained set. These weights are not calibrated posterior model probabilities.
+The following standalone synthetic example illustrates the decision step:
+
+```{r}
+x <- c(0,40,80,120)
+means <- cbind(a=c(2,4,5,5.2),b=c(2,3.2,3.9,4.4))
+nl_decision(x,means,300,7,weights=c(a=.65,b=.35),
+            objective="minimax_regret")$selected
+```
+
+To propagate parameter and predictive uncertainty, supply complete joint
+trajectories on the common grid, not independent marginal draws at each dose.
+Do not interpret bootstrap optimum frequencies as calibrated probabilities of
+optimality. For price sensitivity, repeat the entire decision at alternative
+prices and report the discrete changes in selected dose. External validation
+of yield predictions and of the assumed joint scenario law remains required.
+
+## Design the evaluation before generating the data
+
+### Learning objectives
+
+Define a prediction target, simulate a plausible sampling hierarchy, compare loss functions at the appropriate unit, and distinguish model selection from independent assessment. Relate predictive accuracy to agronomic actions without interpreting simulated values as field evidence.
+
+A simulation is a controlled experiment on an analytical procedure. Its value comes from specifying the data-generating process, the analysis to be assessed and the criteria for judging it. A curve with known coefficients gives access to the conditional mean and the true parameters, but it does not test generalization to other curve families. Include a correctly specified model, an alternative plausible model, and a deliberate violation of assumptions. For example, when studying yield response to phosphorus, generate an asymptotic mean, add plot-to-plot variation, and then create a scenario with a shifted saturation rate in a new environment. Keep these scenarios separate in the results.
+
+To evaluate conditional mean recovery, compare the fitted function to the known true mean. To evaluate prediction of a new observation, generate new measurement noise as well. For interval calibration, compare the realized future outcome to the interval; a mean confidence interval is not a prediction interval. To assess repeated-sample bias of a parameter, average estimated coefficients across independent simulations. Report the number of attempted fits as well as the number of successful fits. Discarding failed fits estimates performance conditional on convergence and may make an unreliable method appear excellent.
+
+### Laboratory: the loss depends on the experimental unit
+
+Let $e_{gj}$ be the prediction error in observation $j$ of group $g$. The pooled row MSE and the equal-group MSE are
+
+$$L_{row}=\frac{\sum_g\sum_j e_{gj}^2}{\sum_g n_g},\qquad L_{group}=\frac{1}{G}\sum_g\frac{1}{n_g}\sum_j e_{gj}^2.$$
+
+They target different populations. If the decision concerns an independently sampled farm, assigning the same weight to each farm may be more appropriate than weighting farms by the number of sensor readings. If the decision concerns a randomly selected record from the actual recording system, the row metric may be meaningful. This distinction is not a mathematical defect in either loss; it concerns the target distribution.
+
+```{r lab16-loss}
+e <- c(1,1,1,5); group <- c("A","A","A","B")
+row_rmse <- sqrt(mean(e^2))
+group_rmse <- sqrt(mean(tapply(e^2,group,mean)))
+c(row=row_rmse, equal_group=group_rmse)
+stopifnot(isTRUE(all.equal(row_rmse,sqrt(7))),isTRUE(all.equal(group_rmse,sqrt(13))))
+```
+
+### Problem 1: choosing a validation partition
+
+A field trial records four readings for each plant. The proposed use is prediction for a new plant. A random split by reading allows a plant to appear in both training and evaluation. A whole-plant split is preferable when plants constitute independent units. If plants share plots, then plots rather than plants may need to be held out. A future-season target requires an additional temporal or environmental validation design. A separate analysis is needed for a joint new-site/future-year target not covered by the current `nl_cv` interface.
+
+### Problem 2: learning a convex combination
+
+Two predeclared predictions at four held-out observations are constant, respectively 0 and 1, and observed values are 0, 0, 0 and 1. Let $w$ be the weight on prediction 1. Minimizing the row mean of $(y-w)^2$ gives $w=1/4$. If the first three rows belong to one plant and the fourth to a second plant, the equal-plant objective is $(w^2+(1-w)^2)/2$, with minimizer $w=1/2$. These are fitting objectives for ensemble weights, not independent test performance. Refit and evaluate the entire procedure on an outer test partition to estimate its predictive performance.
+
+```{r lab16-stacking}
+y <- c(0,0,0,1); g <- c(1,1,1,2)
+loss <- function(w,unit=FALSE) {
+  r <- (y-w)^2
+  if(unit) mean(tapply(r,g,mean)) else mean(r)
+}
+w <- c(row=optimize(loss,c(0,1))$minimum,
+       unit=optimize(function(w) loss(w,TRUE),c(0,1))$minimum)
+stopifnot(max(abs(w-c(.25,.5)))<1e-5)
+w
+```
+
+Information criteria require comparable likelihoods and responses. AIC penalizes the number of estimated parameters, AICc adds a finite-sample correction under its assumptions, and BIC uses a different penalty. For example, when $n=20$ and the likelihood parameter count is 4, the usual AICc correction is $2(4)(5)/(20-4-1)=2.667$. It is not defined when the denominator is nonpositive. AIC weights summarize relative support within the candidate set. They are not calibrated probabilities of the true mechanism. A stacking weight minimizes a declared validation loss and may differ substantially from information-criterion weights. Do not compare values computed on different response transformations unless the relevant likelihood scale is made comparable.
+
+### Problem 3: a decision after prediction
+
+For hypothetical doses 0, 1, 2, suppose net margins under two equally weighted scenarios are (4,4), (2,10), and (-5,15). The expected margins are 4, 6 and 5; maximizing expectation selects dose 1. Maximizing the lower half-tail mean selects dose 0, with worst-half margin 4. The choice depends on risk preferences, not the number of decimal places in a predicted yield. Report currency and dose units, physical constraints, and scenario probabilities as assumptions. For a real trial, validate the prediction model and gather local input prices before recommending an action.
+
+```{r lab16-risk}
+M <- rbind(c(4,4),c(2,10),c(-5,15))
+c(expected=which.max(rowMeans(M))-1, lower_half=which.max(apply(M,1,min))-1)
+stopifnot(which.max(rowMeans(M))==2, which.max(apply(M,1,min))==1)
+```
+
+## A complete validation record
+
+Retain the generating equations, seeds, error distributions, independent sampling units, attempted fits, chosen splits, tuning steps, prediction failures, and a separate table of final evaluation errors. State whether the errors represent interpolation, transfer or extrapolation. If future covariates are not available at the forecast origin, a retrospective prediction conditional on their realized values is not a genuine operational forecast. Prefer an honest incomplete result to pooling a missing fold. Simulation repetitions quantify Monte Carlo precision; for a coverage estimate of 0.90 in 1000 independent trials, its binomial standard error is about 0.0095, rather than zero. Do not treat repeated folds from one dataset as independent simulation replicates.
+
+Complementary reading: [Roberts et al. (2017), Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure](https://doi.org/10.1111/ecog.02881). The proposed illustration F25 will contrast row, group and temporal splits; the distinction between training, weight-learning and outer test data must be visible.
+
+## Nested assessment of a complete analytical procedure
+
+### What is being validated?
+
+The object of validation is a procedure, not just a coefficient vector. A procedure may involve screening observations, choosing a curve family, searching starting values, selecting a variance structure, estimating parameters, learning a combination of predictions and determining a management action. If any of these operations uses the outcome in an assessment fold, the assessment no longer represents a new observation. A recorded train/test split is not sufficient unless the entire sequence of operations respects it. For instance, selecting a growth model on all data and then cross-validating only its coefficients evaluates a model whose selection has already seen the held-out responses. The resulting loss can be optimistic even if each coefficient fit is performed without those responses.
+
+An outer split estimates the error of the complete fitting and selection rule. Within each outer training set, an inner split estimates candidate losses and chooses the model or weights. After making that choice, refit on the entire outer training set, predict the outer assessment units once, and store the predictions. At the end, aggregate the outer losses. The final operational model may be refitted on all available development data using the same rule. It does not inherit an independent test score from its training data. The logic is related to the nested assessment discussed in [Varma and Simon (2006)](https://doi.org/10.1186/1471-2105-7-91). Their examples concern classifiers, but the separation of selection from assessment also applies to nonlinear regression.
+
+For a hierarchical experiment, the outer and inner splits should reflect the target. If the aim is generalization to a new farm, farms must be held out in both loops. If there are only five farms, repeated random row folds do not solve the shortage of independent units. The uncertainty of the performance estimate may be large even with thousands of sensor measurements. If the aim is future forecasting, inner and outer assessments must honor chronological order. A split between dates that simultaneously allows measurements of a later date into training would violate the forecast protocol. A joint new-site and future-time target requires a dedicated design that separates both sources of dependence. The existing `nl_cv()` supports specific single-target partitions; it is not automatically a nested or multi-axis evaluator.
+
+### Laboratory: nested selection with entire synthetic plants
+
+This base-R exercise deliberately uses two small candidate curve families. Both can be refitted on a held-out group split. A deterministic synthetic response lets the calculation illustrate protocol rather than claim the empirical predictive performance of an agronomic method. The outer assessment observations are not used to choose the family. Use this implementation as a transparent reference, not as a claim that the package internally implements nested validation.
+
+```{r lab16-nested-r2}
+d <- expand.grid(x=1:10,plant=1:6)
+d$y <- 8*d$x/(3+d$x)+.12*sin(d$plant)+.05*cos(d$x+d$plant)
+fitfun <- function(train,model) {
+  if (model=="sat") nls(y~a*x/(b+x),train,start=list(a=8,b=3))
+  else nls(y~a*(1-exp(-b*x)),train,start=list(a=7,b=.3))
+}
+models <- c("sat","exp")
+outer <- lapply(unique(d$plant),function(g) {
+  train <- d[d$plant!=g,]; test <- d[d$plant==g,]
+  inner <- sapply(models,function(m) mean(sapply(unique(train$plant),function(h) {
+    f <- fitfun(train[train$plant!=h,],m)
+    mean((train$y[train$plant==h]-predict(f,train[train$plant==h,]))^2)
+  })))
+  chosen <- models[which.min(inner)]; f <- fitfun(train,chosen)
+  data.frame(plant=g,model=chosen,y=test$y,pred=predict(f,test))
+})
+oof <- do.call(rbind,outer)
+stopifnot(nrow(oof)==nrow(d),all(table(oof$plant)==10))
+sqrt(mean((oof$y-oof$pred)^2)); table(unique(oof[c("plant","model")])$model)
+```
+
+This exercise uses deterministic perturbations, not exchangeable random plants. It is useful for checking the mechanics of the partition but does not establish a sampling distribution for cross-validation error. An operational version should catch fit failures and retain their identity, use the same prespecified rule in every fold, and include an independent test when possible. If a procedure allows fallback to a simpler family after a failed fit, that fallback is part of the rule being validated. It should be declared before looking at outer errors. Record how often each family is selected; selection variability is information about the stability of the procedure, not a reason to change the outer result retrospectively.
+
+## Candidate selection by information and prediction
+
+For comparable likelihoods fitted to the same data, $AIC=-2\ell+2K$ and $BIC=-2\ell+K\log n$. The commonly used small-sample correction is $AICc=AIC+2K(K+1)/(n-K-1)$ when its denominator is positive and its assumptions are applicable. The count $K$ includes the fitted variance parameters if they belong to the likelihood; it is not necessarily the number of mean coefficients. The choice of $n$ under dependence is not universally solved by substituting a guessed effective sample size. Compare the likelihoods with the same response support, transformation and data identity, and consult the definition appropriate to the fitted model. Likelihoods from a censored sample, a different transformation without a Jacobian adjustment, or different observations are not directly interchangeable.
+
+A predictive score answers a separate question. When predicting new plots, a family can have an excellent AICc on the development data and still generalize poorly to the held-out plots. Conversely, a flexible family might predict well on the tested horizon but extrapolate to biologically implausible values later. The selection rule should combine a declared admissibility screen and the criterion that corresponds to the actual target. Do not average models of incompatible estimands, for example a conditional median and a conditional mean, simply because their predicted numbers have the same units.
+
+### Worked comparison of three likelihood candidates
+
+```{r lab16-information-r2}
+K <- c(3,4,5); ll <- c(-25,-23,-22.5); n <- 30
+AIC <- -2*ll+2*K; BIC <- -2*ll+log(n)*K
+AICc <- AIC+2*K*(K+1)/(n-K-1)
+w <- exp(-.5*(AICc-min(AICc))); w <- w/sum(w)
+stopifnot(abs(sum(w)-1)<1e-12)
+data.frame(K,ll,AIC,AICc,BIC,weight=w)
+```
+
+The displayed values are hypothetical compatible log likelihoods, not fitted models. Examine how the increased parameter count modifies the penalty. If the small-sample correction is undefined for a candidate, treating it as a very poor finite score masks the actual problem. It is better to state that the comparison cannot be performed under the chosen definition. A change in the sample size or the candidate library changes the relative weights. These weights summarize a comparison within a declared library, not the probability that a mechanistic equation is true.
+
+### Prediction combination and error covariance
+
+Suppose two mean predictors have errors $e_1,e_2$ on held-out units and a combined predictor assigns weight $w$ to the first. Its error is $we_1+(1-w)e_2$. The mean squared error involves the cross-product of the two errors. A model that is slightly worse individually may improve a combination if its errors tend to offset those of the other predictor. An unconstrained least-squares weight is
+
+$$w^*=\frac{E(e_2^2)-E(e_1e_2)}{E[(e_1-e_2)^2]},$$
+
+provided the denominator is positive. For a convex combination of two models it is clipped to the interval $[0,1]$. If the errors are identical, every weight is equally good; reporting a precise unique optimum would be misleading. For more than two predictors, the corresponding optimization is a quadratic problem on the simplex. The package's stacking routine learns weights using retained predictions. Assess its resulting combination externally or in the outer loop, not on the same loss used to determine those weights.
+
+```{r lab16-combination-r2}
+e1 <- c(-2,1,-1,2); e2 <- c(1,-2,2,-1)
+w <- sum(e2^2-e1*e2)/sum((e1-e2)^2)
+w <- max(0,min(1,w))
+stopifnot(abs(w-.5)<1e-12)
+c(first=mean(e1^2),second=mean(e2^2),combined=mean((w*e1+(1-w)*e2)^2))
+```
+
+The teaching example has complementary errors, and the combined loss is smaller than either individual loss. It does not show that averaging will always improve prospective accuracy. The same fitted data used to learn the weights may favor accidental complementarity. On new environments, the correlation of errors can change. An interval for the weighted predictor must account for the target and for uncertainty in the component estimators and learned weights; between-model dispersion alone is not a prediction interval. This is particularly important when model weights are subsequently used as scenario weights in a decision analysis.
+
+## A simulation plan with scientific outcomes
+
+A useful experiment for agricultural methods has several dimensions. Vary the number of independent plots, the within-plot sampling frequency, the mean response shape, the variance pattern and the strength of environmental shift. Preserve the same simulated dataset for all competing procedures within a replicate. This paired simulation reduces Monte Carlo variability when comparing methods. Generate a separate random seed for each replicate and record the full data-generation parameters. Do not use the fitted residual SD from a failed candidate as if it were the known generating noise. Report absolute performance and paired differences, including their Monte Carlo uncertainty. The standard error of a simulation mean is the sample standard deviation across independent replicates divided by the square root of the number of replicates. For a coverage proportion, the usual binomial Monte Carlo standard error is approximately $\sqrt{p(1-p)/B}$ for independent simulation trials.
+
+### Failure handling and coverage
+
+If 1000 attempted fits yield 920 finite intervals, and 874 of those cover the true quantity, conditional coverage is 95%. The fraction of attempts with a covering returned interval is 87.4%. These measures answer different questions. A method that returns no interval for difficult datasets may provide excellent conditional coverage while being unsuitable for routine use. Distinguish an unbounded but mathematically defined interval from a failed computation, and distinguish a fit failure from a scientifically inadmissible fit. For each method report the total attempted, valid output, coverage conditional on output, and failure categories. If computation time is measured, record the hardware and include unsuccessful attempts in a resource-use summary.
+
+### From prediction to economic decisions
+
+For a finite set of doses, a decision calculation can use joint simulated yield trajectories, product prices and input costs. Each scenario must preserve its dependence structure across doses. Sampling the yield at every dose independently can create physically impossible response shapes and misleading optimal-dose frequencies. If the decision maker is risk neutral, maximize expected margin. If protection against poor outcomes is essential, use a lower-tail criterion with a declared probability mass. If scenario probabilities cannot be credibly assigned, a maximum regret criterion may be more meaningful. These are not interchangeable objectives. In a field study a small improvement in predictive RMSE can have no operational value if all predictions produce the same feasible dose; a small change near a decision boundary can instead have major value.
+
+## Interpretation assignment for a new site
+
+A research group has yield curves from three soil classes and two seasons, and wants to recommend a dose for a third season in a soil class represented by only one field. Define separately the target of interpolation within an existing field and transport to the new field and season. The latter cannot be established by random rows from the six existing site-season groups. Reserve entire units for evaluation, record the covariates known before fertilization, and quantify how the recommended dose changes under plausible price and response scenarios. Explain what evidence would be required from the new season before claiming that a model generalizes. An accurate conditional mean is not itself evidence of an accurate yield distribution. The final report should show the error on the operational target, uncertainty and the relevant decision loss, rather than selecting the candidate solely on a fitted coefficient p-value.
+
+## Case conference: selecting a fertilizer-response curve for a new environment
+
+Suppose the development experiment contains several independently randomized plots from each of two environments. At each environment, grain yield is observed under four phosphorus doses. A hypothetical decision concerns a new field, not another reading on a plot already used for estimation. The candidate procedures are an asymptotic response and a quadratic-plateau response. Both use the same outcome units, but their interpretation of the limiting response differs. The experiment should not select the candidate by pooled in-sample residual error and then present that error as the expected prediction error in the new field. The validation target must be chosen first, and the limited number of independent environments must be acknowledged.
+
+If environment is the relevant unit of transfer, two environments are an inadequate basis for a stable nested environment-level comparison. Holding one out leaves only one for inner selection. One defensible design is to predeclare the model family or candidate-weight rule using external scientific knowledge, evaluate it on the second environment, and acquire additional independent environments for further comparisons. Another is to treat environment-specific comparisons as descriptive and reserve strong generalization claims. Neither strategy manufactures extra independent environments from the plot replicates. Within each environment, plot-level validation can assess a narrower target, such as prediction for another plot under similar conditions. Label that result appropriately.
+
+### Worked problem: distinguish pooled and equal-environment performance
+
+Suppose a candidate has errors of 0.4, 0.4, 0.4 and 0.4 tonnes per hectare in one environment, and 1.2 tonnes per hectare in another. The pooled MSE is $(4\times .16+1.44)/5=0.416$, while the equal-environment MSE is $(.16+1.44)/2=0.8$. The corresponding RMSE values are approximately 0.645 and 0.894 tonnes per hectare. The second measure is larger because the poorly predicted environment has fewer observations. This calculation assumes that equal environment weights match the intended target; it is not a rule that equal weights are always correct. If the target population has known sampling probabilities or area weights, define an appropriate design-based or population-weighted loss instead.
+
+```{r lab16-env-loss-r2}
+e <- c(rep(.4,4),1.2); g <- c(rep("A",4),"B")
+loss <- c(pooled=mean(e^2),equal_environment=mean(tapply(e^2,g,mean)))
+stopifnot(max(abs(loss-c(.416,.8)))<1e-12)
+sqrt(loss)
+```
+
+### Worked problem: the cost of a biased selection assessment
+
+Assume two independently assessed procedures have true predictive losses of 1.0 each, and each estimated validation loss is unbiased but variable. Choosing the smaller of the two estimates and reporting it as the procedure's performance is optimistic on average. The identity $\min(L_1,L_2)=(L_1+L_2-|L_1-L_2|)/2$ shows why: unless the estimates always agree, the expected minimum is less than the common expected loss. The mechanism applies even when the candidate estimates are correlated. The magnitude of the optimism depends on the number of candidates, their differences and variability, not merely on the number of regression coefficients.
+
+```{r lab16-selection-optimism-r2}
+set.seed(161202)
+B <- 10000; l1 <- rnorm(B,1,.15); l2 <- rnorm(B,1,.15)
+optimism <- (l1+l2)/2-pmin(l1,l2)
+stopifnot(all(optimism>=0))
+c(average_candidate=mean((l1+l2)/2),selected=mean(pmin(l1,l2)),
+  difference=mean(optimism))
+```
+
+The normal random loss values are an abstract demonstration, not measured cross-validation scores. A nested outer assessment repeats the complete choice rule on independent held-out information, which avoids directly reporting the optimized inner score as its own evaluation. It does not eliminate all sources of bias or variance: the outer training samples are smaller than the full development set, folds overlap in training, and a small number of independent groups can produce unstable results. Report the scope of the estimate and avoid treating all outer row losses as independent when calculating uncertainty.
+
+### A decision audit following validation
+
+Imagine that the fitted candidate curves produce the following hypothetical yield scenarios at doses of 0, 40, 80 and 120 kilograms per hectare: $(2,4,5,5.2)$ and $(2,3.2,3.9,4.4)$ tonnes per hectare. If crop price is 300 monetary units per tonne and fertilizer cost is 7 per kilogram, the first scenario gives margins of 600, 920, 940 and 720. The second gives 600, 680, 610 and 480. With equal scenario probabilities, expected margins are 600, 800, 775 and 600, favoring the dose of 40. The scenario-specific optima differ. The best economic dose depends on the prices and assumed scenario law; it cannot be inferred solely from the fit's residual standard deviation.
+
+```{r lab16-dose-audit-r2}
+dose <- c(0,40,80,120)
+Y <- cbind(c(2,4,5,5.2),c(2,3.2,3.9,4.4))
+M <- 300*Y-7*dose
+stopifnot(dose[which.max(rowMeans(M))]==40)
+data.frame(dose,scenario1=M[,1],scenario2=M[,2],expected=rowMeans(M))
+```
+
+The margins are simplified returns, not a complete farm budget. Fixed costs cancel for comparison only if they are the same across doses; variable application costs or environmental penalties may alter the result. Perform sensitivity analysis over plausible crop and fertilizer prices, keeping complete response scenarios intact. If decisions differ greatly between plausible models, report the decision ambiguity and consider a new experiment. If all candidates yield the same decision across a meaningful price range, report that stability without asserting mechanistic equivalence. A planned figure should display the outer and inner validation splits in separate panels and show the scenario margins over feasible doses in a third. The labels should identify the scientific target and units, and distinguish development from assessment data.
+
+### Evaluation report template
+
+For reproducibility, record the response and predictor units, candidate formulas, fit engines, initial-value rule, outer and inner group definitions, missing-data policy, admissibility checks and selection criterion. Store prediction-level records with original observation identifiers and group labels. Report the error metrics on the declared evaluation population and show how failures contribute to the reported denominator. For a decision analysis, record the scenario construction, probability assumptions, price units, costs and feasibility constraints. Explain separately what is known about prediction and what is assumed about economics. A conclusion about the chosen dose is conditional on both sets of information. This template can accompany `nl_report()` outputs, but a narrative report does not certify that preprocessing, fitting and selection were performed inside the correct partitions.
+
+<!-- BEGIN 12L.6 FIGURE GALLERY -->
+
+## Scientific infographic gallery
+
+The figures are conceptual or computed teaching illustrations; only F06 uses recorded okra counts. They do not represent new native package fits. Any earlier figure briefs with more specific scenarios remain optional extension exercises, not exact descriptions of the artwork. Editable SVG originals are in `inst/infographics` in the source and `system.file("infographics", package = "nlrFlow")` after installation.
+
+### F25 | Predictive validation {#fig-f25}
+
+```{r infographic-f25-12l6, echo=FALSE, eval=TRUE, out.width="100%", fig.cap="F25. Validation partitions must match the intended prediction target, including new observations, new groups or future times.", fig.alt="Three-panel conceptual diagram: random rows for independent row target. hold out whole groups for new-group target. forward temporal split with earlier training and later testing, preprocessing within training.", error=FALSE}
+knitr::include_graphics("figures/F25_predictive_validation.png", rel_path = TRUE, auto_pdf = FALSE)
+```
+
+<!-- END 12L.6 FIGURE GALLERY -->

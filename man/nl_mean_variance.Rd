@@ -36,6 +36,8 @@ An \code{nlr_mean_variance_fit} object.
 Fits a Gaussian nonlinear model in which the conditional mean and log standard
 deviation have separate parameterized formulas. The variance formula may use
 \code{.mu}, the current fitted mean, enabling explicit mean-dependent dispersion.
+
+Only converged fits are returned; the inverse Hessian is unavailable when curvature is singular or indefinite.
 }
 \examples{
 \dontrun{

@@ -1,3 +1,21 @@
+# nlrFlow 1.0.1
+
+Correcao do efeito fixo qualitativo em `nl_mixed()` e incorporacao do README ao snapshot.
+
+* `nl_mixed()` convertia nada: as colunas de tratamento de `nl_data()` (cultivar, management,
+  water_regime) sao character e `nlme::nlme` exige factor para montar a matriz de contrastes. Toda
+  especificacao de efeito fixo qualitativo falhava com "graus de liberdade insuficientes para
+  definir contrastes". Agora as colunas character sao convertidas em factor antes do ajuste e os
+  nomes convertidos ficam em `metadata$character_as_factor`.
+* Os tres exemplos de efeito qualitativo de `man/nl_mixed.Rd` estavam em `\dontrun{}` e nunca eram
+  executados pelo `R CMD check` — a origem do defeito. Passaram a rodar de verdade.
+* `nl_mixed()` valida `model`, `data` e `start` antes de chamar o backend.
+* Teste de regressao novo: efeito de cultivar em dados character, registro da conversao, caminho
+  sem conversao e validacao de entrada (17 assercoes).
+* README incorporado ao snapshot (instalacao via remotes e cinco exemplos verificados, agora com
+  efeito qualitativo de cultivar no exemplo 4) e figuras em `man/figures/`, eliminando a divergencia
+  declarada entre repositorio e fonte congelada.
+
 # nlrFlow 1.0.0
 
 1.0.0 promotion: first stable release of the audited development line.

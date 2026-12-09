@@ -3,7 +3,7 @@
 **Integrated scientific workflows for nonlinear regression in R — fluxos de trabalho científicos
 integrados para regressão não linear em R.**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.0-blue)](https://github.com/wep69/nlrFlow/releases/tag/v1.0.0)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.1-blue)](https://github.com/wep69/nlrFlow/releases/tag/v1.0.1)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 [![R](https://img.shields.io/badge/R-%3E%3D%204.2.0-276DC3)](https://cran.r-project.org/)
 
@@ -82,11 +82,11 @@ remotes::install_github(
 ### 4. Instalação de uma versão específica
 
 ```r
-# pela tag do lançamento 1.0.0
-remotes::install_github("wep69/nlrFlow@v1.0.0", build_vignettes = TRUE, dependencies = TRUE)
+# pela tag do lançamento 1.0.1
+remotes::install_github("wep69/nlrFlow@v1.0.1", build_vignettes = TRUE, dependencies = TRUE)
 
 # por um commit exato
-remotes::install_github("wep69/nlrFlow@f5a46ff")
+remotes::install_github("wep69/nlrFlow@v1.0.1")
 ```
 
 ### 5. Atualizar os pacotes existentes
@@ -115,7 +115,7 @@ remotes::install_github("wep69/nlrFlow", force = TRUE, upgrade = "always")
 
 ```r
 library(nlrFlow)
-packageVersion("nlrFlow")        # 1.0.0
+packageVersion("nlrFlow")        # 1.0.1
 length(vignette(package = "nlrFlow")$results[, 1])   # 48 com build_vignettes = TRUE
 nl_models()                      # modelos disponíveis
 ```
@@ -240,20 +240,23 @@ Diagnóstico desta execução: **RMSE = 0,1547** e **cor(escore normal) = 0,936*
 > Com `R = 1000` foram aproveitadas 498 reamostras. Quando poucas reamostras são válidas, o próprio
 > objeto sinaliza `low_tail_resolution` em vez de devolver um intervalo silenciosamente instável.
 
-### Exemplo 4 — dados agrupados: modelo não linear misto
+### Exemplo 4 — dados agrupados: modelo não linear misto com efeito qualitativo
 
-Blocos experimentais entram como efeito aleatório sobre a assíntota. Além dos efeitos fixos, o
-exemplo extrai os componentes de variância e compara o modelo misto com o ajuste agrupado por AIC.
+Cultivares entram como efeito qualitativo na assíntota, com bloco como efeito aleatório. O exemplo
+extrai os componentes de variância e compara o modelo misto com o ajuste agrupado por AIC. As
+colunas de tratamento dos dados vêm como texto e são convertidas em fator por `nl_mixed()` — a
+conversão fica registrada em `metadata$character_as_factor`.
 
 ```r
 library(nlrFlow)
 library(ggplot2)
 
 a <- nl_data("agronomy_growth")
+
 m <- nl_mixed(biomass_Mg_ha ~ Asym / (1 + exp(-k * (day - xmid))), a,
-              fixed  = Asym + k + xmid ~ 1,
+              fixed  = list(Asym ~ cultivar, k ~ 1, xmid ~ 1),
               random = Asym ~ 1 | block,
-              start  = c(Asym = 18, k = .09, xmid = 52))
+              start  = c(18, 1, 1, .09, 52))
 
 nl_table(m, type = "parameters")   # efeitos fixos com IC de Wald
 nlme::VarCorr(m$fit)               # componentes de variância (bloco e resíduo)
@@ -263,38 +266,42 @@ pooled <- nl_fit(data = a, model = "logistic", response = "biomass_Mg_ha",
                  predictor = "day", engine = "nls")
 stats::AIC(m$fit, pooled$fit)
 
-# figura
-nd <- data.frame(day = seq(min(a$day), max(a$day), length.out = 120))
-pr <- nl_predict(m, newdata = nd, mixed_target = "zero")
+# figura: curvas populacionais por cultivar (nlme nível 0)
+nd <- expand.grid(day = seq(min(a$day), max(a$day), length.out = 120),
+                  cultivar = unique(a$cultivar), block = a$block[1])
+nd$fit <- as.numeric(stats::predict(m$fit, newdata = nd, level = 0))
+
 ggplot(a, aes(day, biomass_Mg_ha)) +
-  geom_point(alpha = .45, size = 1.6) +
-  geom_line(data = pr, aes(x = day, y = .fitted), colour = "steelblue", linewidth = 1) +
-  labs(x = "Dia", y = "Biomassa (Mg/ha)") +
+  geom_point(alpha = .35, size = 1.5) +
+  geom_line(data = nd, aes(x = day, y = fit, colour = cultivar), linewidth = 1) +
+  labs(x = "Dia", y = "Biomassa (Mg/ha)", colour = "Cultivar") +
   theme_bw()
 ```
 
 | parameter | estimate | se | lower | upper | method |
 |---|---|---|---|---|---|
-| Asym | 19.43000 | 0.210900 | 19.02000 | 19.840 | NLME native fixed-effect Wald normal |
-| k | 0.09737 | 0.003897 | 0.08974 | 0.105 | NLME native fixed-effect Wald normal |
-| xmid | 51.86000 | 0.485100 | 50.90000 | 52.810 | NLME native fixed-effect Wald normal |
+| Asym.(Intercept) | 18.30000 | 0.236500 | 17.84000 | 18.7600 | NLME native fixed-effect Wald normal |
+| Asym.cultivarC2 | 1.42200 | 0.290900 | 0.85180 | 1.9920 | NLME native fixed-effect Wald normal |
+| Asym.cultivarC3 | 1.94900 | 0.291000 | 1.37900 | 2.5200 | NLME native fixed-effect Wald normal |
+| k | 0.09757 | 0.003186 | 0.09133 | 0.1038 | NLME native fixed-effect Wald normal |
+| xmid | 51.84000 | 0.394800 | 51.06000 | 52.6100 | NLME native fixed-effect Wald normal |
 
 | componente | estimativa |
 |---|---|
-| Bloco (Asym) — desvio-padrão | 0.0000291 |
-| Resíduo — desvio-padrão | 0.9444000 |
+| Bloco (Asym) — desvio-padrão | 0.0000239 |
+| Resíduo — desvio-padrão | 0.7708000 |
 
 | modelo | df | AIC |
 |---|---|---|
-| misto (bloco) | 5 | 271.5 |
+| misto (cultivar + bloco) | 7 | 236.5 |
 | pooled (nls) | 4 | 269.5 |
 
-![Curva do modelo misto com efeito aleatório de bloco](man/figures/readme-04-mixed.png)
+![Curvas populacionais por cultivar no modelo misto](man/figures/readme-04-mixed.png)
 
-> **Leitura honesta do resultado:** a variância entre blocos é praticamente nula (desvio-padrão
-> 2,9e-05), e o AIC favorece o modelo agrupado (269,5 contra 271,5). O exemplo mostra exatamente o
-> que se espera de uma análise defensável: o modelo misto é ajustado, o componente de variância é
-> examinado e a escolha é feita com base nos números, não na expectativa.
+> **Leitura dos números:** os cultivares diferem na assíntota (C2 e C3 cerca de 1,4 e 1,9 Mg/ha
+> acima de C1) e o modelo misto vence o agrupado por **33 unidades de AIC**. A variância de bloco é
+> praticamente nula (desvio-padrão 2,4e-05), então o efeito aleatório não é sustentado pelos dados —
+> o ganho vem do efeito de cultivar. Reportar as duas coisas é parte do resultado.
 
 ### Exemplo 5 — descoberta, validação e comparação com validação cruzada
 
@@ -402,14 +409,14 @@ citation("nlrFlow")
 ```
 
 > Pereira, W. E.; Pereira Martinez, M. H. (2026). *nlrFlow: Integrated Scientific Workflows for
-> Nonlinear Regression in R*. R package, versão 1.0.0.
+> Nonlinear Regression in R*. R package, versão 1.0.1.
 
 Licença **MIT**. Veja [LICENSE](LICENSE).
 
 ## Estado da versão
 
-- **1.0.0** é a primeira versão estável; a fonte congelada é verificada por SHA-256 e mantida com
-  registros de validação.
+- **1.0.1** é a versão estável atual (a 1.0.0 foi a primeira); a fonte congelada é verificada por SHA-256 e mantida com registros de validação.
+- **1.0.1** corrige `nl_mixed()`, que não estimava efeito fixo qualitativo quando a coluna de tratamento vinha como texto (caso de todas as bases do pacote).
 - Verificação local em R 4.6.2 (Windows 11): 500 blocos de teste e 4.115 expectativas, **0 falhas e
   0 erros**; `R CMD check --as-cran` com **0 ERROR e 0 WARNING** e 3 NOTEs documentadas; 48 vinhetas
   em HTML e PDF; 139 figuras auditadas por SHA-256.

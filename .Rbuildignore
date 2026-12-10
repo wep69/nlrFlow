@@ -64,3 +64,6 @@
 ^ci-evidence$
 ^ci-reference$
 ^ci-julia$
+^tests/testthat/Rplots[.]pdf$
+^[.]Rhistory$
+^[.]RData$

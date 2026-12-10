@@ -21,3 +21,8 @@ src/*.dll
 /Meta/
 __pycache__/
 *.pyc
+
+# artefatos de execucao de teste
+Rplots.pdf
+.Rhistory
+.RData

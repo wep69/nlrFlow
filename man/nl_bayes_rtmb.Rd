@@ -31,6 +31,8 @@ variables are visible and reproducible. Native optimization or variational diagn
 }
 \examples{
 \dontrun{
+# Dim() is exported by BayesRTMB, not by RTMB >= 2.0.
+library(BayesRTMB)
 # Synthetic crop growth: optimize.
 set.seed(610)
 x <- 1:20; y <- 12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25)

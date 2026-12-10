@@ -113,9 +113,12 @@ nl_cache_info <- function() {
   if (dir.exists(cache_dir)) {
     files <- list.files(cache_dir,pattern="^v2-[a-f0-9]{64}\\.rds$",full.names=TRUE)
     files <- files[!dir.exists(files)]
-    cat("Cache directory:",cache_dir,"\n")
-    cat("V2 cached entries (not individually verified):",length(files),"\n")
-    cat("Total size:",round(sum(file.info(files)$size,na.rm=TRUE)/1024/1024,2),"MB\n")
-  } else cat("No cache directory found.\n")
-  invisible(NULL)
+    message("Cache directory: ",cache_dir)
+    message("V2 cached entries (not individually verified): ",length(files))
+    message("Total size: ",round(sum(file.info(files)$size,na.rm=TRUE)/1024/1024,2),"MB")
+    invisible(list(directory=cache_dir,entries=length(files),bytes=sum(file.info(files)$size,na.rm=TRUE)))
+  } else {
+    message("No cache directory found.")
+    invisible(list(directory=cache_dir,entries=0L,bytes=0))
+  }
 }

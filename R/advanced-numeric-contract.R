@@ -68,8 +68,11 @@
        scaled_null_directions=null_scaled,column_norms=norms,scaled_jacobian=Z,tolerance=tol)
 }
 .nl_optim_ok <- function(opt) {
-  is.list(opt) && isTRUE(opt$convergence==0L) && is.numeric(opt$value) && length(opt$value)==1L &&
-    is.finite(opt$value) && opt$value<.Machine$double.xmax/100 && length(opt$par)>0L && all(is.finite(opt$par))
+  # stats::optim reports `value`; stats::nlminb (used by the RTMB adapter) reports
+  # `objective`. Accept both contracts, never a missing or nonfinite objective.
+  value <- if(is.list(opt)) { if(!is.null(opt$value)) opt$value else opt$objective } else NULL
+  is.list(opt) && isTRUE(opt$convergence==0L) && is.numeric(value) && length(value)==1L &&
+    is.finite(value) && value<.Machine$double.xmax/100 && length(opt$par)>0L && all(is.finite(opt$par))
 }
 .nl_require_optim <- function(opt) {
   if(!.nl_optim_ok(opt)) stop("Optimization did not return a finite converged solution.",call.=FALSE)

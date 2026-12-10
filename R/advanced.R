@@ -218,7 +218,7 @@ nl_saemix <- function(model_function,data,psi0,id,predictor,response,parameter_n
 #' @param data Data frame.
 #' @param prior Explicit `brmsprior` specification, or NULL when `require_prior=FALSE`.
 #' @param family Response family.
-#' @param backend Stan backend, usually `cmdstanr` or `rstan`.
+#' @param backend Stan backend, usually `rstan` (installed with `brms`) or `cmdstanr`, which requires a separate installation and CmdStan toolchain.
 #' @param require_prior Require at least one nonempty explicit prior declaration.
 #' @param ... Named arguments to `brms::brm`. Prior-only, cached, reused and empty fits are excluded; use brms directly for these.
 #' @return An `nlrfit` with engine `brms` and prior audit metadata; posterior diagnostics remain unassessed.
@@ -254,7 +254,7 @@ nl_saemix <- function(model_function,data,psi0,id,predictor,response,parameter_n
 #' fit3 <- nl_bayes(f3,d3,p3,family=brms::student(),seed=103)
 #' }
 #' @export
-nl_bayes <- function(formula,data,prior=NULL,family=stats::gaussian(),backend="cmdstanr",require_prior=TRUE,...) {
+nl_bayes <- function(formula,data,prior=NULL,family=stats::gaussian(),backend="rstan",require_prior=TRUE,...) {
   .nl_require("brms","Bayesian nonlinear models")
   dots <- list(...)
   input <- .nl_bayes_prior_input(prior,require_prior,dots)

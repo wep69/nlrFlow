@@ -9,7 +9,7 @@ test_that("native retained response and row order must agree", {
   d <- data.frame(y=c(1,3,2),x=1:3,row.names=letters[1:3]); sd <- list(N=3L,Y=d$y)
   expect_identical(nlrFlow:::.nl_loo_native_rows(d,d,sd,"y")$row_id,letters[1:3])
   expect_error(nlrFlow:::.nl_loo_native_rows(d,d[3:1,],sd,"y"),"retained data")
-  expect_error(nlrFlow:::.nl_loo_native_rows(d,d,list(N=3,Y=rev(d$y)),"y"),"Stan N/Y")
+  expect_error(nlrFlow:::.nl_loo_native_rows(d,d,list(N=3,Y=rev(d$y)),"y"),"Stan response")
   sd$weights <- rep(1,3)
   expect_error(nlrFlow:::.nl_loo_native_rows(d,d,sd,"y"),"Unsupported")
   expect_error(nlrFlow:::.nl_loo_same_rows(list(data=d),list(data=d[3:1,])),"same ordered")

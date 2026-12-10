@@ -20,7 +20,7 @@
 }
 \value{List with optimizer, coefficients, sensitivity, row results, objective, gradient check, solver diagnostics (including rejected trials), singular values and conditional local covariance when eligible; otherwise NULL covariance. No automatic confidence interval.}
 \examples{
-\dontrun{
+\donttest{
 t <- 0:10; f <- function(t,y,p) list(exp(p[[1]])*y*(1-y/20))
 d <- data.frame(time=t,state="B",value=20/(1+19*exp(-.2*t)),sd=.1)
 nl_ode_fit(c(B=1),t,f,c(logr=log(.1)),d)

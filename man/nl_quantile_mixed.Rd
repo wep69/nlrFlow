@@ -33,7 +33,7 @@ expression and initial parameter structure are kept explicit because they are
 study-specific.
 }
 \details{
-Use a finite longitudinal predictor vector and aligned groups/covariates. Native quantile identity and order are checked; original arguments and initial RNG state are recorded. Returned SAEM output is not proof of convergence; native fitted-row order and marginal quantiles are not certified.
+Use a finite longitudinal predictor vector and aligned groups/covariates. Native quantile identity and order are checked; original arguments and initial RNG state are recorded. Returned SAEM output is not proof of convergence; native fitted-row order and marginal quantiles are not certified. Each call runs a full stochastic approximation: on the reference machine a single fit takes roughly 2 to 5 minutes, and requesting several quantiles multiplies that cost, so budget time before looping over many groups.
 }
 \examples{
 \dontrun{

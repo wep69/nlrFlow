@@ -18,9 +18,14 @@
      !all(names(native) %in% names(d))||!all(vapply(names(native),function(nm) identical(native[[nm]],d[[nm]]),logical(1))))
     stop('Native brms likelihood-row identity: retained data differ from ordered input.',call.=FALSE)
   y <- d[[response]]
+  # brms >= 2.20 returns standata()$Y as a one-dimensional array (dim = N), not a
+  # plain vector: only >= 2 dimensions or a length mismatch make the mapping ambiguous.
   if(!is.numeric(y)||!is.null(dim(y))||any(!is.finite(y))||!is.list(sd)||!is.numeric(sd$N)||length(sd$N)!=1L||
-     !isTRUE(sd$N==length(y))||!is.numeric(sd$Y)||!is.null(dim(sd$Y))||!identical(as.numeric(sd$Y),as.numeric(y)))
-    stop('Native brms likelihood-row identity: Stan N/Y disagree with the response.',call.=FALSE)
+     !isTRUE(sd$N==length(y))||!is.numeric(sd$Y)||length(dim(sd$Y))>1L||length(sd$Y)!=length(y)||
+     !identical(as.numeric(sd$Y),as.numeric(y)))
+    stop(paste0('Native brms likelihood-row identity: Stan response does not match the ordered input (N=',
+      paste(sd$N,collapse=','),'; length(Y)=',length(sd$Y),'; dim(Y)=',
+      paste(dim(sd$Y),collapse='x'),').'),call.=FALSE)
   # Fail closed for known row-dependent / modified likelihood data fields.
   if(any(grepl('^(J_|Z_|N_[0-9]|M_[0-9]|NC_|N_t|N_ar|N_ma|weights|cens|trunc|lb|ub|se$|sdy|mi_|Ymi|Lcov|Jloc|Kar|Kma|lags)',names(sd))))
     stop('Unsupported Stan data structure for independent-row LOO.',call.=FALSE)

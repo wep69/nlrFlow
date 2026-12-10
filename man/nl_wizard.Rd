@@ -15,6 +15,7 @@ to enter it interactively.}
 
 \item{predictor}{Optional predictor column name. If NULL, the user is prompted
 to enter it interactively.}
+
 }
 \value{
 Invisibly returns the last fitted \code{nlrfit} model object.
@@ -28,7 +29,10 @@ visualization.
 \details{
 The wizard is ideal for beginners who are not yet familiar with the nlrFlow
 API. It can also be called with pre-specified arguments for semi-automated
-workflows.
+workflows. Empty or out-of-range interactive input is rejected with a
+message and the prompt is repeated instead of raising an internal error, and a
+non-interactive session fails immediately with an explanatory error instead of
+looping on \code{readline()}.
 }
 \examples{
 \dontrun{

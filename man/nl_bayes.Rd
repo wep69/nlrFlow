@@ -9,7 +9,7 @@ nl_bayes(
   data,
   prior = NULL,
   family = stats::gaussian(),
-  backend = "cmdstanr",
+  backend = "rstan",
   require_prior = TRUE,
   ...
 )
@@ -23,7 +23,7 @@ nl_bayes(
 
 \item{family}{Response family.}
 
-\item{backend}{Stan backend, usually \code{cmdstanr} or \code{rstan}.}
+\item{backend}{Stan backend, usually \code{rstan} (installed with \code{brms}) or \code{cmdstanr}, which requires a separate installation and CmdStan toolchain.}
 
 \item{require_prior}{Require at least one nonempty explicit prior declaration.}
 

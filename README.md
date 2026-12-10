@@ -3,7 +3,7 @@
 **Integrated scientific workflows for nonlinear regression in R — fluxos de trabalho científicos
 integrados para regressão não linear em R.**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.1-blue)](https://github.com/wep69/nlrFlow/releases/tag/v1.0.1)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.2-blue)](https://github.com/wep69/nlrFlow/releases/tag/v1.0.2)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 [![R](https://img.shields.io/badge/R-%3E%3D%204.2.0-276DC3)](https://cran.r-project.org/)
 
@@ -83,10 +83,10 @@ remotes::install_github(
 
 ```r
 # pela tag do lançamento 1.0.1
-remotes::install_github("wep69/nlrFlow@v1.0.1", build_vignettes = TRUE, dependencies = TRUE)
+remotes::install_github("wep69/nlrFlow@v1.0.2", build_vignettes = TRUE, dependencies = TRUE)
 
 # por um commit exato
-remotes::install_github("wep69/nlrFlow@v1.0.1")
+remotes::install_github("wep69/nlrFlow@v1.0.2")
 ```
 
 ### 5. Atualizar os pacotes existentes
@@ -115,7 +115,7 @@ remotes::install_github("wep69/nlrFlow", force = TRUE, upgrade = "always")
 
 ```r
 library(nlrFlow)
-packageVersion("nlrFlow")        # 1.0.1
+packageVersion("nlrFlow")        # 1.0.2
 length(vignette(package = "nlrFlow")$results[, 1])   # 48 com build_vignettes = TRUE
 nl_models()                      # modelos disponíveis
 ```
@@ -409,14 +409,15 @@ citation("nlrFlow")
 ```
 
 > Pereira, W. E.; Pereira Martinez, M. H. (2026). *nlrFlow: Integrated Scientific Workflows for
-> Nonlinear Regression in R*. R package, versão 1.0.1.
+> Nonlinear Regression in R*. R package, versão 1.0.2.
 
 Licença **MIT**. Veja [LICENSE](LICENSE).
 
 ## Estado da versão
 
-- **1.0.1** é a versão estável atual (a 1.0.0 foi a primeira); a fonte congelada é verificada por SHA-256 e mantida com registros de validação.
-- **1.0.1** corrige `nl_mixed()`, que não estimava efeito fixo qualitativo quando a coluna de tratamento vinha como texto (caso de todas as bases do pacote).
+- **1.0.2** é a versão estável atual (a 1.0.0 foi a primeira e a 1.0.1 corrigiu `nl_mixed()`); a fonte congelada é verificada por SHA-256 e mantida com registros de validação.
+- **1.0.1** corrigiu `nl_mixed()`, que não estimava efeito fixo qualitativo quando a coluna de tratamento vinha como texto (caso de todas as bases do pacote).
+- **1.0.2** corrige os onze achados da auditoria de API: `nl_rtmb()` agora converge, `nl_bayes_compare()` aceita o `standata()` do brms atual, `nl_ode_fit()` não aborta mais por falha de passo do otimizador e `nl_wizard()` passou a funcionar sem interação com `model =`.
 - Verificação local em R 4.6.2 (Windows 11): 500 blocos de teste e 4.115 expectativas, **0 falhas e
   0 erros**; `R CMD check --as-cran` com **0 ERROR e 0 WARNING** e 3 NOTEs documentadas; 48 vinhetas
   em HTML e PDF; 139 figuras auditadas por SHA-256.

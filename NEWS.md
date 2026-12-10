@@ -1,3 +1,36 @@
+# nlrFlow 1.0.2
+
+Correcao dos onze achados da auditoria de API e exemplos executaveis.
+
+Defeitos de codigo (severidade alta):
+* `nl_rtmb()` nunca convergia: `.nl_optim_ok()` exigia `opt$value`, campo do `stats::optim`,
+  mas o adaptador RTMB usa `stats::nlminb`, que reporta `objective`. Agora aceita os dois
+  contratos e continua recusando objetivo ausente, nao finito ou convergencia nao zero.
+* `nl_bayes_compare(..., independent_rows = TRUE)` e o caminho LOO rejeitavam o `standata()$Y`
+  do brms >= 2.20, que vem como array unidimensional (`dim = N`). O teste agora aceita uma
+  dimensao e mantem a recusa de matriz verdadeira, comprimento divergente e valores fora de
+  ordem, com mensagem que informa N, length(Y) e dim(Y).
+* `nl_ode_fit()` abortava a partir de `times = 0:10` quando um passo do BFGS falhava no
+  integrador. Erros de solver passam a ser classificados como tentativa descartavel no caminho
+  do otimizador (avaliacao inicial e final continuam estritas), o gradiente passou a tratar a
+  mesma condicao e as mensagens internas do LSODA deixam de inundar o console.
+
+Exemplos e documentacao:
+* `nl_rtmb` e `nl_bayes_rtmb`: anexam RTMB/BayesRTMB e usam `RTMB::dnorm`, porque o RTMB 2.0
+  nao exporta mais `Dim()` e tipos AD exigem a versao RTMB do likelihood.
+* `nl_bayes`: exemplo passa a usar `backend = "rstan"` (disponivel com o brms), com nota sobre
+  a instalacao separada do cmdstanr.
+* `nl_wizard()`: aceita `model =` (modo semi-automatico sem nenhuma pergunta), valida colunas e
+  modelo com mensagem util e, fora de sessao interativa sem todos os argumentos, falha alto em
+  vez de repetir `readline()` indefinidamente.
+* `nl_cache_info()`: fala por `message()` e devolve o estado do cache.
+* `nl_quantile_mixed()`: custo (2 a 5 minutos por chamada) documentado.
+* O exemplo de `nl_ode_fit` migrou de `\dontrun` para `\donttest`: o `R CMD check` passa a
+  executa-lo, fechando o ponto cego que preservou os defeitos.
+
+Teste de regressao novo: `tests/testthat/test-post-validation-1.0.2.R`, com 24 assercoes
+cobrindo os onze achados (os que dependem de RTMB sao pulados quando o pacote nao esta instalado).
+
 # nlrFlow 1.0.1
 
 Correcao do efeito fixo qualitativo em `nl_mixed()` e incorporacao do README ao snapshot.

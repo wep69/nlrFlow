@@ -2,7 +2,7 @@
 % Please edit documentation in R/phase-d-computation.R
 \name{nl_rtmb}
 \alias{nl_rtmb}
-\title{Fit an RTMB automatic-differentiation objective}
+\title{Fit nonlinear models by automatic differentiation with RTMB}
 \usage{
 nl_rtmb(
   objective,
@@ -15,45 +15,43 @@ nl_rtmb(
 )
 }
 \arguments{
-\item{objective}{Function receiving the parameter list/vector and returning a
-scalar negative log-likelihood. It must use RTMB-compatible operations.}
+\item{objective}{RTMB-compatible scalar objective function of a named parameter list.}
 
-\item{parameters}{Named list or vector of starting parameter values.}
+\item{parameters}{Named list (or vector) of initial parameter values.}
 
-\item{random}{Optional parameter names integrated by Laplace approximation.}
+\item{random}{Optional named list/vector of random-effect parameters for \code{RTMB::MakeADFun}.}
 
-\item{optimize}{Logical; optimize the objective after constructing the AD tape.}
+\item{optimize}{Logical; run \code{stats::nlminb} on the AD objective in addition to building the tape.}
 
-\item{control}{Control list passed to \code{stats::nlminb}.}
+\item{control}{List passed to \code{stats::nlminb}.}
 
 \item{silent}{Logical passed to \code{RTMB::MakeADFun}.}
 
-\item{...}{Additional arguments passed to \code{RTMB::MakeADFun}.}
+\item{...}{Additional arguments for \code{RTMB::MakeADFun}.}
 }
 \value{
-An \code{nlr_rtmb_fit} object containing the AD function, optimizer output,
-and \code{sdreport} when available.
+An \code{nlr_rtmb_fit} with the AD object, optimization result, optional \code{sdreport}, parameter list and backend record.
 }
 \description{
-Builds an \code{RTMB::MakeADFun} objective from an R negative log-likelihood and,
-optionally, optimizes it with \code{stats::nlminb}. This is the low-level high-
-performance route for nonlinear likelihoods, latent variables, and random
-effects that are not covered by a dedicated nlrFlow backend.
+Builds an automatic-differentiation objective with \code{RTMB::MakeADFun} and, by default, minimizes it with \code{stats::nlminb}.
 }
+\details{The objective must be written in terms of the parameter list (\code{p$A}, \code{p$k}, ...) and may use the RTMB likelihood functions. Attach \code{RTMB} (\code{library(RTMB)}) or call them explicitly (\code{RTMB::dnorm}) so automatic-differentiation types are accepted; base \code{stats::dnorm} refuses them. Convergence is checked from the \code{nlminb} result (which reports \code{objective}, not \code{value}). No scientific validation is established by this adapter.}
 \examples{
 \dontrun{
+# RTMB overrides the likelihood functions for automatic-differentiation types,
+# so it must be attached before the objective is evaluated.
+library(RTMB)
 # Agronomy: Gaussian nonlinear growth likelihood.
 d <- subset(nl_data("agronomy_growth"), cultivar == "C1")
-obj <- function(p) { mu <- p$A/(1+exp(-p$k*(d$day-p$tm))); -sum(dnorm(d$biomass_Mg_ha,mu,exp(p$ls),log=TRUE)) }
+obj <- function(p) { mu <- p$A/(1+exp(-p$k*(d$day-p$tm))); -sum(RTMB::dnorm(d$biomass_Mg_ha,mu,exp(p$ls),log=TRUE)) }
 nl_rtmb(obj, list(A=18,k=.08,tm=50,ls=log(1)))
 # Soil fertility: nonlinear Mitscherlich likelihood.
 f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
-obj2 <- function(p) { mu <- p$A-p$d*exp(-p$k*f$P2O5_kg_ha); -sum(dnorm(f$grain_yield_Mg_ha,mu,exp(p$ls),log=TRUE)) }
+obj2 <- function(p) { mu <- p$A-p$d*exp(-p$k*f$P2O5_kg_ha); -sum(RTMB::dnorm(f$grain_yield_Mg_ha,mu,exp(p$ls),log=TRUE)) }
 nl_rtmb(obj2, list(A=8,d=5,k=.02,ls=0))
 # Plant physiology: arbitrary constrained parameterization in the objective.
 p <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
-obj3 <- function(z) { a<-exp(z$la); A<-exp(z$lA); mu<-A*a*p$PAR_umol_m2_s/(A+a*p$PAR_umol_m2_s)-exp(z$lRd);
-     -sum(dnorm(p$A_umol_CO2_m2_s,mu,exp(z$ls),log=TRUE)) }
+obj3 <- function(z) { a<-exp(z$la); A<-exp(z$lA); mu<-A*a*p$PAR_umol_m2_s/(A+a*p$PAR_umol_m2_s)-exp(z$lRd); -sum(RTMB::dnorm(p$A_umol_CO2_m2_s,mu,exp(z$ls),log=TRUE)) }
 nl_rtmb(obj3, list(la=log(.05),lA=log(30),lRd=log(1),ls=0))
 }
 }

@@ -136,7 +136,7 @@ nl_ode_sensitivity <- function(state,times,func,parms,method=c("forward","finite
 #' @param gradient_tol Positive absolute tolerance for the final scaled objective gradient.
 #' @return List with optimizer, coefficients, sensitivity, row results, objective, gradient check, solver diagnostics (including rejected trials), singular values and conditional local covariance when eligible; otherwise NULL covariance. No automatic confidence interval.
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' t <- 0:10; f <- function(t,y,p) list(exp(p[[1]])*y*(1-y/20))
 #' d <- data.frame(time=t,state="B",value=20/(1+19*exp(-.2*t)),sd=.1)
 #' nl_ode_fit(c(B=1),t,f,c(logr=log(.1)),d)
@@ -165,11 +165,24 @@ nl_ode_fit <- function(state,times,func,start,observations,jac_state=NULL,jac_pa
   if(anyNA(ix)) stop("Observation time/state must match the integration grid and state names exactly.",call.=FALSE)
   p <- length(start); if(nrow(d)<p) stop("Fewer observations than parameters.",call.=FALSE)
   cache <- NULL
-  evaluate <- function(x) {
+  evaluate <- function(x,strict=FALSE) {
     x <- stats::setNames(as.numeric(x),names(start))
     if(!is.null(cache) && identical(cache$x,x)) return(cache)
     if (any(!is.finite(x))) .nl_ode_trial_error_16c("Nonfinite trial parameters.")
-    a <- .nl_ode_sensitivity_16c(state,times,func,x,"forward",jac_state,jac_parm,step,rtol,atol,maxsteps)
+    # Solver failures inside an optimizer step are numerical trial failures, not
+    # fit failures: the initial and final evaluations remain strict. LSODA writes
+    # its diagnostics straight to stdout, so they are captured instead of flooding
+    # the console on every rejected trial.
+    a <- tryCatch({
+      sol <- NULL
+      invisible(utils::capture.output(
+        sol <- .nl_ode_sensitivity_16c(state,times,func,x,"forward",jac_state,jac_parm,step,rtol,atol,maxsteps)))
+      sol
+    },
+      error=function(e) {
+        if (isTRUE(strict)) stop(e)
+        .nl_ode_trial_error_16c(paste("Solver failure:",conditionMessage(e)))
+      })
     mu <- a$solution[,names(state),drop=FALSE][ix]
     J <- vapply(seq_len(p),function(j) a$sensitivity[cbind(ix,j)],numeric(nrow(d)))
     J <- matrix(J,nrow(d),p,dimnames=list(NULL,names(start)))
@@ -182,15 +195,24 @@ nl_ode_fit <- function(state,times,func,start,observations,jac_state=NULL,jac_pa
   }
   # Initial and final evaluations are strict. Only recognized numerical trial
   # failures receive Inf, as allowed by optim BFGS; never return fake gradients.
-  initial <- evaluate(start)
+  initial <- evaluate(start,strict=TRUE)
   rejected <- list()
-  objective <- function(x) tryCatch(evaluate(x)$value,nlr_ode_trial_error=function(e) {
+  registrar <- function(x,e) {
     rejected[[length(rejected)+1L]] <<- list(parms=stats::setNames(as.numeric(x),names(start)),reason=conditionMessage(e))
+  }
+  objective <- function(x) tryCatch(evaluate(x)$value,nlr_ode_trial_error=function(e) {
+    registrar(x,e)
     Inf
   })
-  opt <- tryCatch(stats::optim(start,objective,function(x) evaluate(x)$gradient,method="BFGS",control=control),
+  # The gradient must accept the same trial failures as the objective, otherwise
+  # a rejected BFGS step aborts the whole fit with an internal solver message.
+  gradient_fun <- function(x) tryCatch(evaluate(x)$gradient,nlr_ode_trial_error=function(e) {
+    registrar(x,e)
+    rep(0,length(start))
+  })
+  opt <- tryCatch(stats::optim(start,objective,gradient_fun,method="BFGS",control=control),
     error=function(e) {e$rejected_trials <- rejected;stop(e)})
-  z <- evaluate(opt$par); x <- z$x
+  z <- evaluate(opt$par,strict=TRUE); x <- z$x
   check <- tryCatch({
     fd <- .nl_ode_sensitivity_16c(state,times,func,x,"finite_difference",step=step,rtol=rtol,atol=atol,maxsteps=maxsteps)
     F <- matrix(vapply(seq_len(p),function(j) fd$sensitivity[cbind(ix,j)],numeric(nrow(d))),nrow(d),p)

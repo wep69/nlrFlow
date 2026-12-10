@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use nlrFlow, please cite the software and the numerical backends used in your analysis."
 title: "nlrFlow: Integrated Scientific Workflows for Nonlinear Regression in R"
 type: software
-version: 1.0.1
+version: 1.0.2
 authors:
   - family-names: Pereira
     given-names: Walter Esfrain

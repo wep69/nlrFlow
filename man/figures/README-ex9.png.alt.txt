@@ -1,0 +1,1 @@
+Example 9 — Richards curve for okra fruit length with the fitted equation y-hat = 17.887 / (1 + exp((6.466 - x)/1.002))^(1/2.562) and pseudo-R2 = 0.9993 (adjusted 0.9989), RMSE = 0.155 cm rendered on the plot; Palette D Editorial contrast theme.

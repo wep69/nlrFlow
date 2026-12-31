@@ -17,7 +17,7 @@ amostra e diagnósticos explícitos, em vez de esconder as decisões de modelage
 **Sumário**
 
 - [Instalação](#instalação)
-- [Eight examples, from basic to advanced](#eight-examples-from-basic-to-advanced)
+- [Nine examples, from basic to advanced](#nine-examples-from-basic-to-advanced)
 - [Dependências opcionais](#dependências-opcionais)
 - [Documentação](#documentação)
 - [Citação e licença](#citação-e-licença)
@@ -131,9 +131,9 @@ Instalação verificada neste repositório, em R 4.6.2 no Windows 11:
 
 ---
 
-## Eight examples, from basic to advanced
+## Nine examples, from basic to advanced
 
-All are self-contained: each block loads the package, obtains or simulates the data with declared truth, and produces the table and the figure. Q1 refers to the target journal's classification. Tables and figures come from the actual execution (clean session, 8/8).
+All are self-contained: each block loads the package, obtains or simulates the data with declared truth, and produces the table and the figure. Q1 refers to the target journal's classification. Tables and figures come from the actual execution (clean session, 9/9).
 
 ### Example 1 — basic: Gompertz fit
 
@@ -492,6 +492,80 @@ ggsave("man/figures/README-ex8.png", p, width = 7, height = 4.2, dpi = 300)
 
 > **Reading the numbers:** The labile pool empties with a half-life of ~12 days, feeding the stable pool, which first rises and then decays slowly (half-life ~174 days). About 35% of the labile carbon is stabilised; the remainder is respired. kS is the least precise parameter — 60 days of incubation barely cover its scale.
 
+### Example 9 — advanced: fitted equation and pseudo-R2 on the plot
+
+The Richards equation is rendered with plotmath from the estimated coefficients themselves (never typed by hand, so it cannot drift from the fit), together with the centred pseudo-R2, `1 - SSE/SST`, its adjusted form and the RMSE.
+
+```r
+library(nlrFlow); library(ggplot2)
+# Advanced: fitted equation and pseudo-R2 rendered on the plot.
+# Pseudo-R2 here is the centred descriptive measure
+# 1 - SSE/SST, with SST around the mean of the observed means;
+# it is not the R2 of a linear model and carries no F test.
+d <- nl_data("okra_growth_means")
+fit <- nl_fit(data = d, model = "richards", response = "fruit_length",
+              predictor = "day_after_flowering", engine = "nls")
+cf <- coef(fit)
+y <- d$fruit_length
+yhat <- nl_predict(fit, newdata = d)$.fitted
+sse <- sum((y - yhat)^2); sst <- sum((y - mean(y))^2)
+pseudo_r2 <- 1 - sse / sst
+pseudo_r2_adj <- 1 - (sse / (length(y) - length(cf))) /
+  (sst / (length(y) - 1))
+rmse <- sqrt(mean((y - yhat)^2))
+print(nl_table(fit, type = "parameters", style = "journal"))
+print(data.frame(metric = c("n means", "SSE", "SST (centred)",
+                            "pseudo-R2", "adjusted pseudo-R2", "RMSE (cm)"),
+                 value = c(length(y), sse, sst, pseudo_r2,
+                           pseudo_r2_adj, rmse)), row.names = FALSE)
+grid <- data.frame(day_after_flowering = seq(0, 26, length.out = 200))
+grid$fit <- nl_predict(fit, newdata = grid)$.fitted
+# Fitted equation rendered with plotmath from the estimated
+# coefficients (never typed by hand, so it cannot drift from the fit).
+eq <- bquote(hat(y) == frac(.(round(cf[["Asym"]], 3)),
+             (1 + exp(frac(.(round(cf[["xmid"]], 3)) - x,
+                           .(round(cf[["scal"]], 3)))))^
+               (1 / .(round(cf[["nu"]], 3)))))
+lab <- bquote(pseudo - R^2 == .(round(pseudo_r2, 4)) ~~
+              (adjusted ~ .(round(pseudo_r2_adj, 4))) ~~
+              RMSE == .(round(rmse, 3)) ~ cm)
+p <- ggplot(d, aes(day_after_flowering, fruit_length)) +
+  geom_line(data = grid, aes(day_after_flowering, fit),
+            colour = "#0F766E", linewidth = 1.1) +
+  geom_point(colour = "#1F2937", size = 2.4) +
+  annotate("label", x = 25.5, y = 4.6,
+           label = paste(deparse(eq), collapse = ""),
+           parse = TRUE, hjust = 1, size = 4.2,
+           fill = "#FFFBEB", colour = "#1F2937") +
+  annotate("label", x = 25.5, y = 1.7,
+           label = paste(deparse(lab), collapse = ""),
+           parse = TRUE, hjust = 1, size = 4.2,
+           fill = "#FFFBEB", colour = "#DC2626") +
+  labs(title = "Example 9 - Richards with fitted equation and pseudo-R2",
+       x = "Days after flowering", y = "Fruit length (cm)") +
+  theme_bw()
+ggsave("man/figures/README-ex9.png", p, width = 7, height = 4.2, dpi = 300)
+```
+
+| Parameter | Estimate [95% CI] | SE |
+|---|---|---|
+| Asym | 17.887 [17.667; 18.107] | 0.090 |
+| xmid | 6.466 [5.860; 7.072] | 0.248 |
+| scal | 1.002 [0.724; 1.280] | 0.114 |
+| nu | 2.562 [1.456; 3.668] | 0.452 |
+
+| Goodness of fit (10 means) | Value |
+|---|---|
+| SSE | 0.239 |
+| SST (centred) | 339.128 |
+| pseudo-R2 = 1 - SSE/SST | 0.9993 |
+| Adjusted pseudo-R2 | 0.9989 |
+| RMSE | 0.155 cm |
+
+![Example 9](man/figures/README-ex9.png)
+
+> **Reading the numbers:** The rendered equation is the fitted Richards curve: asymptote 17.887 cm, location 6.466 days, scale 1.002 days and shape nu = 2.562 (nu > 1 makes the rise asymmetric, steeper before the plateau than a logistic with the same scale). Pseudo-R2 = 0.9993 says the curve leaves only 0.07% of the centred variation of the 10 means unexplained — but read it with care: it is a descriptive measure on means (each averaging 53 fruits), not the R2 of a linear model, it has no F test, and averaging inflates it relative to fruit-level data. Report it beside the RMSE (0.155 cm, on the response scale) and the diagnostics of Example 5, never alone; model choice still belongs to AICc/CV (Example 2).
+
 ---
 
 ## Dependências opcionais
@@ -510,7 +584,7 @@ usam pacotes sugeridos, instalados sob demanda:
 | Bayesiano (`nl_bayes`, `nl_sbc`, `nl_loo`) | `brms`, `rstan`, `posterior`, `loo` |
 | Relatórios e tabelas editoriais | `gt`, `writexl`, `webshot2` |
 
-Os oito exemplos usam apenas `ggplot2` (além das dependências obrigatórias), `MASS` no exemplo 4
+Os nove exemplos usam apenas `ggplot2` (além das dependências obrigatórias), `MASS` no exemplo 4
 e `nlme` no exemplo 7.
 
 ```r

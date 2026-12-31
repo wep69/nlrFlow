@@ -31,7 +31,7 @@ nl_teach("richards")
 
 ## Registered-model admissibility and biological interpretation
 
-The development release checks 24 registered scalar-parameter models when the formula is generated through `nl_fit(model=...)`. Inspect `nl_model_info("van_genuchten")$domain` before fitting: the predictor is suction magnitude or signed unsaturated head, not positive saturated pressure. Positive volume fractions and `n > 1` are required. Freundlich sorption is exactly zero at zero concentration.
+The development release checks 27 registered scalar-parameter models when the formula is generated through `nl_fit(model=...)`. Inspect `nl_model_info("van_genuchten")$domain` before fitting: the predictor is suction magnitude or signed unsaturated head, not positive saturated pressure. Positive volume fractions and `n > 1` are required. Freundlich sorption is exactly zero at zero concentration.
 
 Richards `xmid` is a location parameter; the inflection for this parameterization is `xmid - scal*log(nu)`. A Gaussian peak can have two inflections and Michaelis–Menten none. The generic `t50` is the unique midpoint crossing on the specified grid, not necessarily half the asymptote. Optional `nl_derive(f, quantities="ED50")` requires a registered Brain-Cousens fit and a grid spanning the descending nominal midpoint. The nominal `EC50` itself is not the effective dose when hormesis is present. For uncertainty, inspect the number of defined draws rather than interpreting a conditional interval as unconditional coverage.
 
@@ -102,7 +102,7 @@ The table below is a navigation aid rather than a recommendation to fit every eq
 
 ```{r registry-contracts}
 registry <- nl_models()
-stopifnot(nrow(registry) == 24L)
+stopifnot(nrow(registry) == 27L)
 for (m in c("logistic", "mitscherlich", "van_genuchten")) {
   info <- nl_model_info(m)
   print(info$parameter_table)

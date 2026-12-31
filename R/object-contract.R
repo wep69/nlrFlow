@@ -1,5 +1,5 @@
 # 01F.5: conservative nlrfit provenance and adapter contract.
-.nl_builtin_engines <- function() c("nls","nlsLM","multistart","gnls","robust","quantile","nlme","saemix","brms","nlmixr2")
+.nl_builtin_engines <- function() c("nls","nlsLM","multistart","gnls","robust","quantile","nlme","saemix","brms","nlmixr2","gslnls","nlsr","drcte")
 .nl_package_version <- function() {
   tryCatch(as.character(utils::packageVersion("nlrFlow")),error=function(e) NA_character_)
 }
@@ -30,7 +30,8 @@
   backend_version <- if(!is.null(ad)) ad$version else {
     pkg <- switch(object$engine,nls="stats",nlsLM="minpack.lm",multistart="nls.multstart",
                   gnls="nlme",robust="robustbase",quantile="quantreg",nlme="nlme",
-                  saemix="saemix",brms="brms",nlmixr2="nlmixr2",NULL)
+                  saemix="saemix",brms="brms",nlmixr2="nlmixr2",
+                  gslnls="gslnls",nlsr="nlsr",drcte="drcte",NULL)
     if(!is.null(object$backend_record)) object$backend_record$identity$version else
       if(is.null(pkg)) NA_character_ else tryCatch(as.character(utils::packageVersion(pkg)),error=function(e) NA_character_)
   }

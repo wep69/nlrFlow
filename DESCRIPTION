@@ -1,7 +1,8 @@
 Package: nlrFlow
 Type: Package
 Title: Integrated Scientific Workflows for Nonlinear Regression
-Version: 1.0.2
+Version: 1.1.0
+Date: 2026-12-31
 Authors@R: c(
     person("Walter Esfrain", "Pereira", role = c("aut", "cre", "cph"),
            email = "walterufpb@yahoo.com.br",
@@ -28,7 +29,8 @@ Description: Provides an integrated, auditable workflow for nonlinear regression
     reports, teaching datasets, and cross-domain agronomic examples.
 License: MIT + file LICENSE
 Encoding: UTF-8
-SystemRequirements: Julia (optional; required only for SciML blocks 68-74)
+SystemRequirements: Julia (optional; required only for SciML blocks 68-74),
+    GSL (optional; required only for the gslnls engine)
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.2.0)
@@ -63,10 +65,21 @@ Suggests:
     DiceKriging,
     reticulate,
     drc,
+    gslnls,
+    nlsr,
+    drcte,
+    drcSeedGerm,
+    future,
+    future.apply,
+    cmdstanr,
+    priorsense,
     emmeans,
     ggplot2,
     patchwork,
     gt,
+    tinytable,
+    flextable,
+    S7,
     writexl,
     webshot2,
     testthat (>= 3.0.0),

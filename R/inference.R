@@ -14,10 +14,41 @@
 #' @param prespecified Declaration of outcome-independent specification and preprocessing.
 #' @param allow_failed Explicitly permit a ranking conditional on retained candidates when `nl_fit_many()` recorded failures.
 #' @return The selected `nlrfit`, with ranking table in an attribute.
+#' @references
+#' Burnham, K. P. and Anderson, D. R. (2002). \emph{Model Selection and
+#' Multimodel Inference: A Practical Information-Theoretic Approach}.
+#' 2nd ed. Springer.
+#'
+#' Hurvich, C. M. and Tsai, C.-L. (1989). Regression and time series model
+#' selection in small samples. \emph{Biometrika}, 76(2), 297--307.
+#' \doi{10.1093/biomet/76.2.297}
+#'
+#' Stone, M. (1974). Cross-validatory choice and assessment of statistical
+#' predictions. \emph{Journal of the Royal Statistical Society: Series B},
+#' 36(2), 111--147.
 #' @examples
-#' okra <- nl_fit_many(nl_data("okra_growth_means"),"fruit_length","day_after_flowering",c("logistic","gompertz"),engine="nls"); nl_select(okra,"AICc")
-#' soil <- nl_fit_many(subset(nl_data("soil_infiltration"),management=="NoTill"),"cumulative_infiltration_mm","time_min",c("michaelis_menten","monomolecular"),engine="nls"); nl_select(soil,"RMSE")
-#' fert <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Sandy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls"); nl_select(fert,"BIC")
+#' # Example 1: okra growth, small-sample AICc ranking
+#' library(nlrFlow)
+#' okra <- nl_fit_many(nl_data("okra_growth_means"), "fruit_length",
+#'                     "day_after_flowering", c("logistic", "gompertz"),
+#'                     engine = "nls")
+#' nl_select(okra, "AICc")
+#' # Example 2: soil infiltration (no-till), in-sample RMSE ranking
+#' library(nlrFlow)
+#' soil <- nl_fit_many(subset(nl_data("soil_infiltration"),
+#'                            management == "NoTill"),
+#'                     "cumulative_infiltration_mm", "time_min",
+#'                     c("michaelis_menten", "monomolecular"),
+#'                     engine = "nls")
+#' nl_select(soil, "RMSE")
+#' # Example 3: phosphorus fertility (sandy soil), cross-validated RMSE
+#' library(nlrFlow)
+#' fert <- nl_fit_many(subset(nl_data("soil_fertility_p"),
+#'                            soil_class == "Sandy"),
+#'                     "grain_yield_Mg_ha", "P2O5_kg_ha",
+#'                     c("mitscherlich", "michaelis_menten"),
+#'                     engine = "nls")
+#' nl_select(fert, "CV_RMSE", k = 5, seed = 7)
 #' @export
 nl_select <- function(fits, criterion=c("AICc","AIC","BIC","RMSE","CV_RMSE","CV_unit_RMSE","CV_MAE","CV_unit_MAE"), k=5, group=NULL, seed=20260817, fold_id=NULL, target=c("auto","new_row","new_group","future"), time=NULL, initial=NULL, gap=0L, prespecified=FALSE, allow_failed=FALSE) {
   criterion<-match.arg(criterion)
@@ -46,10 +77,32 @@ nl_select <- function(fits, criterion=c("AICc","AIC","BIC","RMSE","CV_RMSE","CV_
 #' @param prespecified Declaration of outcome-independent specification and preprocessing.
 #' @param allow_failed Explicitly permit a ranking conditional on retained candidates when `nl_fit_many()` recorded failures.
 #' @return A data frame with fit statistics and ranking quantities.
+#' @references
+#' Burnham, K. P. and Anderson, D. R. (2002). Model Selection and Multimodel
+#' Inference: A Practical Information-Theoretic Approach (2nd ed.). Springer.
+#'
+#' Hastie, T., Tibshirani, R. and Friedman, J. (2009). The Elements of
+#' Statistical Learning (2nd ed.). Springer.
 #' @examples
-#' x <- nl_fit_many(nl_data("okra_growth_means"),"fruit_length","day_after_flowering",c("logistic","gompertz"),engine="nls"); nl_compare(x)
-#' y <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls"); nl_compare(y)
-#' z <- nl_fit_many(subset(nl_data("soil_infiltration"),management=="Conventional"),"cumulative_infiltration_mm","time_min",c("michaelis_menten","monomolecular"),engine="nls"); nl_compare(z,cv=TRUE,k=3)
+#' # Example 1: okra growth, logistic versus Gompertz, in-sample comparison.
+#' library(nlrFlow)
+#' x <- nl_fit_many(nl_data("okra_growth_means"), "fruit_length", "day_after_flowering",
+#'                  c("logistic", "gompertz"), engine = "nls")
+#' nl_compare(x)
+#'
+#' # Example 2: loamy soil fertility, Mitscherlich versus Michaelis-Menten.
+#' library(nlrFlow)
+#' y <- nl_fit_many(subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+#'                  "grain_yield_Mg_ha", "P2O5_kg_ha",
+#'                  c("mitscherlich", "michaelis_menten"), engine = "nls")
+#' nl_compare(y)
+#'
+#' # Example 3: conventional infiltration, with 3-fold cross-validation.
+#' library(nlrFlow)
+#' z <- nl_fit_many(subset(nl_data("soil_infiltration"), management == "Conventional"),
+#'                  "cumulative_infiltration_mm", "time_min",
+#'                  c("michaelis_menten", "monomolecular"), engine = "nls")
+#' nl_compare(z, cv = TRUE, k = 3)
 #' @export
 nl_compare <- function(fits, ..., cv=FALSE, k=5, group=NULL, seed=20260817, fold_id=NULL, target=c("auto","new_row","new_group","future"), time=NULL, initial=NULL, gap=0L, prespecified=FALSE, allow_failed=FALSE) {
   target<-match.arg(target)
@@ -107,20 +160,37 @@ nl_compare <- function(fits, ..., cv=FALSE, k=5, group=NULL, seed=20260817, fold
 #' @param nested Must be explicitly set to `TRUE`; otherwise the test is blocked.
 #' @param test Approximate nonlinear F test or asymptotic Gaussian likelihood-ratio test.
 #' @return A data frame with statistic, degrees of freedom and p-value.
+#' @references
+#' Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its
+#' Applications. Wiley. doi:10.1002/9780470316757. Self SG, Liang KY (1987)
+#' Asymptotic Properties of Maximum Likelihood Estimators and Likelihood
+#' Ratio Tests Under Nonstandard Conditions. Journal of the American
+#' Statistical Association 82(398):605-610.
 #' @examples
-#' # Fertilizer response: unrestricted baseline versus zero baseline, F test.
-#' x <- rep(1:20,2); d <- data.frame(x=x,y=10*x/(4+x)+.1*sin(seq_along(x)))
-#' f0 <- nl_fit(y~a*x/(b+x),d,list(a=9,b=3),engine="nls")
-#' f1 <- nl_fit(y~a*x/(b+x)+c0,d,list(a=9,b=3,c0=.1),engine="nls")
-#' nl_lrt(f0,f1,nested=TRUE,test="F")
-#' # Physiological recovery: nested nonzero baseline, likelihood-ratio test.
-#' x <- 1:40; d <- data.frame(x=x,y=8*(1-exp(-.2*x))+.3+.1*cos(x))
-#' g0 <- nl_fit(y~a*(1-exp(-k*x)),d,list(a=8,k=.2),engine="nls")
-#' g1 <- nl_fit(y~a*(1-exp(-k*x))+c0,d,list(a=8,k=.2,c0=.1),engine="nls")
-#' nl_lrt(g0,g1,nested=TRUE,test="LRT")
-#' # Negative control: equal-dimensional models are not a valid nested test.
-#' err <- try(nl_lrt(f0,f0,nested=TRUE),silent=TRUE)
-#' stopifnot(inherits(err,"try-error"))
+#' # Example 1: fertilizer response, zero versus free baseline, F test
+#' library(nlrFlow)
+#' x <- rep(1:20, 2)
+#' d <- data.frame(x=x, y=10*x/(4+x) + .1*sin(seq_along(x)))
+#' f0 <- nl_fit(y ~ a*x/(b+x), d, list(a=9, b=3), engine="nls")
+#' f1 <- nl_fit(y ~ a*x/(b+x) + c0, d, list(a=9, b=3, c0=.1), engine="nls")
+#' nl_lrt(f0, f1, nested=TRUE, test="F")
+#' # Example 2: physiological recovery, nested baseline, likelihood-ratio
+#' # test
+#' library(nlrFlow)
+#' x <- 1:40
+#' d <- data.frame(x=x, y=8*(1-exp(-.2*x)) + .3 + .1*cos(x))
+#' g0 <- nl_fit(y ~ a*(1-exp(-k*x)), d, list(a=8, k=.2), engine="nls")
+#' g1 <- nl_fit(y ~ a*(1-exp(-k*x)) + c0, d, list(a=8, k=.2, c0=.1),
+#'              engine="nls")
+#' nl_lrt(g0, g1, nested=TRUE, test="LRT")
+#' # Example 3: negative control, equal-dimensional models are not a valid
+#' # nested test and must error
+#' library(nlrFlow)
+#' x <- rep(1:20, 2)
+#' d <- data.frame(x=x, y=10*x/(4+x) + .1*sin(seq_along(x)))
+#' f0 <- nl_fit(y ~ a*x/(b+x), d, list(a=9, b=3), engine="nls")
+#' err <- try(nl_lrt(f0, f0, nested=TRUE), silent=TRUE)
+#' stopifnot(inherits(err, "try-error"))
 #' @export
 nl_lrt <- function(reduced, full, nested=FALSE, test=c("F","LRT")) {
   if(!isTRUE(nested)) stop("LRT blocked: explicitly establish mathematical nesting first.",call.=FALSE)
@@ -154,13 +224,38 @@ nl_lrt <- function(reduced, full, nested=FALSE, test=c("F","LRT")) {
 #' @param gap Number of distinct time points excluded immediately before each future test block.
 #' @param prespecified Logical declaration that model choices, preprocessing, starts, predictor availability and evaluation design do not use held-out outcomes. Not verified automatically.
 #' @return A list with split membership, fold and aggregate errors, equal-unit metrics, out-of-fold predictions, support flags, failure ledger and target scope.
-#' @examples
-#' f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_cv(f,k=3)
-#' d <- data.frame(x=rep(1:12,4),unit=rep(letters[1:4],each=12)); d$y <- 10*d$x/(4+d$x)+.1*sin(seq_len(nrow(d)))
-#' g <- nl_fit(y~a*x/(b+x),d,start=list(a=9,b=3),engine="nls"); nl_cv(g,k=4,group="unit",target="new_group",prespecified=TRUE)
-#' d <- data.frame(t=1:30); d$y <- 10*d$t/(4+d$t)+.1*sin(d$t)
-#' h <- nl_fit(y~a*t/(b+t),d,start=list(a=9,b=3),engine="nls"); nl_cv(h,k=3,target="future",time="t",initial=12,gap=1,prespecified=TRUE)
 #' @details Refitting requires a current fit specification and confirmed convergence. Failed test folds make aggregate errors unavailable. Future blocks never train on equal or later times; the initial window is not scored. Unit weighting averages within unit before aggregation. Bias is observed minus predicted. Marginal range flags are not joint-support diagnostics. External selection and preprocessing can leak information. This is conditional mean point-prediction assessment, not predictive interval coverage, quantile scoring or validation of latent states or random-effect predictions.
+#' @references
+#' Arlot, S. and Celisse, A. (2010). A survey of cross-validation procedures for
+#' model selection. Statistics Surveys, 4, 40-79.
+#'
+#' Roberts, D. R. et al. (2017). Cross-validation strategies for data with
+#' temporal, spatial, hierarchical, or phylogenetic structure. Ecography, 40,
+#' 913-929.
+#'
+#' Stone, M. (1974). Cross-validatory choice and assessment of statistical
+#' predictions. Journal of the Royal Statistical Society, Series B, 36, 111-147.
+#' @examples
+#' # Example 1: okra Gompertz curve, random-row 3-fold cross-validation.
+#' library(nlrFlow)
+#' f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+#'             response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+#' nl_cv(f, k = 3)
+#'
+#' # Example 2: leave-one-unit-out style validation for new groups (synthetic data).
+#' library(nlrFlow)
+#' d <- data.frame(x = rep(1:12, 4), unit = rep(letters[1:4], each = 12))
+#' d$y <- 10 * d$x / (4 + d$x) + 0.1 * sin(seq_len(nrow(d)))
+#' g <- nl_fit(y ~ a * x / (b + x), d, start = list(a = 9, b = 3), engine = "nls")
+#' nl_cv(g, k = 4, group = "unit", target = "new_group", prespecified = TRUE)
+#'
+#' # Example 3: future-block validation with a gap (synthetic time series).
+#' library(nlrFlow)
+#' d <- data.frame(t = 1:30)
+#' d$y <- 10 * d$t / (4 + d$t) + 0.1 * sin(d$t)
+#' h <- nl_fit(y ~ a * t / (b + t), d, start = list(a = 9, b = 3), engine = "nls")
+#' nl_cv(h, k = 3, target = "future", time = "t", initial = 12, gap = 1,
+#'       prespecified = TRUE)
 #' @export
 nl_cv <- function(object,k=5,seed=20260817,group=NULL,fold_id=NULL,
                   target=c("auto","new_row","new_group","future"),time=NULL,initial=NULL,gap=0L,prespecified=FALSE) {
@@ -217,22 +312,36 @@ nl_cv <- function(object,k=5,seed=20260817,group=NULL,fold_id=NULL,
 #' @param profile_grid Optional named list of coefficient grids for separate Gaussian LR profiles (method='profile'). Endpoints are linearly interpolated within grid brackets; incomplete endpoints are NA.
 #' @return A data frame of parameter intervals.
 #' @details Classical intervals currently require converged fixed-effect NLS-compatible fits. Wald rejects nonfinite endpoints and invalid standard errors without method substitution. Wald uses a t quantile (local approximation); model/HC methods use residual df and CR methods use G-1 df. Sandwich methods use Gauss-Newton bread and do not certify interval coverage. Profile failure is explicit. Bootstrap percentile and basic intervals use type-7 empirical quantiles. BCa requires complete case or whole-cluster refits and delete-unit jackknife, including confirmed complete DBC with one independent unit per block. DBC block keys are reconstructed from the declared block columns (including composite keys); the sampling and declared resampling partitions must both match the whole-block partition. At least five independent units and ten valid bootstrap draws are required; all draws and delete-unit refits must be valid. Multistage and stratified BCa are not supported. Studentized intervals replay retained plans for independent-row case, residual or parametric bootstrap and use model-based local standard errors; explicit inverse-variance weights when weighted. Results include tail resolution, usable draws and failure diagnostics. No automatic method substitution. Bootstrap intervals are conditional on valid replicates.
-#' @examples
-#' # Wald intervals for growth parameters.
-#' f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
-#' nl_confint(f,"wald")
-#' # Profile likelihood for synthetic saturating soil response.
-#' x <- rep(1:20,2); d <- data.frame(x=x,y=8*x/(3+x)+.1*sin(seq_along(x)))
-#' g <- nl_fit(y~a*x/(b+x),d,list(a=7,b=2),engine="nls")
-#' nl_confint(g,"profile")
-#' # Case bootstrap of simulated independent physiological endpoints.
-#' set.seed(72); x <- rep(1:20,each=3)
-#' d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.15))
-#' h <- nl_fit(y~a*(1-exp(-k*x)),d,list(a=7,k=.15),engine="nls")
-#' b <- nl_boot(h,R=100,type="case",seed=1)
-#' nl_confint(h,"bootstrap",boot=b,bootstrap_interval="percentile")
-#' # 100 draws illustrate the API; use more draws and inspect failures for inference.
 #' @details Restricted NLME fits use native fixed-effect covariance and approximate normal Wald intervals, not uncertainty of individual coefficients. Restricted GNLS fits support model-based plug-in Wald intervals only; estimated variance and correlation parameters are not propagated.
+#' @references
+#' Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+#' Applications. Wiley.
+#'
+#' Venzon, D. J. and Moolgavkar, S. H. (1988). A method for computing
+#' profile-likelihood-based confidence intervals. Applied Statistics, 37,
+#' 87-94.
+#' @examples
+#' # Example 1: Wald intervals for okra Gompertz growth parameters.
+#' library(nlrFlow)
+#' f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+#'             response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+#' nl_confint(f, "wald")
+#'
+#' # Example 2: profile-likelihood intervals for a synthetic saturating soil response.
+#' library(nlrFlow)
+#' x <- rep(1:20, 2)
+#' d <- data.frame(x = x, y = 8 * x / (3 + x) + 0.1 * sin(seq_along(x)))
+#' g <- nl_fit(y ~ a * x / (b + x), d, list(a = 7, b = 2), engine = "nls")
+#' nl_confint(g, "profile")
+#'
+#' # Example 3: case-bootstrap percentile intervals (synthetic independent endpoints).
+#' library(nlrFlow)
+#' set.seed(72)
+#' x <- rep(1:20, each = 3)
+#' d <- data.frame(x = x, y = 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.15))
+#' h <- nl_fit(y ~ a * (1 - exp(-k * x)), d, list(a = 7, k = 0.15), engine = "nls")
+#' b <- nl_boot(h, R = 100, type = "case", seed = 1)
+#' nl_confint(h, "bootstrap", boot = b, bootstrap_interval = "percentile")
 #' @export
 nl_confint <- function(object,method=c("wald","profile","bootstrap","posterior"),level=.95,boot=NULL,bootstrap_interval=c("percentile","bca","basic","studentized"),
                        covariance=c("model","HC0","HC1","HC2","HC3","CR0","CR1"),cluster=NULL,profile_grid=NULL) {
@@ -305,11 +414,37 @@ nl_confint <- function(object,method=c("wald","profile","bootstrap","posterior")
 #' @param n Number of accepted/candidate points requested from the backend confidence-region sampler.
 #' @param expansion Expansion factor of the parameter hypercube used by `nlstools`.
 #' @return An `nlsConfRegions` object from `nlstools`.
+#' @references
+#' Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+#' Applications. Wiley.
+#'
+#' Beale, E. M. L. (1960). Confidence regions in non-linear estimation. Journal
+#' of the Royal Statistical Society, Series B, 22, 41-88.
 #' @examples
+#' # Example 1: okra Gompertz joint region (nlstools required for the sampler).
+#' library(nlrFlow)
+#' f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+#'             response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
 #' \dontrun{
-#' f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_confregion(f,n=500)
-#' f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_confregion(f,n=500)
-#' f <- nl_fit(data=subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"),model="rectangular_hyperbola",response="A_umol_CO2_m2_s",predictor="PAR_umol_m2_s",engine="nls"); nl_confregion(f,n=500)
+#' nl_confregion(f, n = 500)
+#' }
+#'
+#' # Example 2: loamy-soil Mitscherlich joint region (nlstools required).
+#' library(nlrFlow)
+#' f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+#'             model = "mitscherlich", response = "grain_yield_Mg_ha",
+#'             predictor = "P2O5_kg_ha", engine = "nls")
+#' \dontrun{
+#' nl_confregion(f, n = 500)
+#' }
+#'
+#' # Example 3: well-watered light-response joint region (nlstools required).
+#' library(nlrFlow)
+#' f <- nl_fit(data = subset(nl_data("plant_physiology_light"), water_regime == "WellWatered"),
+#'             model = "rectangular_hyperbola", response = "A_umol_CO2_m2_s",
+#'             predictor = "PAR_umol_m2_s", engine = "nls")
+#' \dontrun{
+#' nl_confregion(f, n = 500)
 #' }
 #' @export
 nl_confregion <- function(object,n=1000,expansion=1.5) {

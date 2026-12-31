@@ -13,21 +13,41 @@
 #'   Zero total magnitude or single-time partitions yield undefined fractions.
 #'   Seed comparisons are descriptive, not uncertainty estimates; environment
 #'   equivalence is not certified. PINN residual metrics retain native units.
+#' @references
+#' Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. K. (2018).
+#' Neural ordinary differential equations. \emph{Advances in Neural
+#' Information Processing Systems}, 31, 6572--6583.
+#'
+#' Rackauckas, C. et al. (2020). Universal differential equations for
+#' scientific machine learning. arXiv:2001.04385.
+#'
+#' Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019).
+#' Physics-informed neural networks: A deep learning framework for solving
+#' forward and inverse problems involving nonlinear partial differential
+#' equations. \emph{Journal of Computational Physics}, 378, 686--707.
+#' \doi{10.1016/j.jcp.2018.10.045}
 #' @examples
-#' # Synthetic UDE derivative decomposition, including cancellation.
-#' p <- data.frame(time=c(0,1,4),y_observed=1:3,y_predicted=1:3)
-#' d <- data.frame(time=p$time,state="y",observed=1:3,fitted=1:3,
-#'   known=c(2,2,2),neural=c(-1,-1,-1),total=c(1,1,1))
-#' nl_sciml_interpret(structure(list(states="y",predictions=p,
-#'   decomposition=d),class="nlr_ude"))
-#' # Synthetic Neural ODE, prediction fit only.
-#' nl_sciml_interpret(structure(list(states="y",predictions=p),
-#'   class="nlr_neural_ode"))
-#' # Synthetic Richards PINN: separate each depth.
-#' q <- data.frame(time=rep(0:2,2),depth=rep(c(10,30),each=3),
-#'   observed=.25,predicted=c(.24,.25,.26,.21,.22,.23))
-#' nl_sciml_interpret(structure(list(response="theta",predictions=q),
-#'   class="nlr_pinn"))
+#' # Example 1: synthetic UDE derivative decomposition, including cancellation
+#' library(nlrFlow)
+#' p <- data.frame(time = c(0, 1, 4), y_observed = 1:3, y_predicted = 1:3)
+#' d <- data.frame(time = p$time, state = "y", observed = 1:3, fitted = 1:3,
+#'                 known = c(2, 2, 2), neural = c(-1, -1, -1),
+#'                 total = c(1, 1, 1))
+#' nl_sciml_interpret(structure(list(states = "y", predictions = p,
+#'                                   decomposition = d), class = "nlr_ude"))
+#' # Example 2: synthetic Neural ODE, prediction fit only
+#' library(nlrFlow)
+#' p <- data.frame(time = c(0, 1, 4), y_observed = c(1, 2, 3),
+#'                 y_predicted = c(1.1, 1.9, 3.2))
+#' nl_sciml_interpret(structure(list(states = "y", predictions = p),
+#'                              class = "nlr_neural_ode"))
+#' # Example 3: synthetic Richards PINN, depths kept separate
+#' library(nlrFlow)
+#' q <- data.frame(time = rep(0:2, 2), depth = rep(c(10, 30), each = 3),
+#'                 observed = .25,
+#'                 predicted = c(.24, .25, .26, .21, .22, .23))
+#' nl_sciml_interpret(structure(list(response = "theta", predictions = q),
+#'                              class = "nlr_pinn"))
 #' @export
 nl_sciml_interpret <- function(object,seed_fits=NULL,atol=1e-8,rtol=1e-6) {
   scalar_tol <- function(x) is.numeric(x)&&length(x)==1L&&is.finite(x)&&x>=0

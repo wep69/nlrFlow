@@ -43,7 +43,10 @@
     van_genuchten=theta_r>=0 && theta_s>theta_r && theta_s<=1 && alpha>0 && n>1,
     log_logistic4=top>bottom && EC50>0 && slope!=0,
     substrate_inhibition=Vmax>0 && Km>0 && Ki>0,
-    brain_cousens=top>bottom && EC50>0 && slope>1 && f>=0))
+    brain_cousens=top>bottom && EC50>0 && slope>1 && f>=0,
+    beta_yin=w_max>0 && ldtb>ldtm,
+    unified_richards=Asym>W0 && W0>0 && kU>0 && d>0 && d!=1,
+    unified_gompertz=Asym>W0 && W0>0 && kU>0))
   if (!isTRUE(valid)) stop("Inadmissible parameters for registered ",model,
     ": ",.nl_model_domain_note(model),call.=FALSE)
   invisible(TRUE)
@@ -83,5 +86,8 @@
   quadratic_plateau=c(b1="Positive linear coefficient",b2="Negative curvature for a maximizing plateau"),
   van_genuchten=c(alpha="Inverse suction scale, in reciprocal predictor units",n="Hydraulic shape (>1)"),
   freundlich=c(n="Positive inverse-exponent parameter; no finite saturation"),
+  beta_yin=c(lt_e="Log end-of-growth time; exp(lt_e) is t_e",ldtm="Log(t_e-t_m); t_m is maximum growth, not half maximum",ldtb="Log(t_e-t_b) in this registration; t_b is growth start"),
+  unified_richards=c(kU="Maximum absolute slope divided by Asym, comparable across unified models",d="Shape; d=1 is the Gompertz limit and is excluded"),
+  unified_gompertz=c(kU="Maximum absolute slope divided by Asym; traditional Gompertz k equals exp(1)*kU"),
   gaussian_peak=c(sigma="Positive width; inflections at mu plus/minus sigma"),
   character())

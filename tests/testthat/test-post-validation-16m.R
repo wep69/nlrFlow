@@ -60,6 +60,10 @@ test_that('an over-tight relative-offset tolerance aborts solvable NIST starts',
   # relative-offset test; at 1e-8 the step factor collapses to minFactor before
   # that test can be met, so the same start that converges with the documented
   # criterion aborts. This test pins both directions of that behaviour.
+  # Fase B: the contrast is pinned on start2, not start1. In R 4.6.2 plain
+  # Gauss-Newton nls aborts at minFactor from start1 under BOTH criteria, so
+  # start1 cannot sustain the contrast; from start2 the documented criterion
+  # converges to the certified RSS and tol=1e-8 still aborts at minFactor.
   n <- .nist_15L()
   skip_if(is.null(n), 'NIST transcription not installed')
   id <- 'Lanczos3'
@@ -67,7 +71,7 @@ test_that('an over-tight relative-offset tolerance aborts solvable NIST starts',
   d <- n$data[n$data$case == id, c('x', 'y')]
   p <- n$pars[n$pars$case == id, ]
   fml <- stats::as.formula(paste('y~', c0$rhs))
-  start <- as.list(stats::setNames(p$start1, p$parameter))
+  start <- as.list(stats::setNames(p$start2, p$parameter))
   ok <- stats::nls(fml, d, start = start,
                    control = stats::nls.control(maxiter = 500, minFactor = 2^-20))
   expect_identical(ok$convInfo$isConv, TRUE)

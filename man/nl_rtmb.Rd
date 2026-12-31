@@ -36,22 +36,48 @@ An \code{nlr_rtmb_fit} with the AD object, optimization result, optional \code{s
 Builds an automatic-differentiation objective with \code{RTMB::MakeADFun} and, by default, minimizes it with \code{stats::nlminb}.
 }
 \details{The objective must be written in terms of the parameter list (\code{p$A}, \code{p$k}, ...) and may use the RTMB likelihood functions. Attach \code{RTMB} (\code{library(RTMB)}) or call them explicitly (\code{RTMB::dnorm}) so automatic-differentiation types are accepted; base \code{stats::dnorm} refuses them. Convergence is checked from the \code{nlminb} result (which reports \code{objective}, not \code{value}). No scientific validation is established by this adapter.}
+\references{
+Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+TMB: automatic differentiation and Laplace approximation. \emph{Journal
+of Statistical Software}, 70(5), 1--21. \doi{10.18637/jss.v070.i05}
+
+Skaug, H. J. and Fournier, D. A. (2006). Automatic approximation of the
+marginal likelihood in non-Gaussian hierarchical models.
+\emph{Computational Statistics and Data Analysis}, 51, 699--709.
+}
 \examples{
-\dontrun{
-# RTMB overrides the likelihood functions for automatic-differentiation types,
-# so it must be attached before the objective is evaluated.
-library(RTMB)
-# Agronomy: Gaussian nonlinear growth likelihood.
+# Example 1: Gaussian nonlinear growth likelihood by AD (requires RTMB)
+library(nlrFlow)
 d <- subset(nl_data("agronomy_growth"), cultivar == "C1")
-obj <- function(p) { mu <- p$A/(1+exp(-p$k*(d$day-p$tm))); -sum(RTMB::dnorm(d$biomass_Mg_ha,mu,exp(p$ls),log=TRUE)) }
-nl_rtmb(obj, list(A=18,k=.08,tm=50,ls=log(1)))
-# Soil fertility: nonlinear Mitscherlich likelihood.
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  library(RTMB)
+  obj <- function(p) {
+    mu <- p$A / (1 + exp(-p$k * (d$day - p$tm)))
+    -sum(RTMB::dnorm(d$biomass_Mg_ha, mu, exp(p$ls), log = TRUE))
+  }
+  nl_rtmb(obj, list(A = 18, k = 0.08, tm = 50, ls = log(1)))
+}
+# Example 2: Mitscherlich soil-fertility likelihood by AD (requires RTMB)
+library(nlrFlow)
 f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
-obj2 <- function(p) { mu <- p$A-p$d*exp(-p$k*f$P2O5_kg_ha); -sum(RTMB::dnorm(f$grain_yield_Mg_ha,mu,exp(p$ls),log=TRUE)) }
-nl_rtmb(obj2, list(A=8,d=5,k=.02,ls=0))
-# Plant physiology: arbitrary constrained parameterization in the objective.
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  library(RTMB)
+  obj <- function(p) {
+    mu <- p$A - p$d * exp(-p$k * f$P2O5_kg_ha)
+    -sum(RTMB::dnorm(f$grain_yield_Mg_ha, mu, exp(p$ls), log = TRUE))
+  }
+  nl_rtmb(obj, list(A = 8, d = 5, k = 0.02, ls = 0))
+}
+# Example 3: log-constrained light-response parameters by AD (requires RTMB)
+library(nlrFlow)
 p <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
-obj3 <- function(z) { a<-exp(z$la); A<-exp(z$lA); mu<-A*a*p$PAR_umol_m2_s/(A+a*p$PAR_umol_m2_s)-exp(z$lRd); -sum(RTMB::dnorm(p$A_umol_CO2_m2_s,mu,exp(z$ls),log=TRUE)) }
-nl_rtmb(obj3, list(la=log(.05),lA=log(30),lRd=log(1),ls=0))
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  library(RTMB)
+  obj <- function(z) {
+    a <- exp(z$la); A <- exp(z$lA)
+    mu <- A * a * p$PAR_umol_m2_s / (A + a * p$PAR_umol_m2_s) - exp(z$lRd)
+    -sum(RTMB::dnorm(p$A_umol_CO2_m2_s, mu, exp(z$ls), log = TRUE))
+  }
+  nl_rtmb(obj, list(la = log(0.05), lA = log(30), lRd = log(1), ls = 0))
 }
 }

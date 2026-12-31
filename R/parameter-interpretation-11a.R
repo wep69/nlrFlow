@@ -8,7 +8,7 @@
     `Y/X^b`=paste0("(",y_unit,")/(",x_unit,")^b"),
     `Y/X^(1/n)`=paste0("(",y_unit,")/(",x_unit,")^(1/n)"),
     `Y/X^p`=paste0("(",y_unit,")/(",x_unit,")^p"),
-    `log numerical scale in fixed units`=unit,
+    `log numerical scale in fixed units`=unit, `log X`=paste0("log(",x_unit,")"),
     stop("Unrecognized internal unit: ",unit,call.=FALSE))
 }
 
@@ -37,7 +37,10 @@
     van_genuchten=c(characteristic_suction_magnitude=1/alpha),
     log_logistic4=c(half_response=EC50),
     substrate_inhibition=c(peak=sqrt(Km)*sqrt(Ki)),
-    brain_cousens=c(nominal_location=EC50),numeric()))
+    brain_cousens=c(nominal_location=EC50),
+    beta_yin=c(growth_start=exp(lt_e)-exp(ldtb),max_growth=exp(lt_e)-exp(ldtm),growth_end=exp(lt_e)),
+    unified_richards=c(zero_origin=0,inflection=log(((W0/Asym)^(1-d)-1)/(d-1))/(kU/d^(d/(1-d)))),
+    unified_gompertz=c(zero_origin=0,inflection=log(-log(W0/Asym))/(exp(1)*kU)),numeric()))
 }
 
 .nl_interpret_caution <- function(model) switch(model,
@@ -64,7 +67,10 @@
   van_genuchten="Water content must be a fraction; alpha is inverse suction scale, not a measured air-entry threshold.",
   log_logistic4="Positive slope means decreasing response; negative slope means increasing response.",
   substrate_inhibition="Vmax is a scale, not the attained maximum; Km is not half the inhibited peak.",
-  brain_cousens="EC50 is a nominal location, not generally ED50; top is the zero-dose response, not necessarily the maximum.")
+  brain_cousens="EC50 is a nominal location, not generally ED50; top is the zero-dose response, not necessarily the maximum.",
+  beta_yin="t_m is the maximum-growth time, not half maximum; zero before t_b and the w_max plateau after t_e are determinate-growth definitions.",
+  unified_richards="kU is maximum absolute slope divided by Asym; d=1 is excluded because it is the Gompertz limit, registered as unified_gompertz.",
+  unified_gompertz="Inflection response is fixed at Asym/e; the traditional Gompertz rate constant equals exp(1)*kU.")
 
 #' Interpret registered nonlinear model parameters
 #'
@@ -74,6 +80,7 @@
 #' @param x_unit Predictor unit label; no unit conversion is performed.
 #' @param y_unit Response unit label; van Genuchten requires "1" or "fraction" (or generic "Y").
 #' @param support Optional length-two finite ordered observed predictor range in the same units.
+#' @param lang Language of the `interpretation` sentence: `"en"` (default) or `"pt"`.
 #' @return A list of class `nlr_parameter_interpretation`. List of canonical and alternative point parameters, model-specific cautions,
 #'   and characteristic predictor locations with range flags.
 #' @details Point interpretation only. Neither a fitted object nor a covariance is accepted.
@@ -82,16 +89,30 @@
 #'   Nonfinite alternatives or locations are flagged rather than silently omitted.
 #'   For van Genuchten, the landmark uses the signed convention of support when given;
 #'   otherwise it is a suction magnitude. No biological mechanism is certified.
+#' @references
+#' Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its
+#' Applications. Wiley. doi:10.1002/9780470316757. Ritz C, Baty F, Streibig
+#' JC, Gerhard D (2015) Dose-Response Analysis Using R. PLoS ONE
+#' 10(12):e0146021. doi:10.1371/journal.pone.0146021.
 #' @examples
-#' nl_interpret_parameters("richards", c(Asym=20,xmid=12,scal=3,nu=2),
-#'   "day", "g", c(0,18))
-#' nl_interpret_parameters("mitscherlich", c(Asym=8,delta=5,k=.03),
-#'   "kg P2O5/ha", "Mg/ha", c(0,100))
+#' # Example 1: Richards growth parameters with units and observed support
+#' library(nlrFlow)
+#' nl_interpret_parameters("richards", c(Asym=20, xmid=12, scal=3, nu=2),
+#'                         "day", "g", c(0, 18))
+#' # Example 2: Mitscherlich fertilizer-response parameters
+#' library(nlrFlow)
+#' nl_interpret_parameters("mitscherlich", c(Asym=8, delta=5, k=.03),
+#'                         "kg P2O5/ha", "Mg/ha", c(0, 100))
+#' # Example 3: non-rectangular hyperbola, interpretation sentence in
+#' # Portuguese
+#' library(nlrFlow)
 #' nl_interpret_parameters("nonrectangular_hyperbola",
-#'   c(Amax=20,alpha=.05,theta=.8,Rd=2), "umol photons/m2/s",
-#'   "umol CO2/m2/s", c(0,800))
+#'                         c(Amax=20, alpha=.05, theta=.8, Rd=2),
+#'                         "umol photons/m2/s", "umol CO2/m2/s", c(0, 800),
+#'                         lang="pt")$interpretation
 #' @export
-nl_interpret_parameters <- function(model, parameters, x_unit="X", y_unit="Y", support=NULL) {
+nl_interpret_parameters <- function(model, parameters, x_unit="X", y_unit="Y", support=NULL, lang=c("en","pt")) {
+  lang <- match.arg(lang)
   info <- nl_model_info(model)
   contract <- .nl_model_contracts()[[model]]
   label_ok <- function(s) is.character(s)&&length(s)==1L&&!is.na(s)&&nzchar(trimws(s))
@@ -130,7 +151,20 @@ nl_interpret_parameters <- function(model, parameters, x_unit="X", y_unit="Y", s
   if(!is.null(support)) status <- ifelse(landmarks>=support[1]&landmarks<=support[2],"inside_range","outside_range")
   status[!is.finite(landmarks)] <- "undefined_or_nonfinite"
   locations <- data.frame(characteristic=names(landmarks),predictor=unname(landmarks),unit=x_unit,status=status,row.names=NULL)
-  structure(list(model=model,equation=info$equation,canonical=canonical,alternative_name=contract$alternative,
+  canonical$estimand <- canonical$meaning
+  canonical$scale <- canonical$display_unit
+  locations$extrapolation <- locations$status=="outside_range"
+  interpretation <- if(lang=="pt") paste0(
+    "Interpretacao pontual do modelo ",model,": cada parametro e nomeado com seu estimando e escala; ",
+    sum(locations$extrapolation)," local(is) caracteristico(s) fora do suporte observado (extrapolacao). ",
+    "Suporte e admissibilidade nao estabelecem identificabilidade, incerteza, causalidade nem validade biologica; ",
+    "use nl_identify() no ajuste e intervalos de perfil/bootstrap para a incerteza.")
+  else paste0(
+    "Point interpretation of model ",model,": each parameter is named with its estimand and scale; ",
+    sum(locations$extrapolation)," characteristic location(s) outside the observed support (extrapolation). ",
+    "Support and admissibility do not establish identifiability, uncertainty, causality or biological validity; ",
+    "use nl_identify() on the fit and profile/bootstrap intervals for uncertainty.")
+  structure(list(model=model,equation=info$equation,canonical=canonical,interpretation=interpretation,lang=lang,alternative_name=contract$alternative,
        alternative=alt,locations=locations,support=support,model_caution=.nl_interpret_caution(model),
        contract_limitation=contract$limitation,teaching_note=info$notes,
        inference="Point interpretation only; support and admissibility do not establish identifiability, uncertainty, causality or biological validity."), class=c("nlr_parameter_interpretation","list"))

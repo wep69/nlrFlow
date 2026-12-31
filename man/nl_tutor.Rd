@@ -15,8 +15,28 @@ A list of teaching cards, or a running Shiny application.
 \description{
 Returns all teaching cards, or launches an interactive Shiny tutor with model selection, parameter sliders, a predictor-range control, live curve visualization, equations and parameter interpretation when \code{interactive = TRUE}.
 }
+\references{
+Richards, F. J. (1959). A flexible growth function for empirical use.
+\emph{Journal of Experimental Botany}, 10(2), 290--301.
+
+Chang, W. et al. (2024). shiny: Web Application Framework for R.
+R package. \doi{10.32614/CRAN.package.shiny}
+
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+Analysis and Its Applications}. Wiley.
+}
 \examples{
-cards <- nl_tutor(FALSE); names(cards)
-nl_tutor(FALSE)$richards
-nl_tutor(FALSE)$nonrectangular_hyperbola
+# Example 1: all teaching cards without launching an interface
+library(nlrFlow)
+cards <- nl_tutor(interactive = FALSE)
+names(cards)
+# Example 2: Richards card from the tutor collection
+library(nlrFlow)
+nl_tutor(interactive = FALSE)$richards
+# Example 3: interactive Shiny tutor (declared; needs a live session)
+library(nlrFlow)
+isTRUE(interactive())
+\dontrun{
+nl_tutor(interactive = TRUE)
+}
 }

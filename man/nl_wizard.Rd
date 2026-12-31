@@ -34,15 +34,36 @@ message and the prompt is repeated instead of raising an internal error, and a
 non-interactive session fails immediately with an explanatory error instead of
 looping on \code{readline()}.
 }
-\examples{
-\dontrun{
-# Interactive mode
-nl_wizard()
+\references{
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+Analysis and Its Applications}. Wiley.
 
-# Semi-automated with pre-specified data
-nl_wizard(data = nl_data("okra_growth_means"),
-          response = "fruit_length",
+Ritz, C., Baty, F., Streibig, J. C. and Gerhard, D. (2015).
+Dose-response analysis using R. \emph{PLoS ONE}, 10(12), e0146021.
+\doi{10.1371/journal.pone.0146021}
+}
+\examples{
+# Example 1: fully interactive wizard (declared; prompts the user)
+library(nlrFlow)
+isTRUE(interactive())
+\dontrun{
+nl_wizard()
+}
+# Example 2: semi-automated start from okra growth data
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+head(o)
+\dontrun{
+nl_wizard(data = o, response = "fruit_length",
           predictor = "day_after_flowering")
+}
+# Example 3: semi-automated start from phosphorus fertility data
+library(nlrFlow)
+f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+head(f)
+\dontrun{
+nl_wizard(data = f, response = "grain_yield_Mg_ha",
+          predictor = "P2O5_kg_ha")
 }
 }
 \seealso{

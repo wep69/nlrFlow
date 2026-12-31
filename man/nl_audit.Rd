@@ -23,18 +23,28 @@ An object of class \code{nlr_audit} containing summaries, warnings, and an audit
 \description{
 Inspects missingness, replication, predictor coverage, response support, grouping variables, and potential scale/outlier flags before model fitting.
 }
+\references{
+Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+Applications. Wiley.
+
+Wickham, H. (2014). Tidy data. Journal of Statistical Software, 59(10), 1-23.
+}
 \examples{
-# Example 1: okra fruit growth
+# Example 1: okra fruit growth, no grouping.
+library(nlrFlow)
 okra <- nl_data("okra_growth_means")
-# Example 2: soil fertility
-fert <- nl_data("soil_fertility_p")
-# Example 3: plant physiology
-phys <- nl_data("plant_physiology_light")
 nl_audit(okra, "fruit_length", "day_after_flowering")
+
+# Example 2: soil fertility, descriptive grouping by soil class.
+library(nlrFlow)
+fert <- nl_data("soil_fertility_p")
 nl_audit(fert, "grain_yield_Mg_ha", "P2O5_kg_ha", "soil_class")
-nl_audit(phys, "A_umol_CO2_m2_s", "PAR_umol_m2_s", "water_regime")
-d <- data.frame(id=1:6, dose=rep(1:3, each=2), y=1:6)
-sp <- list(type="DIC", experimental_unit="id", observational_unit="id",
-           resampling_unit="id", treatment="dose")
-nl_audit(d, "y", "dose", design=sp)$design$counts
+
+# Example 3: synthetic completely randomized design declaration.
+library(nlrFlow)
+d <- data.frame(id = 1:12, dose = rep(c(0, 50, 100, 150), each = 3),
+                y = c(2.1, 2.3, 2.0, 3.4, 3.6, 3.3, 4.2, 4.0, 4.4, 4.7, 4.6, 4.9))
+sp <- list(type = "DIC", experimental_unit = "id", observational_unit = "id",
+           resampling_unit = "id", treatment = "dose")
+nl_audit(d, "y", "dose", design = sp)$design$counts
 }

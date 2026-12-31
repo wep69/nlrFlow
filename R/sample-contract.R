@@ -30,7 +30,7 @@
   if(identical(object$engine,"nlme")) return(.nl_mixed_sample(object,ans))
   if(identical(object$engine,"saemix")) return(.nl_saem_sample(object,ans))
   if(is.null(object$fit_spec) || !is.null(object$metadata$engine_adapter) ||
-     !inherits(fit,"nls") || !object$engine %in% c("nls","nlsLM","multistart")) return(ans)
+     !inherits(fit,"nls") || !object$engine %in% c("nls","nlsLM","multistart","gslnls")) return(ans)
   if(!is.null(object$fit_spec$args$subset)) {
     ans$reason <- "backend subset not supported; select data explicitly"; return(ans)
   }

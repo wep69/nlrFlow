@@ -54,10 +54,32 @@ The inverse penalized curvature is not a frequentist covariance; vcov is unavail
 \details{
 Requires at least two groups, complete rows, named parameters and a positive penalty and smoothing width. The objective components and descriptive quantile scores are retained. Nonconverged optimizations are refused. Penalty scale depends on parameter units. No marginal quantile, sampling covariance or calibrated interval is provided.
 }
-\examples{
-\dontrun{
-a <- nl_data("agronomy_growth"); a$unit<-interaction(a$cultivar,a$block,drop=TRUE); nl_quantile_mixed_robust(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,c(Asym=18,k=.08,xmid=50),"unit",c("Asym","k"))
-p <- nl_data("plant_physiology_light"); nl_quantile_mixed_robust(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),"plant_id",c("Amax"),tau=.5)
-s <- nl_data("soil_infiltration"); s$unit<-interaction(s$management,s$block,drop=TRUE); nl_quantile_mixed_robust(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),s,c(Vmax=140,Km=30),"unit",c("Vmax"),tau=.9)
+\references{
+Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
+
+Geraci, M. and Bottai, M. (2014). Linear quantile mixed models.
+\emph{Statistics and Computing}, 24, 461--479.
 }
+\examples{
+# Example 1: median growth, random asymptote and rate across plots
+library(nlrFlow)
+set.seed(51)
+d1 <- expand.grid(day = c(10, 25, 40, 55, 70, 85), plot = 1:6)
+d1$y <- (16 + d1$plot) / (1 + exp(-0.07 * (d1$day - 50))) + rnorm(nrow(d1), 0, 0.4)
+nl_quantile_mixed_robust(y ~ Asym / (1 + exp(-k * (day - xmid))), d1,
+                         c(Asym = 19, k = 0.07, xmid = 50), "plot", c("Asym", "k"))
+# Example 2: upper quantile (0.9) of a saturation curve, random Vmax by unit
+library(nlrFlow)
+set.seed(52)
+d2 <- expand.grid(x = c(1, 2, 4, 8, 16, 32), unit = 1:6)
+d2$y <- (10 + d2$unit) * d2$x / (5 + d2$x) + rnorm(nrow(d2), 0, 0.3)
+nl_quantile_mixed_robust(y ~ Vmax * x / (Km + x), d2, c(Vmax = 13, Km = 5),
+                         "unit", c("Vmax"), tau = 0.9)
+# Example 3: stronger penalty (lambda) as a sensitivity check at the median
+library(nlrFlow)
+set.seed(53)
+d3 <- expand.grid(t = 0:8, block = 1:5)
+d3$y <- (12 + d3$block) * (1 - exp(-0.3 * d3$t)) + rnorm(nrow(d3), 0, 0.35)
+nl_quantile_mixed_robust(y ~ a * (1 - exp(-b * t)), d3, c(a = 15, b = 0.3),
+                         "block", c("a"), tau = 0.5, lambda = 10)
 }

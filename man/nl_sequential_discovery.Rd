@@ -45,8 +45,40 @@ probabilities. The default criterion is a T-optimal-like weighted pairwise
 predictive separation. This closes the discovery loop: fit candidates,
 identify the most informative new experiment, collect data, and refit.
 }
+\references{
+Box, G. E. P. and Hill, W. J. (1967). Discrimination among mechanistic
+models. \emph{Technometrics}, 9(1), 57--71.
+
+Atkinson, A. C. and Fedorov, V. V. (1975). The design of experiments for
+discriminating between two rival models. \emph{Biometrika}, 62(1),
+57--70.
+
+Atkinson, A. C., Donev, A. N. and Tobias, R. D. (2007). \emph{Optimum
+Experimental Designs, with SAS}. Oxford University Press.
+}
 \examples{
-o<-nl_data("okra_growth_means");do<-nl_discover(o,"fruit_length","day_after_flowering",c("gompertz","logistic","richards"),engine="nls");nl_sequential_discovery(do,o[1,,drop=FALSE],"day_after_flowering",1:25,existing=o$day_after_flowering,n_points=2)
-f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");df<-nl_discover(f,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");nl_sequential_discovery(df,f[1,,drop=FALSE],"P2O5_kg_ha",seq(0,300,10),existing=f$P2O5_kg_ha,n_points=2)
-s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");ds<-nl_discover(s,"sorbed_P_mg_kg","solution_P_mg_L",c("langmuir","freundlich"),engine="nls");nl_sequential_discovery(ds,s[1,,drop=FALSE],"solution_P_mg_L",seq(0,max(s$solution_P_mg_L)*1.2,length=50),existing=s$solution_P_mg_L,n_points=2)
+# Example 1: next okra measurement days where growth models disagree
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+do <- nl_discover(o, "fruit_length", "day_after_flowering",
+                  c("gompertz", "logistic", "richards"), engine = "nls")
+nl_sequential_discovery(do, o[1, , drop = FALSE], "day_after_flowering",
+                        1:25, existing = o$day_after_flowering,
+                        n_points = 2)
+# Example 2: next phosphorus doses for a loamy-soil yield response
+library(nlrFlow)
+f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+df <- nl_discover(f, "grain_yield_Mg_ha", "P2O5_kg_ha",
+                  c("mitscherlich", "michaelis_menten"), engine = "nls")
+nl_sequential_discovery(df, f[1, , drop = FALSE], "P2O5_kg_ha",
+                        seq(0, 300, 10), existing = f$P2O5_kg_ha,
+                        n_points = 2)
+# Example 3: next solution-P levels for clayey-soil sorption models
+library(nlrFlow)
+s <- subset(nl_data("soil_p_sorption"), soil_class == "Clayey")
+ds <- nl_discover(s, "sorbed_P_mg_kg", "solution_P_mg_L",
+                  c("langmuir", "freundlich"), engine = "nls")
+nl_sequential_discovery(ds, s[1, , drop = FALSE], "solution_P_mg_L",
+                        seq(0, max(s$solution_P_mg_L) * 1.2, length = 50),
+                        existing = s$solution_P_mg_L, n_points = 2)
 }

@@ -55,10 +55,39 @@ law. Candidate equations should subsequently be screened with
 \code{nl_validate_candidate()} or entered into \code{nl_discover()} with explicit
 parameterization and domain constraints.
 }
+\references{
+Cranmer, M. (2023). Interpretable machine learning for science with
+PySR and SymbolicRegression.jl. arXiv:2305.01582.
+
+Schmidt, M. and Lipson, H. (2009). Distilling free-form natural laws
+from experimental data. \emph{Science}, 324(5923), 81--85.
+\doi{10.1126/science.1165893}
+
+Udrescu, S.-M. and Tegmark, M. (2020). AI Feynman: A physics-inspired
+method for symbolic regression. \emph{Science Advances}, 6(16),
+eaay2631. \doi{10.1126/sciadv.aay2631}
+}
 \examples{
+# Example 1: okra growth; data setup runs, PySR search is declared
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+head(o)
 \dontrun{
-o <- nl_data("okra_growth_means"); nl_symbolic(o,"fruit_length","day_after_flowering",niterations=100)
-f <- nl_data("soil_fertility_p"); nl_symbolic(f,"grain_yield_Mg_ha","P2O5_kg_ha",niterations=100)
-p <- nl_data("plant_physiology_light"); nl_symbolic(p,"A_umol_CO2_m2_s","PAR_umol_m2_s",niterations=100)
+nl_symbolic(o, "fruit_length", "day_after_flowering",
+            niterations = 100)
+}
+# Example 2: phosphorus fertility response across soil classes
+library(nlrFlow)
+f <- nl_data("soil_fertility_p")
+head(f)
+\dontrun{
+nl_symbolic(f, "grain_yield_Mg_ha", "P2O5_kg_ha", niterations = 100)
+}
+# Example 3: leaf photosynthesis against incident light
+library(nlrFlow)
+p <- nl_data("plant_physiology_light")
+head(p)
+\dontrun{
+nl_symbolic(p, "A_umol_CO2_m2_s", "PAR_umol_m2_s", niterations = 100)
 }
 }

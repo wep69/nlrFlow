@@ -1,12 +1,15 @@
 # 03C: backend identity and execution evidence, not scientific certification.
 .nl_backend_registry <- function() {
   data.frame(engine=c("nls","nlsLM","multistart","gnls","robust","quantile",
-    "nlme","saemix","brms","nlmixr2","deSolve","RTMB","BayesRTMB","ctsmTMB","qrNLMM","Julia","PySR"),
-    language=c(rep("R",15L),"Julia","Python/Julia"),
+    "nlme","saemix","brms","nlmixr2","deSolve","RTMB","BayesRTMB","ctsmTMB","qrNLMM","Julia","PySR",
+    "gslnls","nlsr","drcte"),
+    language=c(rep("R",15L),"Julia","Python/Julia",rep("R",3L)),
     package=c("stats","minpack.lm","nls.multstart","nlme","robustbase","quantreg",
-      "nlme","saemix","brms","nlmixr2","deSolve","RTMB","BayesRTMB","ctsmTMB","qrNLMM",NA, "reticulate"),
+      "nlme","saemix","brms","nlmixr2","deSolve","RTMB","BayesRTMB","ctsmTMB","qrNLMM",NA, "reticulate",
+      "gslnls","nlsr","drcte"),
     entrypoint=c("nls","nlsLM","nls_multstart","gnls","nlrob","nlrq","nlme","saemix","brm",
-      "nlmixr2","ode","MakeADFun","model method","estimate","QRNLMM","runner","PySRRegressor"),
+      "nlmixr2","ode","MakeADFun","model method","estimate","QRNLMM","runner","PySRRegressor",
+      "gsl_nls","nlxb","drmte"),
     stringsAsFactors=FALSE)
 }
 .nl_backend_version <- function(pkg) {

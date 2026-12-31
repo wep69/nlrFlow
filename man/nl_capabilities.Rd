@@ -7,13 +7,35 @@
 nl_capabilities()
 }
 \value{
-A data frame including capability, engine, package, dependency availability, runtime probe, implementation status, availability and scientific validation status. Unprobed external runtimes are conservatively unavailable.
+A data frame including capability, engine, package, dependency availability, runtime probe,
+implementation status, availability and scientific validation status. Unprobed external
+runtimes are conservatively unavailable.
 }
 \description{
-Reports declared capabilities, dependency probes and implementation restrictions. Availability is not scientific validation. Julia and Python are not initialized by this report.
+Reports declared capabilities, dependency probes and implementation restrictions.
+Availability is not scientific validation. Julia and Python are not initialized by this
+report.
+}
+\references{
+R Core Team. Writing R Extensions. R Foundation for Statistical Computing.
+
+Wickham, H. and Bryan, J. (2023). R Packages: Organize, Test, Document, and
+Share Your Code (2nd ed.). O'Reilly Media.
 }
 \examples{
-nl_capabilities()
-subset(nl_capabilities(), capability == "mixed")
-subset(nl_capabilities(), available)
+# Example 1: opt-in GSL trust-region engine probe.
+library(nlrFlow)
+subset(nl_capabilities(), capability == "gslnls_engine",
+       select = c(capability, package, available))
+
+# Example 2: pure-R nlsr fallback probe.
+library(nlrFlow)
+subset(nl_capabilities(), capability == "nlsr_engine",
+       select = c(capability, package, available))
+
+# Example 3: germination time-to-event probes.
+library(nlrFlow)
+subset(nl_capabilities(),
+       capability \%in\% c("germination_tte", "germination_tte_models"),
+       select = c(capability, package, available))
 }

@@ -22,6 +22,12 @@
     return(list(state=state,evidence=paste("nlrob native status:",paste(flag,collapse=" ")),warnings=warnings))
   }
   if(identical(engine,"quantile")) return(list(state="unknown",evidence="nlrq return does not certify convergence",warnings=warnings))
+  if(identical(engine,"nlsr")) return(list(state="unknown",evidence="nlxb return does not certify convergence; ssquares/feval/jeval are in the native object",warnings=warnings))
+  if(identical(engine,"drcte")) {
+    flag <- fit$fit$convergence
+    state <- if(isTRUE(flag)) "converged" else if(identical(flag,FALSE)) "nonconverged" else "unknown"
+    return(list(state=state,evidence="drmte native fit$convergence",warnings=warnings))
+  }
   if (inherits(fit,"nls")) {
     flag <- fit$convInfo$isConv
     state <- if (isTRUE(flag)) "converged" else if (identical(flag,FALSE)) "nonconverged" else "unknown"
@@ -33,7 +39,7 @@
 
 .nl_run_recorded <- function(backend, args, engine, formula, data, start=NULL,
                              model=NULL, call=NULL, metadata=list()) {
-  if (engine %in% c("nls","nlsLM","multistart") && is.null(metadata$engine_adapter)) args$model <- TRUE
+  if (engine %in% c("nls","nlsLM","multistart","gslnls") && is.null(metadata$engine_adapter)) args$model <- TRUE
   identity <- .nl_backend_identity(engine,custom=metadata$engine_adapter,backend=backend,
     method=args$algorithm %||% args$method %||% args$tau)
   run <- .nl_backend_call(do.call(backend,args),identity)
@@ -74,7 +80,7 @@
   invisible(sp)
 }
 
-.nl_refit <- function(object, data, rows=NULL, response_changed=FALSE, allow_design=FALSE) {
+.nl_refit <- function(object, data, rows=NULL, response_changed=FALSE, allow_design=FALSE, start_override=NULL) {
   sp <- .nl_refit_preflight(object,allow_design=allow_design)
   if (is.null(rows)) {
     if (identical(data,object$data)) rows <- seq_len(nrow(data))
@@ -106,7 +112,7 @@
   known <- c("formula","model","start","lower","upper","weights","correlation","params",
              "fixed","random","groups","control","algorithm","method","tau","iter",
              "start_lower","start_upper","lhstype","supp_errors","convergence_count",
-             "na.action","trace","model.frame","model.matrix","jac","subset")
+             "na.action","trace","model.frame","model.matrix","jac","subset","loss")
   # Unknown non-scalar extras may encode row-specific inputs; no silent recycling.
   for (nm in setdiff(names(args),known)) {
     x <- args[[nm]]
@@ -114,8 +120,22 @@
       stop("Cannot safely remap backend argument '",nm,"' during refit.",call.=FALSE)
   }
   args$data <- data
+  start_used <- object$start
+  if (!is.null(start_override)) {
+    # Warm start (Phase E): start the refit at supplied estimates, typically
+    # the parent coefficients. The recorded specification is otherwise
+    # unchanged; multistart keeps its own search and refuses the override.
+    if (identical(object$engine,"multistart"))
+      stop("Warm start is not available for multistart refits; the recorded search is repeated instead.",call.=FALSE)
+    cf <- .nl_coef(object)
+    if (!is.numeric(start_override) || !identical(names(start_override),names(cf)) ||
+        any(!is.finite(start_override)))
+      stop("start_override must be a finite named numeric vector matching the parent coefficients.",call.=FALSE)
+    args$start <- as.list(start_override)
+    start_used <- as.list(start_override)
+  }
   runner <- function() .nl_run_recorded(sp$backend,args,object$engine,object$formula,
-                                      data,object$start,object$model,metadata=object$metadata)
+                                      data,start_used,object$model,metadata=object$metadata)
   # Multistart retains the original search algorithm and seed, not a single LM fit.
   out <- if (identical(object$engine,"multistart")) .nl_with_seed(object$metadata$seed,runner()) else runner()
   if (!identical(out$fit_status$state,"converged"))

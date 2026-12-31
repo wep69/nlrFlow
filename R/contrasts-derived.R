@@ -15,10 +15,32 @@
 #' @param design_confirmed Explicit confirmation of correct mean specification and independent declared units for a supported simple design.
 #' @param level Confidence level.
 #' @return A data frame of frequentist contrast estimates/SEs/Wald intervals and p-values, or posterior contrast summaries for `brms` fits.
+#' @references
+#' Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in
+#' general parametric models. Biometrical Journal, 50, 346-363.
+#'
+#' Oehlert, G. W. (1992). A note on the delta method. American Statistician,
+#' 46, 27-29.
 #' @examples
-#' f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_contrast(f,c(Asym=1,k=0,xmid=0))
-#' f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_contrast(f,c(Asym=1,delta=-1,k=0))
-#' f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_contrast(f,c(Vmax=1,Km=0))
+#' # Example 1: asymptote of the okra Gompertz curve (linear contrast).
+#' library(nlrFlow)
+#' f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+#'             response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+#' nl_contrast(f, c(Asym = 1, k = 0, xmid = 0))
+#'
+#' # Example 2: Mitscherlich yield gain over the intercept (difference contrast).
+#' library(nlrFlow)
+#' f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+#'             model = "mitscherlich", response = "grain_yield_Mg_ha",
+#'             predictor = "P2O5_kg_ha", engine = "nls")
+#' nl_contrast(f, c(Asym = 1, delta = -1, k = 0))
+#'
+#' # Example 3: initial infiltration slope Vmax/Km (functional contrast).
+#' library(nlrFlow)
+#' f <- nl_fit(data = subset(nl_data("soil_infiltration"), management == "NoTill"),
+#'             model = "michaelis_menten", response = "cumulative_infiltration_mm",
+#'             predictor = "time_min", engine = "nls")
+#' nl_contrast(f, functional = function(p) p[["Vmax"]] / p[["Km"]])
 #' @export
 nl_contrast <- function(object,L=NULL,level=.95,covariance="model",cluster=NULL,null=0,adjust="none",joint=FALSE,functional=NULL,gradient=NULL,design_confirmed=FALSE) {
   .nl_level(level); .nl_validate_nlrfit(object)
@@ -71,20 +93,37 @@ nl_contrast <- function(object,L=NULL,level=.95,covariance="model",cluster=NULL,
 #' @param design_confirmed Explicit confirmation for supported declared designs.
 #' @param nested Logical confirmation of mathematical nesting.
 #' @return For two fits, a list with comparison, optional LRT and note. For paired predictions from one fit, a list with contrasts, grid_target, grid_reference, joint_test and note. The latter is a finite-grid mean difference, not a likelihood-ratio test.
+#' @references
+#' Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+#' Applications. Wiley.
+#'
+#' Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in
+#' general parametric models. Biometrical Journal, 50, 346-363.
 #' @examples
-#' # Growth: finite-grid contrast between times within one fit.
-#' d <- data.frame(x=1:25); d$y <- 12/(1+exp(-.3*(d$x-10)))+.05*sin(d$x)
-#' f <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
-#' nl_curve_test(f,newdata=data.frame(x=c(10,15)),reference=data.frame(x=c(5,10)))
-#' # Fertility: nested saturation curves with and without a baseline.
-#' x <- rep(1:20,2); d <- data.frame(x=x,y=8*x/(4+x)+.3+.05*cos(seq_along(x)))
-#' f0 <- nl_fit(y~a*x/(b+x),d,list(a=8,b=3),engine="nls")
-#' f1 <- nl_fit(y~a*x/(b+x)+c0,d,list(a=8,b=3,c0=.1),engine="nls")
-#' nl_curve_test(f0,f1,nested=TRUE)
-#' # Infiltration: paired mean response differences at two times.
-#' d <- data.frame(x=1:30); d$y <- 120*(1-exp(-.08*d$x))+.2*sin(d$x)
-#' f <- nl_fit(y~a*(1-exp(-k*x)),d,list(a=110,k=.07),engine="nls")
-#' nl_curve_test(f,newdata=data.frame(x=c(10,20)),reference=data.frame(x=c(3,7)),adjust="bonferroni")
+#' # Example 1: growth, finite-grid contrast between times within one fit.
+#' library(nlrFlow)
+#' d <- data.frame(x = 1:25)
+#' d$y <- 12 / (1 + exp(-0.3 * (d$x - 10))) + 0.05 * sin(d$x)
+#' f <- nl_fit(y ~ a / (1 + exp(-k * (x - tm))), d, list(a = 11, k = 0.25, tm = 9),
+#'             engine = "nls")
+#' nl_curve_test(f, newdata = data.frame(x = c(10, 15)),
+#'               reference = data.frame(x = c(5, 10)))
+#'
+#' # Example 2: fertility, nested saturation curves with and without a baseline.
+#' library(nlrFlow)
+#' x <- rep(1:20, 2)
+#' d <- data.frame(x = x, y = 8 * x / (4 + x) + 0.3 + 0.05 * cos(seq_along(x)))
+#' f0 <- nl_fit(y ~ a * x / (b + x), d, list(a = 8, b = 3), engine = "nls")
+#' f1 <- nl_fit(y ~ a * x / (b + x) + c0, d, list(a = 8, b = 3, c0 = 0.1), engine = "nls")
+#' nl_curve_test(f0, f1, nested = TRUE)
+#'
+#' # Example 3: infiltration, paired mean differences with Bonferroni adjustment.
+#' library(nlrFlow)
+#' d <- data.frame(x = 1:30)
+#' d$y <- 120 * (1 - exp(-0.08 * d$x)) + 0.2 * sin(d$x)
+#' f <- nl_fit(y ~ a * (1 - exp(-k * x)), d, list(a = 110, k = 0.07), engine = "nls")
+#' nl_curve_test(f, newdata = data.frame(x = c(10, 20)),
+#'               reference = data.frame(x = c(3, 7)), adjust = "bonferroni")
 #' @export
 nl_curve_test <- function(reduced,full=NULL,nested=FALSE,newdata=NULL,reference=NULL,level=.95,covariance="model",cluster=NULL,adjust="holm",joint=FALSE,design_confirmed=FALSE) {
   if(!is.null(newdata)||!is.null(reference)) {
@@ -116,16 +155,33 @@ nl_curve_test <- function(reduced,full=NULL,nested=FALSE,newdata=NULL,reference=
 #' @param cluster Independent cluster column for CR covariance.
 #' @return An `nlrderived` object with curve-level and summary quantities, crossing locations, and counts of defined uncertainty draws where applicable.
 #' @details `t50` is the unique crossing of the midpoint of the response range on the requested grid, not necessarily half an asymptote. `inflection` is NA if no unique interior sign-changing inflection is identified; all detected locations are stored in `inflections`. ED levels are fractions of the zero-to-infinite response transition (Hill, Emax, LL4 and Brain-Cousens). Critical is an absolute response target, with multiple roots or flat intervals returned in estimand_details and no unique scalar. growth_exact covers six growth families; plateau covers linear and quadratic plateau; AUC_integral uses adaptive quadrature. Agronomic and economic optima are restricted to eight increasing concave families, with the earliest maximizing dose and the entire maximizing interval recorded. Economic margin excludes other costs. Extended quantities require a registered NLS fit with verified sample; the grid defaults to its estimation support. Peak coordinates are restricted to grid support (Gaussian, quadratic plateau, substrate inhibition, Brain-Cousens). RGR is defined only for positive responses. Bootstrap percentile intervals are conditional on defined draws; undefined parent estimates have no interval. Inspect `n_defined`, `n_draws`, `n_attempted`, `parent_status`, boundary/tie counts and `bootstrap_details$attempts`. Economic prices and support are fixed; coverage for nonregular optima is not established. Numerical crossings depend on grid resolution. Covariates are held at their first-row values. Optional delta intervals are limited to smooth interior ED and smooth AUC_integral estimands; they are pointwise and not calibrated.
+#' @references
+#' Ritz C, Baty F, Streibig JC, Gerhard D (2015) Dose-Response Analysis Using
+#' R. PLoS ONE 10(12):e0146021. doi:10.1371/journal.pone.0146021. Bates DM,
+#' Watts DG (1988) Nonlinear Regression Analysis and Its Applications. Wiley.
+#' doi:10.1002/9780470316757.
 #' @examples
-#' f <- nl_fit(data=nl_data("okra_growth_means"),model="richards",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_derive(f)
-#' f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_derive(f)
-#' f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls"); nl_derive(f)
-#' x <- seq(0,20,length.out=50)
-#' d <- data.frame(x=x,y=10*x/(2+x)+.02*sin(x))
-#' f <- nl_fit(data=d,model="michaelis_menten",response="y",predictor="x",
-#'             start=list(Vmax=10,Km=2),engine="nls")
-#' nl_derive(f,quantities=c("critical","economic","AUC_integral"),
-#'           derive_control=list(target=5,product_price=2,input_cost=1))
+#' # Example 1: Richards growth curve, default derived quantities
+#' library(nlrFlow)
+#' f <- nl_fit(data=nl_data("okra_growth_means"), model="richards",
+#'             response="fruit_length", predictor="day_after_flowering",
+#'             engine="nls")
+#' nl_derive(f)
+#' # Example 2: Mitscherlich fertilizer response on loamy soil
+#' library(nlrFlow)
+#' f <- nl_fit(data=subset(nl_data("soil_fertility_p"), soil_class=="Loamy"),
+#'             model="mitscherlich", response="grain_yield_Mg_ha",
+#'             predictor="P2O5_kg_ha", engine="nls")
+#' nl_derive(f)
+#' # Example 3: critical level, economic optimum and integrated AUC on
+#' # simulated Michaelis-Menten data with known truth
+#' library(nlrFlow)
+#' x <- seq(0, 20, length.out=50)
+#' d <- data.frame(x=x, y=10*x/(2+x) + .02*sin(x))
+#' f <- nl_fit(data=d, model="michaelis_menten", response="y", predictor="x",
+#'             start=list(Vmax=10, Km=2), engine="nls")
+#' nl_derive(f, quantities=c("critical", "economic", "AUC_integral"),
+#'           derive_control=list(target=5, product_price=2, input_cost=1))
 #' @export
 nl_derive <- function(object,predictor=NULL,grid=NULL,quantities=c("AGR","RGR","inflection","AGRmax","t50","AUC"),boot=NULL,level=.95,nsim=1000,...,derive_control=list(),uncertainty=c("default","delta"),covariance="model",cluster=NULL) {
   uncertainty <- match.arg(uncertainty); covariance <- match.arg(covariance,.nl_covariance_types())
@@ -192,7 +248,9 @@ nl_derive <- function(object,predictor=NULL,grid=NULL,quantities=c("AGR","RGR","
                n_defined=colSums(is.finite(M)),n_draws=nrow(M),row.names=NULL)
   }
   select_summary <- function(tab) {
-    tab[tab$quantity %in% .nl_derived_keys(quantities),,drop=FALSE]
+    tab <- tab[tab$quantity %in% .nl_derived_keys(quantities),,drop=FALSE]
+    .nl_annotate_estimands(tab, range(grid),
+      extrapolated=any(grid<min(x0,na.rm=TRUE)|grid>max(x0,na.rm=TRUE)))
   }
 
   alpha <- 1-level

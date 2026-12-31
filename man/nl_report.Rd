@@ -32,13 +32,35 @@ Writes a concise scientific report containing specification, coefficients, fit m
 \details{
 Interpretation reports preserve stored scales, metadata and limitations. Detailed sampled grids can be exported separately with \code{nl_table()}. No new inferential or causal claims are generated.
 }
-\examples{
-\dontrun{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_report(f,tempfile(fileext=".md"))
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_report(f,tempfile(fileext=".md"),"Soil fertility nonlinear report")
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_report(f,tempfile(fileext=".md"),"Soil infiltration nonlinear report")
+\references{
+Peng, R. D. (2011). Reproducible research in computational science.
+\emph{Science}, 334, 1226--1227.
+
+Xie, Y. (2015). \emph{Dynamic Documents with R and knitr}, 2nd ed.
+CRC Press.
 }
+\examples{
+# Example 1: Markdown report for a Gompertz fruit-growth fit
+library(nlrFlow)
+f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+            response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+path <- tempfile(fileext = ".md")
+nl_report(f, path)
+head(readLines(path)); unlink(path)
+# Example 2: titled report for a Mitscherlich fertilizer response
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+            model = "mitscherlich", response = "grain_yield_Mg_ha",
+            predictor = "P2O5_kg_ha", engine = "nls")
+path <- tempfile(fileext = ".md")
+nl_report(f, path, "Soil fertility nonlinear report")
+head(readLines(path)); unlink(path)
+# Example 3: report without session information, soil infiltration
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_infiltration"), management == "NoTill"),
+            model = "michaelis_menten", response = "cumulative_infiltration_mm",
+            predictor = "time_min", engine = "nls")
+path <- tempfile(fileext = ".md")
+nl_report(f, path, "Soil infiltration nonlinear report", include_session = FALSE)
+head(readLines(path)); unlink(path)
 }

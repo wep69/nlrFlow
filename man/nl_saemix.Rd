@@ -51,21 +51,44 @@ A fitted \code{saemix} object wrapped in \code{nlrfit}.
 Provides a transparent adapter to \code{saemix} for difficult nonlinear mixed-effects models. The user supplies the model function and mapping explicitly because SAEM parameterizations are study-specific.
 }
 \details{Parameter names are supplied at construction; file output is disabled by default. Explicit prediction targets are restricted to stored, aligned constant-error structural-model predictions. Convergence is not certified.}
+\references{
+Comets, E., Lavenu, A. and Lavielle, M. (2017). Parameter estimation in
+nonlinear mixed effect models using saemix. \emph{Journal of Statistical
+Software}, 80(3), 1--41.
+
+Delyon, B., Lavielle, M. and Moulines, E. (1999). Convergence of a
+stochastic approximation version of the EM algorithm. \emph{Annals of
+Statistics}, 27, 94--128.
+}
 \examples{
+# Example 1: repeated growth, log-normal amplitude and rate (dontrun: requires saemix)
+library(nlrFlow)
+d <- data.frame(id = rep(1:12, each = 8), x = rep(1:8, 12))
+d$y <- exp(2 + 0.1 * sin(d$id)) * (1 - exp(-0.4 * d$x)) + 0.05 * cos(seq_len(nrow(d)))
+fun <- function(psi, id, xidep) psi[id, 1] * (1 - exp(-psi[id, 2] * xidep[, 1]))
+ctl <- list(seed = 42, save = FALSE, save.graphs = FALSE, displayProgress = FALSE)
 \dontrun{
-# Repeated growth, log-normal amplitude and rate.
-d <- data.frame(id=rep(1:12,each=8),x=rep(1:8,12))
-d$y <- exp(2+0.1*sin(d$id))*(1-exp(-0.4*d$x))+0.05*cos(seq_len(nrow(d)))
-fun <- function(psi,id,xidep) psi[id,1]*(1-exp(-psi[id,2]*xidep[,1]))
-ctl <- list(seed=42,save=FALSE,save.graphs=FALSE,displayProgress=FALSE)
-a <- nl_saemix(fun,d,matrix(c(7,0.4),1),"id","x","y",c("A","k"),transform_par=c(1,1),control=ctl)
-# Saturation: additive Gaussian amplitude, positive half-saturation.
-s <- d; s$y <- (8+0.3*sin(s$id))*s$x/(3+s$x)+0.05*cos(seq_len(nrow(s)))
-f <- function(psi,id,xidep) psi[id,1]*xidep[,1]/(psi[id,2]+xidep[,1])
-b <- nl_saemix(f,s,matrix(c(8,3),1),"id","x","y",c("Vmax","Km"),transform_par=c(0,1),control=ctl)
-# Exponential response with a specified diagonal random covariance.
-e <- d; e$y <- exp(1+0.1*sin(e$id)+0.2*e$x)+0.05*cos(seq_len(nrow(e)))
-f <- function(psi,id,xidep) exp(psi[id,1]+psi[id,2]*xidep[,1])
-c <- nl_saemix(f,e,matrix(c(1,0.2),1),"id","x","y",c("a","b"),control=ctl,model_options=list(covariance.model=diag(2)))
+nl_saemix(fun, d, matrix(c(7, 0.4), 1), "id", "x", "y", c("A", "k"),
+          transform_par = c(1, 1), control = ctl)
+}
+# Example 2: saturation, additive amplitude and positive half-saturation (dontrun: requires saemix)
+library(nlrFlow)
+s <- data.frame(id = rep(1:12, each = 8), x = rep(1:8, 12))
+s$y <- (8 + 0.3 * sin(s$id)) * s$x / (3 + s$x) + 0.05 * cos(seq_len(nrow(s)))
+fun <- function(psi, id, xidep) psi[id, 1] * xidep[, 1] / (psi[id, 2] + xidep[, 1])
+ctl <- list(seed = 43, save = FALSE, save.graphs = FALSE, displayProgress = FALSE)
+\dontrun{
+nl_saemix(fun, s, matrix(c(8, 3), 1), "id", "x", "y", c("Vmax", "Km"),
+          transform_par = c(0, 1), control = ctl)
+}
+# Example 3: exponential response with diagonal random covariance (dontrun: requires saemix)
+library(nlrFlow)
+e <- data.frame(id = rep(1:12, each = 8), x = rep(1:8, 12))
+e$y <- exp(1 + 0.1 * sin(e$id) + 0.2 * e$x) + 0.05 * cos(seq_len(nrow(e)))
+fun <- function(psi, id, xidep) exp(psi[id, 1] + psi[id, 2] * xidep[, 1])
+ctl <- list(seed = 44, save = FALSE, save.graphs = FALSE, displayProgress = FALSE)
+\dontrun{
+nl_saemix(fun, e, matrix(c(1, 0.2), 1), "id", "x", "y", c("a", "b"),
+          control = ctl, model_options = list(covariance.model = diag(2)))
 }
 }

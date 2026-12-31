@@ -22,15 +22,28 @@ nl_practical_effect(effects, lower_margin, upper_margin,
 \value{
 A list of class \code{nlr_practical_effect}, with the following contents.
 A list with summary, method, scale, alpha, adjustment, family size, declared prespecification status and limitations.}
+\references{
+Schuirmann, D. J. (1987). A comparison of the two one-sided tests
+procedure and the power approach for assessing the equivalence of average
+bioavailability. \emph{Journal of Pharmacokinetics and Biopharmaceutics},
+15, 657--680.
+
+Lakens, D. (2017). Equivalence tests: a practical primer for t tests,
+correlations, and meta-analyses. \emph{Social Psychological and
+Personality Science}, 8, 355--362.
+}
 \examples{
-# Yield differences, in t/ha, with a prespecified 0.3 t/ha margin.
-nl_practical_effect(data.frame(estimate=c(.06,.8),se=c(.05,.15),df=24),
--.3,.3,prespecified=TRUE)
-# Relative biomass: acceptable ratio between 0.90 and 1.10.
-nl_practical_effect(data.frame(estimate=log(1.02),se=.02,df=40),
-log(.90),log(1.10),scale="log_ratio")
-# Synthetic posterior draws of a nutrient-uptake difference.
-d <- matrix(seq(-.2,.4,length.out=101),ncol=1,
-dimnames=list(NULL,"uptake"))
-nl_practical_effect(d,-.1,.1,method="posterior")
+# Example 1: yield differences (t/ha) with a prespecified 0.3 t/ha margin
+library(nlrFlow)
+nl_practical_effect(data.frame(estimate = c(0.06, 0.8), se = c(0.05, 0.15), df = 24),
+                    -0.3, 0.3, prespecified = TRUE)
+# Example 2: relative biomass, acceptable ratio between 0.90 and 1.10 (log scale)
+library(nlrFlow)
+nl_practical_effect(data.frame(estimate = log(1.02), se = 0.02, df = 40),
+                    log(0.90), log(1.10), scale = "log_ratio")
+# Example 3: posterior draws of a nutrient-uptake difference (synthetic draws)
+library(nlrFlow)
+d <- matrix(seq(-0.2, 0.4, length.out = 101), ncol = 1,
+            dimnames = list(NULL, "uptake"))
+nl_practical_effect(d, -0.1, 0.1, method = "posterior")
 }

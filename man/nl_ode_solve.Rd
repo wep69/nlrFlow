@@ -34,16 +34,32 @@ Routes initial-value ODE systems to \code{deSolve::ode}, enabling agronomic,
 soil-process, physiological, and environmental dynamic models that do not
 have a convenient closed-form nonlinear regression equation. Incomplete, nonfinite or misaligned output trajectories are rejected. A backend record reports execution evidence, not numerical accuracy.
 }
+\references{
+Soetaert, K., Petzoldt, T. and Setzer, R. W. (2010). Solving differential
+equations in R: package deSolve. \emph{Journal of Statistical Software},
+33(9), 1--25. \doi{10.18637/jss.v033.i09}
+
+Petzoldt, T. (2003). R as a simulation platform in ecological modelling.
+\emph{R News}, 3(3), 8--16.
+}
 \examples{
-\dontrun{
-# Example 1: crop biomass with density-dependent logistic growth.
-f <- function(t,state,parms) list(c(parms["r"]*state[1]*(1-state[1]/parms["K"])))
-nl_ode_solve(c(B=1),0:30,f,c(r=.08,K=20))
-# Example 2: soil nutrient mineralization pool.
-g <- function(t,state,parms) list(c(-parms["k"]*state[1]))
-nl_ode_solve(c(N=100),0:60,g,c(k=.03),audit=list(refine=TRUE,nonnegative="N"))
-# Example 3: physiological recovery after stress.
-h <- function(t,state,parms) list(c(parms["k"]*(parms["Amax"]-state[1])))
-nl_ode_solve(c(A=5),0:24,h,c(k=.2,Amax=30))
+# Example 1: crop biomass with density-dependent logistic growth (requires deSolve)
+library(nlrFlow)
+f <- function(t, state, parms) list(c(parms["r"] * state[1] * (1 - state[1] / parms["K"])))
+if (requireNamespace("deSolve", quietly = TRUE)) {
+  nl_ode_solve(c(B = 1), 0:30, f, c(r = 0.08, K = 20))
+}
+# Example 2: soil nutrient pool with refinement/nonnegativity audit (requires deSolve)
+library(nlrFlow)
+g <- function(t, state, parms) list(c(-parms["k"] * state[1]))
+if (requireNamespace("deSolve", quietly = TRUE)) {
+  nl_ode_solve(c(N = 100), 0:60, g, c(k = 0.03),
+               audit = list(refine = TRUE, nonnegative = "N"))
+}
+# Example 3: physiological recovery after stress (requires deSolve)
+library(nlrFlow)
+h <- function(t, state, parms) list(c(parms["k"] * (parms["Amax"] - state[1])))
+if (requireNamespace("deSolve", quietly = TRUE)) {
+  nl_ode_solve(c(A = 5), 0:24, h, c(k = 0.2, Amax = 30))
 }
 }

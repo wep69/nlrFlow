@@ -24,17 +24,32 @@
 #'   or clipped when an audit fails. `print()` shows the solution, `summary()` lists the model
 #'   specification, and `[` and `as.data.frame()` are forwarded to the solution
 #'   matrix, so `sol[, "B"]` and `as.data.frame(sol)` keep working.
+#' @references
+#' Soetaert, K., Petzoldt, T. and Setzer, R. W. (2010). Solving differential
+#' equations in R: package deSolve. *Journal of Statistical Software*,
+#' 33(9), 1--25. \doi{10.18637/jss.v033.i09}
+#'
+#' Petzoldt, T. (2003). R as a simulation platform in ecological modelling.
+#' *R News*, 3(3), 8--16.
 #' @examples
-#' \dontrun{
-#' # Example 1: crop biomass with density-dependent logistic growth.
-#' f <- function(t,state,parms) list(c(parms["r"]*state[1]*(1-state[1]/parms["K"])))
-#' nl_ode_solve(c(B=1),0:30,f,c(r=.08,K=20))
-#' # Example 2: soil nutrient mineralization pool.
-#' g <- function(t,state,parms) list(c(-parms["k"]*state[1]))
-#' nl_ode_solve(c(N=100),0:60,g,c(k=.03),audit=list(refine=TRUE,nonnegative="N"))
-#' # Example 3: physiological recovery after stress.
-#' h <- function(t,state,parms) list(c(parms["k"]*(parms["Amax"]-state[1])))
-#' nl_ode_solve(c(A=5),0:24,h,c(k=.2,Amax=30))
+#' # Example 1: crop biomass with density-dependent logistic growth (requires deSolve)
+#' library(nlrFlow)
+#' f <- function(t, state, parms) list(c(parms["r"] * state[1] * (1 - state[1] / parms["K"])))
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_solve(c(B = 1), 0:30, f, c(r = 0.08, K = 20))
+#' }
+#' # Example 2: soil nutrient pool with refinement/nonnegativity audit (requires deSolve)
+#' library(nlrFlow)
+#' g <- function(t, state, parms) list(c(-parms["k"] * state[1]))
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_solve(c(N = 100), 0:60, g, c(k = 0.03),
+#'                audit = list(refine = TRUE, nonnegative = "N"))
+#' }
+#' # Example 3: physiological recovery after stress (requires deSolve)
+#' library(nlrFlow)
+#' h <- function(t, state, parms) list(c(parms["k"] * (parms["Amax"] - state[1])))
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_solve(c(A = 5), 0:24, h, c(k = 0.2, Amax = 30))
 #' }
 #' @export
 nl_ode_solve <- function(state,times,func,parms,method="lsoda",...,audit=NULL) {
@@ -131,49 +146,62 @@ as.data.frame.nlr_ode <- function(x,row.names=NULL,optional=FALSE,...) {
 #' @param control Optional nlmixr2 control object/list.
 #' @param ... Additional arguments to `nlmixr2::nlmixr2`.
 #' @return An `nlrfit` wrapping the nlmixr2 fitted object.
+#' @references
+#' Fidler M et al. (2019) Nonlinear Mixed-Effects Model Development and
+#' Simulation Using nlmixr and Related R Open-Source Packages. CPT:
+#' Pharmacometrics and Systems Pharmacology 8(9):621-633.
+#' doi:10.1002/psp4.12445. Lindstrom MJ, Bates DM (1990) Nonlinear Mixed
+#' Effects Models for Repeated Measures Data. Biometrics 46(3):673-687.
 #' @examples
-#' \dontrun{
-#' # Crop biomass, logistic growth; simulated independent units with repeated observations.
+#' # Example 1: logistic crop biomass, SAEM estimation (needs nlmixr2)
+#' library(nlrFlow)
 #' set.seed(720)
 #' d <- expand.grid(TIME=0:12, ID=1:16)
-#' d <- d[order(d$ID,d$TIME),]; d$EVID <- 0L; d$AMT <- 0
-#' rates <- exp(log(0.25)+rnorm(16,0,.15))
+#' d <- d[order(d$ID, d$TIME), ]; d$EVID <- 0L; d$AMT <- 0
+#' rates <- exp(log(0.25) + rnorm(16, 0, .15))
 #' rate <- rates[d$ID]; TIME <- d$TIME
-#' d$DV <- 20/(1+19*exp(-rate*TIME))+rnorm(nrow(d),0,.25)
+#' d$DV <- 20/(1 + 19*exp(-rate*TIME)) + rnorm(nrow(d), 0, .25)
 #' model <- function() {
 #'   ini({lr <- log(.25); eta ~ 0.03; add.sd <- 0.3})
 #'   model({r <- exp(lr+eta); B(0) <- 1; d/dt(B) <- r*B*(1-B/20);
 #'          B ~ add(add.sd)})
 #' }
-#' nl_dynamic(model,d,est="saem")
-#' 
-#' # Soil mineralization, exponential loss; simulated independent units with repeated observations.
+#' \dontrun{
+#' nl_dynamic(model, d, est="saem")
+#' }
+#' # Example 2: exponential soil mineralization, FOCEI estimation
+#' # (needs nlmixr2)
+#' library(nlrFlow)
 #' set.seed(721)
 #' d <- expand.grid(TIME=0:12, ID=1:16)
-#' d <- d[order(d$ID,d$TIME),]; d$EVID <- 0L; d$AMT <- 0
-#' rates <- exp(log(0.12)+rnorm(16,0,.15))
+#' d <- d[order(d$ID, d$TIME), ]; d$EVID <- 0L; d$AMT <- 0
+#' rates <- exp(log(0.12) + rnorm(16, 0, .15))
 #' rate <- rates[d$ID]; TIME <- d$TIME
-#' d$DV <- 100*exp(-rate*TIME)+rnorm(nrow(d),0,.25)
+#' d$DV <- 100*exp(-rate*TIME) + rnorm(nrow(d), 0, .25)
 #' model <- function() {
 #'   ini({lr <- log(.12); eta ~ 0.03; add.sd <- 0.3})
 #'   model({r <- exp(lr+eta); N(0) <- 100; d/dt(N) <- -r*N;
 #'          N ~ add(add.sd)})
 #' }
-#' nl_dynamic(model,d,est="focei")
-#' 
-#' # Physiological recovery, first-order approach; simulated independent units with repeated observations.
+#' \dontrun{
+#' nl_dynamic(model, d, est="focei")
+#' }
+#' # Example 3: first-order physiological recovery, SAEM estimation
+#' # (needs nlmixr2)
+#' library(nlrFlow)
 #' set.seed(722)
 #' d <- expand.grid(TIME=0:12, ID=1:16)
-#' d <- d[order(d$ID,d$TIME),]; d$EVID <- 0L; d$AMT <- 0
-#' rates <- exp(log(0.35)+rnorm(16,0,.15))
+#' d <- d[order(d$ID, d$TIME), ]; d$EVID <- 0L; d$AMT <- 0
+#' rates <- exp(log(0.35) + rnorm(16, 0, .15))
 #' rate <- rates[d$ID]; TIME <- d$TIME
-#' d$DV <- 30-25*exp(-rate*TIME)+rnorm(nrow(d),0,.25)
+#' d$DV <- 30 - 25*exp(-rate*TIME) + rnorm(nrow(d), 0, .25)
 #' model <- function() {
 #'   ini({lr <- log(.35); eta ~ 0.03; add.sd <- 0.3})
 #'   model({r <- exp(lr+eta); A(0) <- 5; d/dt(A) <- r*(30-A);
 #'          A ~ add(add.sd)})
 #' }
-#' nl_dynamic(model,d,est="saem")
+#' \dontrun{
+#' nl_dynamic(model, d, est="saem")
 #' }
 #' @export
 nl_dynamic <- function(model,data,est="saem",control=list(),...) {

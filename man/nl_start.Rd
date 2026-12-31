@@ -17,27 +17,81 @@ nl_start(data, response, predictor, model,
 
 \item{model}{Registered model name.}
 
-\item{strategy}{Heuristic, adaptive single search, random, Latin hypercube, grid or variable projection.}
+\item{strategy}{Heuristic, adaptive single search, random, Latin hypercube, grid or variable
+projection.}
 
-\item{control}{Named search options: iter, seed, radius, maxit, lower, upper, weights, grid_limit. Defaults: iter 24 (adaptive 1, grid 3), seed 20260817, radius 2, maxit 500, lower -Inf, upper Inf, weights NULL, grid_limit 4096. Grid uses iter levels per coordinate plus the anchor; otherwise iter is the total number of starts.}
+\item{control}{Named search options: iter (total starts, default 24;
+adaptive 1; grid 3), seed (default 20260817), radius (default 2), maxit
+(default 500), lower, upper (parameter bounds), weights (positive case
+weights), and grid_limit (maximum grid size, default 4096). Grid uses iter
+levels per coordinate plus the anchor, subject to the cap. Declared
+extensions live in the same list: \code{extension = "gdd"} with
+\code{temperature} (daily mean-temperature column), \code{base}, optional
+\code{cap} and optional \code{group}; or \code{extension = "by_group"} with
+\code{group} naming the plot/lot column for a batch of per-group starts.}
 
 \item{diagnostics}{Logical; return the search report instead of a named start list.}
 }
 \value{
-A named list of starting values, or a search report when diagnostics is TRUE.
+A named list of starting values, or a search report when diagnostics is
+TRUE. With \code{extension = "by_group"} and \code{diagnostics = FALSE}, a
+named list of per-group start lists; with \code{extension = "gdd"}, starts
+on the accumulated growing-degree-day scale (the diagnostics report also
+returns the GDD vector).
 }
 \description{
-Creates data-informed starting values for a registered nonlinear model. The values are intended as initialization, not scientific estimates.
+Creates data-informed starting values for a registered nonlinear model. The values are
+intended as initialization, not scientific estimates.
 }
 \details{
-Optional searches require complete finite data. They enforce open separable bounds and reject coupled constraint violations. Variable projection uses unconstrained weighted QR, rejecting inadmissible solutions; it is not constrained linear least squares. The result is an initialization proposal, not a fitted inferential object or a global optimum. The default heuristic remains the automatic initializer. For Michaelis-Menten, the legacy proposal is compared with a deterministic positive coarse profile and the lowest finite scaled residual loss is retained. Other heuristics are unchanged. Refits recompute starts from their own data only.
+Optional searches require finite complete data and work in the open
+interior of separable bounds. Coupled constraints are checked at each
+evaluation. Varpro solves unconstrained linear subproblems by weighted QR
+and rejects inadmissible solutions. It does not solve constrained linear
+subproblems. Returned values are initialization proposals, not inferential
+fits or global optima. The default heuristic for Michaelis-Menten compares
+the legacy anchor with a deterministic positive coarse profile, retaining
+the lowest finite scaled residual loss. Other heuristics are unchanged.
+Refits recompute starts using their own data only.
+
+The GDD extension assumes one consecutive daily record per predictor value
+within each group, accumulates \code{max(min(temperature, cap) - base, 0)}
+in predictor order, and never imputes missing days; duplicated days within
+a group are refused. The by-group extension fails closed naming the group
+whose start could not be generated; no plot is dropped silently. Neither
+extension changes the default heuristic behaviour.
+}
+\references{
+Yin, X., Goudriaan, J., Lantinga, E. A., Vos, J. and Spitters, H. J.
+(2003). A flexible sigmoid function of determinate growth.
+\emph{Annals of Botany}, 91(3), 361--371.
+
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+Analysis and Its Applications}. Wiley.
+
+Seber, G. A. F. and Wild, C. J. (1989). \emph{Nonlinear Regression}.
+Wiley.
 }
 \examples{
-okra <- nl_data("okra_growth_means")
-nl_start(okra,"fruit_length","day_after_flowering","richards")
-fert <- nl_data("soil_fertility_p"); nl_start(fert,"grain_yield_Mg_ha","P2O5_kg_ha","mitscherlich")
-phys <- nl_data("plant_physiology_light"); nl_start(phys,"A_umol_CO2_m2_s","PAR_umol_m2_s","nonrectangular_hyperbola")
-# Optional transformed search on a synthetic saturation curve
-d <- data.frame(x=seq(0,10,length.out=20)); d$y <- 8*d$x/(2+d$x)
-nl_start(d,"y","x","michaelis_menten",strategy="varpro",control=list(iter=3))
+# Example 1: determinate beta growth start (Yin reparameterization)
+library(nlrFlow)
+d1 <- data.frame(day = seq(0, 90, by = 5))
+d1$w <- 20 * (1 + (70 - pmin(d1$day, 70))/30) *
+  pmin(pmax((d1$day - 20)/50, 0), 1)^(50/30)
+nl_start(d1, "w", "day", "beta_yin")
+# Example 2: GDD extension; starts on the accumulated degree-day scale
+library(nlrFlow)
+d2 <- data.frame(day = 1:40, tmean = rep(24, 40))
+d2$w <- 12/(1 + exp(-(14 * (d2$day - 1) - 300)/60))
+nl_start(d2, "w", "day", "logistic",
+         control = list(extension = "gdd", temperature = "tmean",
+                        base = 10),
+         diagnostics = TRUE)$gdd[c(1, 40)]
+# Example 3: by-group batch, one start per plot
+library(nlrFlow)
+d3 <- data.frame(plot = rep(c("P1", "P2"), each = 15),
+                 day = rep(seq(0, 70, by = 5), 2))
+d3$w <- ifelse(d3$plot == "P1", 10, 16)/(1 + exp(-(d3$day - 30)/8))
+nl_start(d3, "w", "day", "logistic",
+         control = list(extension = "by_group", group = "plot"))
 }

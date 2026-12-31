@@ -8,7 +8,8 @@ nl_boot(
   object,
   R = 999,
   type = c("case", "residual", "parametric", "cluster", "wild", "stratified", "hierarchical",
-  "wild_cluster", "moving_block", "circular_block", "stationary"),
+  "wild_cluster", "moving_block", "circular_block", "stationary",
+  "parametric_hierarchical", "reb"),
   cluster = NULL,
   seed = 20260817,
   error_model = c("auto", "inverse_variance"),
@@ -16,11 +17,18 @@ nl_boot(
   strata = NULL,
   hierarchy = NULL,
   design_confirmed = FALSE,
-  wild_distribution = c("rademacher", "mammen", "webb"),
+  wild_distribution = c("rademacher", "mammen", "webb", "norm", "gamma"),
   leverage = c("none", "HC2", "HC3"),
   time = NULL,
   block_length = NULL,
-  dependence_confirmed = FALSE
+  dependence_confirmed = FALSE,
+  reb_type = 0L,
+  reb_scale = c("identity", "log"),
+  warm_start = FALSE,
+  fallback_engine = c("none", "nlsLM", "gslnls", "nlsr"),
+  failure_alert = 0.05,
+  parallel = c("serial", "future"),
+  workers = NULL
 )
 }
 \arguments{
@@ -28,36 +36,137 @@ nl_boot(
 
 \item{R}{Number of bootstrap replicates.}
 
-\item{type}{Bootstrap type.}
+\item{type}{Bootstrap type. \code{"reb"} and \code{"parametric_hierarchical"}
+require \code{cluster} and are adaptations to the fixed-effect NLS contract
+(see Details).}
 
-\item{cluster}{Cluster column for cluster bootstrap.}
+\item{cluster}{Cluster column for cluster, REB or parametric hierarchical bootstrap.}
 
 \item{seed}{Random seed.}
 \item{error_model}{Explicit inverse-variance assumption for weighted error resampling.}
 \item{strata}{Fixed stratum column names.}
 \item{hierarchy}{Ordered list of 2 to 5 nested random-stage unit-column vectors; leaf rows kept intact.}
 \item{design_confirmed}{Explicit confirmation of the restricted declared-design sampling adapter.}
-\item{wild_distribution}{Multiplier distribution for wild methods.}
+\item{wild_distribution}{Multiplier distribution for wild methods: Rademacher,
+Mammen, Webb, Gaussian (\code{"norm"}) or centred Gamma (\code{"gamma"}).
+All have mean zero and unit variance.}
 \item{leverage}{Local row leverage correction: none, HC2 or HC3.}
 \item{time}{Strictly increasing regularly spaced numeric or date/time column.}
 \item{block_length}{Fixed or expected block length; NULL uses a cube-root heuristic.}
 \item{dependence_confirmed}{Explicit confirmation of independent clusters or stationary standardized errors.}
 \item{keep_resamples}{Retain actual row indices, root identifiers, draws and simulated errors (increases memory use).}
+\item{reb_type}{REB variation 0, 1 or 2 (Chambers and Chandra 2013), adapted
+to coefficient draws: 0 resamples raw cluster effects and within-cluster
+errors; 1 zero-centres and rescales them before resampling; 2 centres and
+rescales the accepted coefficient draws after resampling, recorded in
+\code{reb_adjustment}.}
+\item{reb_scale}{Scale of the REB / parametric hierarchical decomposition:
+\code{"identity"} (additive) or \code{"log"} (additive in log response, for
+positive responses and fitted values; generated responses stay positive).}
+\item{warm_start}{Start each refit at the parent coefficient estimates
+instead of the recorded starting values. Recorded per attempt; not
+available for multistart fits.}
+\item{fallback_engine}{Opt-in engine tried once when the primary refit
+fails: \code{"none"} (default), \code{"nlsLM"}, \code{"gslnls"} or
+\code{"nlsr"}. Fallback acceptance uses coefficient identity, finiteness,
+numeric Jacobian rank and weighted RSS, and is recorded per attempt; a
+missing optional package is a recorded failure, never a silent substitution.}
+\item{failure_alert}{Failure-rate alert threshold (default 0.05): warn when
+the proportion of failed replicates exceeds it. \code{NULL} disables the
+alert. The ledger always records every failure.}
+\item{parallel}{\code{"serial"} (default, unchanged RNG stream) or
+\code{"future"} for the opt-in future backend (packages \code{future} and
+\code{future.apply} in Suggests). Per-replicate seeds are pre-generated from
+\code{seed}, so results are reproducible for a given seed and plan; portable
+from laptop (multisession) to HPC (cluster plans) through the user's future plan.}
+\item{workers}{Number of future workers when \code{parallel = "future"};
+\code{NULL} keeps the user's current future plan.}
 }
 \value{
 An \code{nlrboot} object with coefficient draws, convergence status, and metadata.
 }
 \description{
-Implements case, residual, parametric, wild, and cluster bootstrap while preserving the original model specification and recording failed refits.
+Implements case, residual, parametric, wild, cluster, REB (random effect
+block) and parametric hierarchical bootstrap while preserving the original
+model specification and recording failed refits.
 }
 \details{
-Refitting requires a current fit specification, confirmed convergence, and aligned estimation rows. Failure reasons are recorded for invalid replicates. Only converged fixed-effect NLS-compatible fits are supported. Cluster resampling preserves labels; distinct occurrence keys are stored separately. Stratified and hierarchical sampling are conditional on exchangeability at the sampled stages. Declared designs use the restricted adapter with explicit confirmation; whole blocks/plots/trajectories/sites are preserved. Residual and parametric resampling assume independent errors and constant standardized variance; wild permits three multiplier distributions and optional row leverage correction; temporal methods resample standardized errors at fixed predictors. Failed replicates remain missing rows. Contract version 5 records attempt status, warnings, rank, hashes, RNG context and optional resampling plans. Legacy bootstrap objects must be regenerated. Intervals are conditional on accepted draws.
+Refitting requires a current fit specification, confirmed convergence, and
+aligned estimation rows. Failure reasons are recorded for invalid replicates.
+Only converged fixed-effect NLS-compatible fits are supported. Cluster
+resampling preserves labels; distinct occurrence keys are stored separately.
+Stratified and hierarchical sampling are conditional on exchangeability at
+the sampled stages. Declared designs use the restricted adapter with
+explicit confirmation; whole blocks/plots/trajectories/sites are preserved.
+Residual and parametric resampling assume independent errors and constant
+standardized variance; wild permits five multiplier distributions and
+optional row leverage correction; temporal methods resample standardized
+errors at fixed predictors. REB decomposes each marginal residual into a
+cluster mean (nonparametric predicted cluster effect) plus a within-cluster
+error and resamples both blocks independently; it is an adaptation of
+Chambers and Chandra (2013) to the fixed-effect mean, not an NLME
+random-effects bootstrap, and variance components are not refitted. The
+parametric hierarchical scheme simulates a Gaussian cluster intercept plus
+Gaussian row errors with plug-in method-of-moments variance components
+estimated from the marginal residuals. Both accept an identity or log
+decomposition scale. Failed replicates remain missing rows, and a warning
+is issued when their rate exceeds \code{failure_alert}. Contract version 5
+records attempt status, warnings, rank, hashes, RNG context, start source,
+engine used and optional resampling plans. Legacy bootstrap objects must be
+regenerated. Intervals are conditional on accepted draws.
+}
+\references{
+Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2008). Bootstrap-based
+improvements for inference with clustered errors. Review of Economics and
+Statistics, 90, 414-427. doi:10.1162/rest.90.3.414
+
+Chambers, R. and Chandra, H. (2013). A random effect block bootstrap for
+clustered data. Journal of Computational and Graphical Statistics, 22,
+452-470. doi:10.1080/10618600.2012.681216
+
+Efron, B. and Tibshirani, R. J. (1993). An Introduction to the Bootstrap.
+Chapman and Hall/CRC.
+
+Liu, R. Y. (1988). Bootstrap procedures under some non-i.i.d. models. Annals
+of Statistics, 16, 1696-1708. doi:10.1214/aos/1176351062
+
+Mammen, E. (1993). Bootstrap and wild bootstrap for high dimensional linear
+models. Annals of Statistics, 21, 255-285. doi:10.1214/aos/1176349025
 }
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_boot(f,R=20,type="case",seed=1)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_boot(f,R=20,type="residual",seed=2)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_boot(f,R=20,type="parametric",seed=3)
+# Example 1: case bootstrap with warm starts and the failure ledger.
+library(nlrFlow)
+f1 <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+             response = "fruit_length", predictor = "day_after_flowering",
+             engine = "nls")
+b1 <- nl_boot(f1, R = 20, type = "case", seed = 1, warm_start = TRUE)
+b1$n_valid; b1$failure_rate; unique(b1$attempts$start_source)
+
+# Example 2: REB bootstrap for clustered plots (identity and log scales).
+library(nlrFlow)
+set.seed(2)
+d2 <- do.call(rbind, lapply(1:8, function(g) {
+  x <- seq(4, 44, by = 8)
+  data.frame(x = x, plot = g,
+             y = 10 * (1 - exp(-0.08 * x)) + rnorm(1, 0, 0.4) + rnorm(6, 0, 0.5))}))
+f2 <- nl_fit(y ~ Asym * (1 - exp(-k * x)), d2, start = list(Asym = 9, k = 0.05), engine = "nls")
+b2 <- suppressWarnings(nl_boot(f2, R = 20, type = "reb", cluster = "plot",
+                               reb_type = 1, seed = 3))
+b2$n_valid; b2$phase_e_spec$variance_components
+b2log <- suppressWarnings(nl_boot(f2, R = 20, type = "reb", cluster = "plot",
+                                  reb_scale = "log", seed = 3))
+b2log$n_valid
+
+# Example 3: parametric hierarchical and wild Gamma multipliers.
+library(nlrFlow)
+set.seed(4)
+d3 <- do.call(rbind, lapply(1:10, function(g) {
+  x <- seq(2, 30, by = 4)
+  data.frame(x = x, site = g,
+             y = 8 * x / (5 + x) + rnorm(1, 0, 0.3) + rnorm(8, 0, 0.4))}))
+f3 <- nl_fit(y ~ Asym * x / (Km + x), d3, start = list(Asym = 7, Km = 4), engine = "nls")
+b3 <- nl_boot(f3, R = 20, type = "parametric_hierarchical", cluster = "site", seed = 5)
+b3$n_valid; b3$phase_e_spec$variance_components
+b3w <- nl_boot(f3, R = 20, type = "wild", wild_distribution = "gamma", seed = 6)
+b3w$n_valid
 }

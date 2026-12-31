@@ -3,7 +3,7 @@
 **Integrated scientific workflows for nonlinear regression in R — fluxos de trabalho científicos
 integrados para regressão não linear em R.**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.2-blue)](https://github.com/wep69/nlrFlow/releases/tag/v1.0.2)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1.0-blue)](https://github.com/wep69/nlrFlow)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 [![R](https://img.shields.io/badge/R-%3E%3D%204.2.0-276DC3)](https://cran.r-project.org/)
 
@@ -82,7 +82,7 @@ remotes::install_github(
 ### 4. Instalação de uma versão específica
 
 ```r
-# pela tag do lançamento 1.0.1
+# pela tag do lançamento anterior
 remotes::install_github("wep69/nlrFlow@v1.0.2", build_vignettes = TRUE, dependencies = TRUE)
 
 # por um commit exato
@@ -115,7 +115,7 @@ remotes::install_github("wep69/nlrFlow", force = TRUE, upgrade = "always")
 
 ```r
 library(nlrFlow)
-packageVersion("nlrFlow")        # 1.0.2
+packageVersion("nlrFlow")        # 1.1.0
 length(vignette(package = "nlrFlow")$results[, 1])   # 48 com build_vignettes = TRUE
 nl_models()                      # modelos disponíveis
 ```
@@ -163,6 +163,11 @@ nl_plot(fit, xlab = "Dias após a florada", ylab = "Comprimento do fruto (cm)")
 
 ![Ajuste de Gompertz ao comprimento de frutos de quiabo](man/figures/readme-01-fit.png)
 
+> **Leitura dos números:** a assíntota estimada é 18,17 cm [17,23; 19,11] e o ponto de inflexão
+> ocorre aos 3,68 dias; `k = 0,44` governa a velocidade de aproximação. São intervalos de Wald
+> com 7 graus de liberdade — com poucos pontos, perfil ou bootstrap (Exemplo 3) são preferíveis
+> para a incerteza final.
+
 ### Exemplo 2 — comparar modelos e escolher por AICc
 
 `nl_fit_many()` ajusta vários modelos à mesma variável resposta; `nl_select()` devolve o ajuste
@@ -203,6 +208,10 @@ ggplot(d, aes(day_after_flowering, fruit_length)) +
 
 ![Comparação das curvas dos três modelos](man/figures/readme-02-compare.png)
 
+> **Leitura dos números:** Richards vence com peso de AICc 0,975 e ΔAICc de 7,3 sobre o logístico
+> e 21,0 sobre Gompertz — evidência forte, mas seleção por AICc não prova o mecanismo; o quarto
+> parâmetro (`nu`) precisa de interpretação biológica declarada.
+
 ### Exemplo 3 — incerteza: bootstrap, intervalo de predição e diagnóstico
 
 O modelo de Richards tem quatro parâmetros; aqui a incerteza é estimada por bootstrap de casos,
@@ -239,6 +248,10 @@ Diagnóstico desta execução: **RMSE = 0,1547** e **cor(escore normal) = 0,936*
 
 > Com `R = 1000` foram aproveitadas 498 reamostras. Quando poucas reamostras são válidas, o próprio
 > objeto sinaliza `low_tail_resolution` em vez de devolver um intervalo silenciosamente instável.
+>
+> **Leitura dos números:** a assíntota é precisa (17,89 [17,77; 18,02]), mas `scal` e `nu` têm
+> intervalos largos e assimétricos — a forma da curva é fracamente identificada com 10 médias.
+> Intervalos condicionais às 498 reamostras válidas; falhas contadas, nunca descartadas em silêncio.
 
 ### Exemplo 4 — dados agrupados: modelo não linear misto com efeito qualitativo
 
@@ -361,6 +374,10 @@ ggplot(s, aes(solution_P_mg_L, sorbed_P_mg_kg)) +
 
 ![Descoberta de modelos para sorção de fósforo](man/figures/readme-05-discovery.png)
 
+> **Leitura dos números:** Langmuir vence em AICc (311,4 contra 396,7) e em validação cruzada
+> (CV_RMSE 18,6 contra 58,8), passa nas restrições declaradas (positivo, monotônico) e tem
+> interpretação física direta (capacidade máxima de sorção); Freundlich é empírico e extrapola mal.
+
 ---
 
 ## Dependências opcionais
@@ -401,6 +418,8 @@ install.packages(
 - 48 vinhetas (`vignette(package = "nlrFlow")`), em inglês com tutorial em português, de fundamentos a SciML,
   passando por bootstrap, quantílica, miscelânea, PIML e interpretação.
 - Cada função documenta contrato de amostra, limites de extrapolação e o que **não** é afirmado.
+- Cheatsheet com as 102 funções exportadas: `inst/cheatsheets/nlrFlow-cheatsheet.pdf` (e `.md`).
+- Manual: três exemplos discrepantes autossuficientes por função exportada (102/102), com referências verificadas.
 
 ## Citação e licença
 
@@ -409,13 +428,13 @@ citation("nlrFlow")
 ```
 
 > Pereira, W. E.; Pereira Martinez, M. H. (2026). *nlrFlow: Integrated Scientific Workflows for
-> Nonlinear Regression in R*. R package, versão 1.0.2.
+> Nonlinear Regression in R*. R package, versão 1.1.0.
 
 Licença **MIT**. Veja [LICENSE](LICENSE).
 
 ## Estado da versão
 
-- **1.0.2** é a versão estável atual (a 1.0.0 foi a primeira e a 1.0.1 corrigiu `nl_mixed()`); a fonte congelada é verificada por SHA-256 e mantida com registros de validação.
+- **1.1.0** incorpora a auditoria de modernização sem quebrar a API: motores opt-in (`gslnls`/`nlsr`/`drcte`), modelos novos no registro (27), bootstrap REB/wild gamma/fallback contado, Bayes Pathfinder/priors por escala/priorsense/SBC, interpretação e identificabilidade nomeadas, apresentação no padrão mixedFlowR (cor com salvaguardas, tabelas journal, `tidy()`/`glance()`, alt text) e três exemplos discrepantes autossuficientes por função exportada (102/102) com referências no manual.
 - **1.0.1** corrigiu `nl_mixed()`, que não estimava efeito fixo qualitativo quando a coluna de tratamento vinha como texto (caso de todas as bases do pacote).
 - **1.0.2** corrige os onze achados da auditoria de API: `nl_rtmb()` agora converge, `nl_bayes_compare()` aceita o `standata()` do brms atual, `nl_ode_fit()` não aborta mais por falha de passo do otimizador e `nl_wizard()` passou a funcionar sem interação com `model =`.
 - Verificação local em R 4.6.2 (Windows 11): 500 blocos de teste e 4.115 expectativas, **0 falhas e

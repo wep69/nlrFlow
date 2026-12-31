@@ -44,6 +44,7 @@ test_that("F02: identidade aceita Y unidimensional e recusa formato ambiguo", {
 })
 
 test_that("F03: nl_ode_fit nao aborta quando um passo do otimizador falha no solver", {
+  skip_if_not_installed("deSolve")
   t <- 0:10
   f <- function(t, y, p) list(exp(p[[1]]) * y * (1 - y / 20))
   d <- data.frame(time = t, state = "B", value = 20 / (1 + 19 * exp(-.2 * t)), sd = .1)
@@ -57,12 +58,22 @@ test_that("F03: nl_ode_fit nao aborta quando um passo do otimizador falha no sol
 })
 
 test_that("F03: falha de solver e classificada como tentativa descartavel, nao erro fatal", {
+  skip_if_not_installed("deSolve")
   t <- 0:10
   # RHS que estoura para parametros grandes reproduz o erro de integracao
   f <- function(t, y, p) list(exp(p[[1]]) * y * (1 - y / 20))
   d <- data.frame(time = t, state = "B", value = 20 / (1 + 19 * exp(-.2 * t)), sd = .1)
   fit <- nl_ode_fit(c(B = 1), t, f, c(logr = log(.1)), d, control = list(maxit = 30L))
   expect_true(all(is.finite(fit$gradient)))
+})
+
+test_that("F03: deSolve ausente e erro claro de dependencia, nao tentativa descartavel", {
+  skip_if(requireNamespace("deSolve", quietly = TRUE),
+          "deSolve installed: missing-dependency path not exercised")
+  t <- 0:10
+  f <- function(t, y, p) list(exp(p[[1]]) * y * (1 - y / 20))
+  d <- data.frame(time = t, state = "B", value = 20 / (1 + 19 * exp(-.2 * t)), sd = .1)
+  expect_error(nl_ode_fit(c(B = 1), t, f, c(logr = log(.1)), d), "deSolve")
 })
 
 test_that("F08: nl_wizard valida a entrada e nao laco infinito fora de sessao interativa", {

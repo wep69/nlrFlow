@@ -28,11 +28,31 @@ A data frame of frequentist contrast estimates/SEs/Wald intervals and p-values, 
 \description{
 Linear and smooth nonlinear contrasts. Local numerical checks use three step sizes and extrapolated one-sided slopes with a roundoff allowance; passing is not proof of differentiability. Pointwise Wald intervals and separate Bonferroni intervals for the specified finite family. Joint tests require full-rank contrast covariance. Declared designs require explicit confirmation; no randomization test is implied.
 }
+\references{
+Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in
+general parametric models. Biometrical Journal, 50, 346-363.
+
+Oehlert, G. W. (1992). A note on the delta method. American Statistician,
+46, 27-29.
+}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_contrast(f,c(Asym=1,k=0,xmid=0))
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_contrast(f,c(Asym=1,delta=-1,k=0))
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_contrast(f,c(Vmax=1,Km=0))
+# Example 1: asymptote of the okra Gompertz curve (linear contrast).
+library(nlrFlow)
+f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+            response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+nl_contrast(f, c(Asym = 1, k = 0, xmid = 0))
+
+# Example 2: Mitscherlich yield gain over the intercept (difference contrast).
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+            model = "mitscherlich", response = "grain_yield_Mg_ha",
+            predictor = "P2O5_kg_ha", engine = "nls")
+nl_contrast(f, c(Asym = 1, delta = -1, k = 0))
+
+# Example 3: initial infiltration slope Vmax/Km (functional contrast).
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_infiltration"), management == "NoTill"),
+            model = "michaelis_menten", response = "cumulative_infiltration_mm",
+            predictor = "time_min", engine = "nls")
+nl_contrast(f, functional = function(p) p[["Vmax"]] / p[["Km"]])
 }

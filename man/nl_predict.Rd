@@ -67,11 +67,29 @@ A data frame with fitted values and interval bounds.
 Produces point predictions and approximate confidence or prediction intervals using parameter simulation, or bootstrap intervals when a bootstrap object is supplied.
 }
 \details{NLME explicit predictions distinguish zero random effects, integrated Gaussian mean and existing-group plug-in predictions. Restricted mean delta intervals treat variance components as known. SAEM targets use stored native predictions on aligned original data only; zero is an alias for ppred, and conditional_mean is evaluation at conditional parameter means, not integration over a posterior. Classical uncertainty requires converged fixed-effect NLS-compatible fits or restricted GNLS delta mean confidence intervals (pointwise or finite-grid Bonferroni only). Parameter simulation is approximate and conditional on valid draws. Prediction adds independent Gaussian errors with plug-in scale. Simultaneous mean bands are finite-grid only. The uncertainty attribute reports the method and draw counts. Delta intervals use local covariance propagation; Scheffe is a classical mean-only linearization, Bonferroni is finite-grid. HC future prediction needs a supplied variance; cluster and declared-design prediction are blocked. Log intervals apply only to positive mean targets. Numeric marginal extrapolation is flagged, not joint-support validation. Zero local variance is not proof of exact certainty.}
+\references{
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression Analysis
+and Its Applications}. Wiley.
+
+Davison, A. C. and Hinkley, D. V. (1997). \emph{Bootstrap Methods and
+Their Application}. Cambridge University Press.
+}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_predict(f,interval="confidence",nsim=100)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_predict(f,interval="prediction",nsim=100)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_predict(f,interval="confidence",nsim=100)
+# Example 1: confidence interval for Gompertz fruit growth
+library(nlrFlow)
+f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+            response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+nl_predict(f, interval = "confidence", nsim = 100, seed = 1)
+# Example 2: prediction interval for a Mitscherlich fertilizer response
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+            model = "mitscherlich", response = "grain_yield_Mg_ha",
+            predictor = "P2O5_kg_ha", engine = "nls")
+nl_predict(f, interval = "prediction", nsim = 100, seed = 2)
+# Example 3: delta-method confidence interval for soil infiltration
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_infiltration"), management == "NoTill"),
+            model = "michaelis_menten", response = "cumulative_infiltration_mm",
+            predictor = "time_min", engine = "nls")
+nl_predict(f, interval = "confidence", method = "delta", seed = 3)
 }

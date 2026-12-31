@@ -18,11 +18,26 @@ An \code{nlrdiag} object with data and warnings.
 Computes residual summaries, residual-fit correlation, normal-score correlation, heteroscedasticity indicators, and optional autocorrelation diagnostics without reducing model adequacy to a single test.
 }
 \details{Requires verified NLS, restricted GNLS or mixed estimation rows. NLME reports native fixed/random covariance and conditional residuals; SAEM reports stored conditional residuals. Mixed residual ACF is not calculated. GNLS also reports Pearson and whitened residuals and within-group ACF when time is regular.}
+\references{Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its Applications. Wiley. doi:10.1002/9780470316757. Cook RD, Weisberg S (1982) Residuals and Influence in Regression. Chapman and Hall, New York. Atkinson AC (1985) Plots, Transformations and Regression. Oxford University Press.}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="richards",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_diagnose(f)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Clayey"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_diagnose(f)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="CoverCrop"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_diagnose(f)
+# Example 1: Richards fit to okra growth means
+library(nlrFlow)
+f <- nl_fit(data=nl_data("okra_growth_means"), model="richards",
+            response="fruit_length", predictor="day_after_flowering",
+            engine="nls")
+nl_diagnose(f)
+# Example 2: Mitscherlich fit on clayey soil (different soil class)
+library(nlrFlow)
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"), soil_class=="Clayey"),
+            model="mitscherlich", response="grain_yield_Mg_ha",
+            predictor="P2O5_kg_ha", engine="nls")
+nl_diagnose(f)
+# Example 3: Michaelis-Menten infiltration under cover crop, longer lag
+library(nlrFlow)
+f <- nl_fit(data=subset(nl_data("soil_infiltration"),
+                        management=="CoverCrop"),
+            model="michaelis_menten",
+            response="cumulative_infiltration_mm", predictor="time_min",
+            engine="nls")
+nl_diagnose(f, lag=8)
 }

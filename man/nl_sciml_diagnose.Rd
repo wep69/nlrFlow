@@ -25,9 +25,48 @@ Combines data-fit error, training stability, physics loss when available,
 neural-correction magnitude, and seed-to-seed variability into an interpretable
 diagnostic table.
 }
+\references{
+Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. K. (2018).
+Neural ordinary differential equations. \emph{Advances in Neural
+Information Processing Systems}, 31, 6572--6583.
+
+Rackauckas, C. et al. (2020). Universal differential equations for
+scientific machine learning. arXiv:2001.04385.
+
+Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019).
+Physics-informed neural networks: A deep learning framework for solving
+forward and inverse problems involving nonlinear partial differential
+equations. \emph{Journal of Computational Physics}, 378, 686--707.
+\doi{10.1016/j.jcp.2018.10.045}
+}
 \examples{
-# Synthetic diagnostic fixtures, not evidence from fitted scientific models.
-f1<-structure(list(predictions=data.frame(time=0:2,y_observed=c(1,2,3),y_predicted=c(1.1,2.1,2.9)),time="time",states="y",training=data.frame(iteration=1:3,loss=c(1,.2,.05))),class="nlr_neural_ode");nl_sciml_diagnose(f1)
-f2<-structure(list(predictions=data.frame(time=0:2,y_observed=c(1,2,3),y_predicted=c(1,2,3)),time="time",states="y",training=data.frame(iteration=1:2,loss=c(.2,.02)),decomposition=data.frame(known=c(1,1,1),neural=c(.1,.2,.1))),class="nlr_ude");nl_sciml_diagnose(f2)
-f3<-structure(list(predictions=data.frame(time=0:2,y_observed=c(1,2,3),y_predicted=c(1,2.2,2.8)),time="time",states="y",diagnostics=data.frame(metric="physics_loss",value=.01)),class="nlr_pinn");nl_sciml_diagnose(f3)
+# Example 1: synthetic Neural ODE fixture (not a fitted scientific model)
+library(nlrFlow)
+f1 <- structure(list(
+  predictions = data.frame(time = 0:2, y_observed = c(1, 2, 3),
+                           y_predicted = c(1.1, 2.1, 2.9)),
+  time = "time", states = "y",
+  training = data.frame(iteration = 1:3, loss = c(1, .2, .05))),
+  class = "nlr_neural_ode")
+nl_sciml_diagnose(f1)
+# Example 2: synthetic UDE fixture with known/neural decomposition
+library(nlrFlow)
+f2 <- structure(list(
+  predictions = data.frame(time = 0:2, y_observed = c(1, 2, 3),
+                           y_predicted = c(1, 2, 3)),
+  time = "time", states = "y",
+  training = data.frame(iteration = 1:2, loss = c(.2, .02)),
+  decomposition = data.frame(known = c(1, 1, 1),
+                             neural = c(.1, .2, .1))),
+  class = "nlr_ude")
+nl_sciml_diagnose(f2)
+# Example 3: synthetic PINN fixture with a physics-loss diagnostic
+library(nlrFlow)
+f3 <- structure(list(
+  predictions = data.frame(time = 0:2, y_observed = c(1, 2, 3),
+                           y_predicted = c(1, 2.2, 2.8)),
+  time = "time", states = "y",
+  diagnostics = data.frame(metric = "physics_loss", value = .01)),
+  class = "nlr_pinn")
+nl_sciml_diagnose(f3)
 }

@@ -30,6 +30,27 @@ utils::globalVariables(".data")
 #' @name %>%
 #' @rdname pipe
 #' @keywords internal
+#' @references
+#' Bache, S. M. and Wickham, H. (2022). magrittr: A Forward-Pipe Operator
+#' for R. R package. \doi{10.32614/CRAN.package.magrittr}
+#'
+#' Wickham, H. (2014). Tidy data. \emph{Journal of Statistical Software},
+#' 59(10), 1--23. \doi{10.18637/jss.v059.i10}
+#' @examples
+#' # Example 1: pipe a teaching dataset into a summary call
+#' library(nlrFlow)
+#' nl_data("okra_growth_means") %>% head()
+#' # Example 2: pipe with the magrittr placeholder for a named argument
+#' library(nlrFlow)
+#' fit <- nl_data("okra_growth_means") %>%
+#'   nl_fit(data = ., model = "gompertz", response = "fruit_length",
+#'          predictor = "day_after_flowering", engine = "nls")
+#' tidy(fit)
+#' # Example 3: chained pipes, subset then summarise a fertility subset
+#' library(nlrFlow)
+#' nl_data("soil_fertility_p") %>%
+#'   subset(soil_class == "Loamy") %>%
+#'   summary()
 #' @export
 #' @importFrom magrittr %>%
 #' @usage lhs \%>\% rhs

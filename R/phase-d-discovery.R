@@ -22,11 +22,39 @@
 #' @param ... Additional named arguments passed to `pysr.PySRRegressor`.
 #' @param validation_rows Optional unique integer row indices excluded from search; each candidate is evaluated on these rows with no automatic selection.
 #' @return An `nlr_symbolic` object containing the Python model and equation table.
+#' @references
+#' Cranmer, M. (2023). Interpretable machine learning for science with
+#' PySR and SymbolicRegression.jl. arXiv:2305.01582.
+#'
+#' Schmidt, M. and Lipson, H. (2009). Distilling free-form natural laws
+#' from experimental data. \emph{Science}, 324(5923), 81--85.
+#' \doi{10.1126/science.1165893}
+#'
+#' Udrescu, S.-M. and Tegmark, M. (2020). AI Feynman: A physics-inspired
+#' method for symbolic regression. \emph{Science Advances}, 6(16),
+#' eaay2631. \doi{10.1126/sciadv.aay2631}
 #' @examples
+#' # Example 1: okra growth; data setup runs, PySR search is declared
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' head(o)
 #' \dontrun{
-#' o <- nl_data("okra_growth_means"); nl_symbolic(o,"fruit_length","day_after_flowering",niterations=100)
-#' f <- nl_data("soil_fertility_p"); nl_symbolic(f,"grain_yield_Mg_ha","P2O5_kg_ha",niterations=100)
-#' p <- nl_data("plant_physiology_light"); nl_symbolic(p,"A_umol_CO2_m2_s","PAR_umol_m2_s",niterations=100)
+#' nl_symbolic(o, "fruit_length", "day_after_flowering",
+#'             niterations = 100)
+#' }
+#' # Example 2: phosphorus fertility response across soil classes
+#' library(nlrFlow)
+#' f <- nl_data("soil_fertility_p")
+#' head(f)
+#' \dontrun{
+#' nl_symbolic(f, "grain_yield_Mg_ha", "P2O5_kg_ha", niterations = 100)
+#' }
+#' # Example 3: leaf photosynthesis against incident light
+#' library(nlrFlow)
+#' p <- nl_data("plant_physiology_light")
+#' head(p)
+#' \dontrun{
+#' nl_symbolic(p, "A_umol_CO2_m2_s", "PAR_umol_m2_s", niterations = 100)
 #' }
 #' @export
 nl_symbolic <- function(data,response,predictors,niterations=200,
@@ -114,10 +142,43 @@ nl_symbolic <- function(data,response,predictors,niterations=200,
 #' @param template Optional one-row covariate template for the prediction grid.
 #' @param tolerance Numerical tolerance for shape violations.
 #' @return An `nlr_candidate_validation` object with checks and metrics.
+#' @references
+#' Langmuir, I. (1918). The adsorption of gases on plane surfaces of
+#' glass, mica and platinum. \emph{Journal of the American Chemical
+#' Society}, 40(9), 1361--1403.
+#'
+#' Stone, M. (1974). Cross-validatory choice and assessment of statistical
+#' predictions. \emph{Journal of the Royal Statistical Society: Series B},
+#' 36(2), 111--147.
+#'
+#' Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+#' Analysis and Its Applications}. Wiley.
 #' @examples
-#' o<-nl_data("okra_growth_means");fo<-nl_fit(data=o,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");nl_validate_candidate(fo,"day_after_flowering",list(positive=TRUE,monotonic="increasing",response_range=c(0,30)))
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");ff<-nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");nl_validate_candidate(ff,"P2O5_kg_ha",list(positive=TRUE,monotonic="increasing"))
-#' s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");fs<-nl_fit(data=s,model="langmuir",response="sorbed_P_mg_kg",predictor="solution_P_mg_L",engine="nls");nl_validate_candidate(fs,"solution_P_mg_L",list(positive=TRUE,monotonic="increasing"))
+#' # Example 1: Gompertz okra growth, positivity/monotonicity/range checks
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' fo <- nl_fit(data = o, model = "gompertz", response = "fruit_length",
+#'              predictor = "day_after_flowering", engine = "nls")
+#' nl_validate_candidate(fo, "day_after_flowering",
+#'                       list(positive = TRUE, monotonic = "increasing",
+#'                            response_range = c(0, 30)))
+#' # Example 2: Mitscherlich yield response on loamy soil
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+#' ff <- nl_fit(data = f, model = "mitscherlich",
+#'              response = "grain_yield_Mg_ha", predictor = "P2O5_kg_ha",
+#'              engine = "nls")
+#' nl_validate_candidate(ff, "P2O5_kg_ha",
+#'                       list(positive = TRUE, monotonic = "increasing"))
+#' # Example 3: Langmuir sorption on clayey soil, wider extrapolation
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class == "Clayey")
+#' fs <- nl_fit(data = s, model = "langmuir",
+#'              response = "sorbed_P_mg_kg",
+#'              predictor = "solution_P_mg_L", engine = "nls")
+#' nl_validate_candidate(fs, "solution_P_mg_L",
+#'                       list(positive = TRUE, monotonic = "increasing"),
+#'                       extrapolation = 0.25)
 #' @export
 nl_validate_candidate <- function(object,predictor,constraints=list(),grid_n=200,
                                   extrapolation=.1,k=5,template=NULL,tolerance=1e-8) {
@@ -157,10 +218,34 @@ nl_validate_candidate <- function(object,predictor,constraints=list(),grid_n=200
 #' @param k Cross-validation folds.
 #' @param ... Additional arguments to `nl_fit` for registered models.
 #' @return An `nlr_discovery` object with successful fits, failures and validation table.
+#' @references
+#' Schmidt M, Lipson H (2009) Distilling Free-Form Natural Laws from
+#' Experimental Data. Science 324(5923):81-85. doi:10.1126/science.1165893.
+#' Brunton SL, Proctor JL, Kutz JN (2016) Discovering Governing Equations
+#' from Data by Sparse Identification of Nonlinear Dynamical Systems.
+#' Proceedings of the National Academy of Sciences 113(15):3932-3937.
+#' doi:10.1073/pnas.1517384113.
 #' @examples
-#' o<-nl_data("okra_growth_means");nl_discover(o,"fruit_length","day_after_flowering",c("gompertz","logistic","richards"),constraints=list(positive=TRUE,monotonic="increasing"),engine="nls")
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");nl_discover(f,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten","linear_plateau"),constraints=list(positive=TRUE),engine="nls")
-#' s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");nl_discover(s,"sorbed_P_mg_kg","solution_P_mg_L",c("langmuir","freundlich"),constraints=list(positive=TRUE,monotonic="increasing"),engine="nls")
+#' # Example 1: sigmoid growth candidates under positivity/monotonicity
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' nl_discover(o, "fruit_length", "day_after_flowering",
+#'             c("gompertz", "logistic", "richards"),
+#'             constraints=list(positive=TRUE, monotonic="increasing"),
+#'             engine="nls")
+#' # Example 2: fertilizer-response candidates including a plateau model
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+#' nl_discover(f, "grain_yield_Mg_ha", "P2O5_kg_ha",
+#'             c("mitscherlich", "michaelis_menten", "linear_plateau"),
+#'             constraints=list(positive=TRUE), engine="nls")
+#' # Example 3: sorption isotherms (Langmuir versus Freundlich), clayey soil
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class=="Clayey")
+#' nl_discover(s, "sorbed_P_mg_kg", "solution_P_mg_L",
+#'             c("langmuir", "freundlich"),
+#'             constraints=list(positive=TRUE, monotonic="increasing"),
+#'             engine="nls")
 #' @export
 nl_discover <- function(data,response,predictor,models=character(),candidate_formulas=list(),
                         candidate_starts=list(),constraints=list(),engine="nlsLM",k=5,...) {
@@ -195,10 +280,30 @@ nl_discover <- function(data,response,predictor,models=character(),candidate_for
 #' @param extrapolation Prediction-grid extension beyond observed range.
 #' @param k Cross-validation folds.
 #' @return An `nlr_discrimination` object with ranking and disagreement matrix.
+#' @references
+#' Burnham KP, Anderson DR (2002) Model Selection and Multimodel Inference: A
+#' Practical Information-Theoretic Approach, 2nd ed. Springer, New York. Box
+#' GEP, Hill WJ (1967) Discrimination Among Mechanistic Models. Technometrics
+#' 9(1):57-71.
 #' @examples
-#' o<-nl_data("okra_growth_means");d1<-nl_discover(o,"fruit_length","day_after_flowering",c("gompertz","logistic","richards"),engine="nls");nl_discriminate(d1,"day_after_flowering")
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");d2<-nl_discover(f,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");nl_discriminate(d2,"P2O5_kg_ha")
-#' s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");d3<-nl_discover(s,"sorbed_P_mg_kg","solution_P_mg_L",c("langmuir","freundlich"),engine="nls");nl_discriminate(d3,"solution_P_mg_L")
+#' # Example 1: three sigmoid growth models for okra fruit length
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' d1 <- nl_discover(o, "fruit_length", "day_after_flowering",
+#'                   c("gompertz", "logistic", "richards"), engine="nls")
+#' nl_discriminate(d1, "day_after_flowering")
+#' # Example 2: two fertilizer-response models on loamy soil
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+#' d2 <- nl_discover(f, "grain_yield_Mg_ha", "P2O5_kg_ha",
+#'                   c("mitscherlich", "michaelis_menten"), engine="nls")
+#' nl_discriminate(d2, "P2O5_kg_ha")
+#' # Example 3: Langmuir versus Freundlich sorption isotherms, clayey soil
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class=="Clayey")
+#' d3 <- nl_discover(s, "sorbed_P_mg_kg", "solution_P_mg_L",
+#'                   c("langmuir", "freundlich"), engine="nls")
+#' nl_discriminate(d3, "solution_P_mg_L")
 #' @export
 nl_discriminate <- function(fits,predictor,constraints=list(),grid_n=200,extrapolation=.1,k=5) {
   fits <- .nl_as_fit_list(fits, min_length = 2L)
@@ -228,10 +333,41 @@ nl_discriminate <- function(fits,predictor,constraints=list(),grid_n=200,extrapo
 #' @param n_points Number of sequential points proposed in the current batch.
 #' @param noise_adjust Logical; divide disagreement by average residual variance.
 #' @return An `nlr_sequential_discovery` object with candidate scores and selected points.
+#' @references
+#' Box, G. E. P. and Hill, W. J. (1967). Discrimination among mechanistic
+#' models. \emph{Technometrics}, 9(1), 57--71.
+#'
+#' Atkinson, A. C. and Fedorov, V. V. (1975). The design of experiments for
+#' discriminating between two rival models. \emph{Biometrika}, 62(1),
+#' 57--70.
+#'
+#' Atkinson, A. C., Donev, A. N. and Tobias, R. D. (2007). \emph{Optimum
+#' Experimental Designs, with SAS}. Oxford University Press.
 #' @examples
-#' o<-nl_data("okra_growth_means");do<-nl_discover(o,"fruit_length","day_after_flowering",c("gompertz","logistic","richards"),engine="nls");nl_sequential_discovery(do,o[1,,drop=FALSE],"day_after_flowering",1:25,existing=o$day_after_flowering,n_points=2)
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");df<-nl_discover(f,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");nl_sequential_discovery(df,f[1,,drop=FALSE],"P2O5_kg_ha",seq(0,300,10),existing=f$P2O5_kg_ha,n_points=2)
-#' s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");ds<-nl_discover(s,"sorbed_P_mg_kg","solution_P_mg_L",c("langmuir","freundlich"),engine="nls");nl_sequential_discovery(ds,s[1,,drop=FALSE],"solution_P_mg_L",seq(0,max(s$solution_P_mg_L)*1.2,length=50),existing=s$solution_P_mg_L,n_points=2)
+#' # Example 1: next okra measurement days where growth models disagree
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' do <- nl_discover(o, "fruit_length", "day_after_flowering",
+#'                   c("gompertz", "logistic", "richards"), engine = "nls")
+#' nl_sequential_discovery(do, o[1, , drop = FALSE], "day_after_flowering",
+#'                         1:25, existing = o$day_after_flowering,
+#'                         n_points = 2)
+#' # Example 2: next phosphorus doses for a loamy-soil yield response
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+#' df <- nl_discover(f, "grain_yield_Mg_ha", "P2O5_kg_ha",
+#'                   c("mitscherlich", "michaelis_menten"), engine = "nls")
+#' nl_sequential_discovery(df, f[1, , drop = FALSE], "P2O5_kg_ha",
+#'                         seq(0, 300, 10), existing = f$P2O5_kg_ha,
+#'                         n_points = 2)
+#' # Example 3: next solution-P levels for clayey-soil sorption models
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class == "Clayey")
+#' ds <- nl_discover(s, "sorbed_P_mg_kg", "solution_P_mg_L",
+#'                   c("langmuir", "freundlich"), engine = "nls")
+#' nl_sequential_discovery(ds, s[1, , drop = FALSE], "solution_P_mg_L",
+#'                         seq(0, max(s$solution_P_mg_L) * 1.2, length = 50),
+#'                         existing = s$solution_P_mg_L, n_points = 2)
 #' @export
 nl_sequential_discovery <- function(fits,data_template,predictor,candidates,model_weights=NULL,
                                     existing=NULL,min_distance=0,n_points=1,noise_adjust=TRUE) {

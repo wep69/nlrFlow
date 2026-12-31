@@ -41,8 +41,40 @@ Calculates local finite-difference sensitivities, Morris elementary effects,
 first-order and total-effect indices under independent uniform inputs for an arbitrary
 scalar deterministic model summary. Optional Monte Carlo bootstrap uses complete paired rows or trajectories. It estimates computational error, not parameter uncertainty. Local results include a refined step comparison; Sobol estimates are not clipped.
 }
+\references{
+Morris, M. D. (1991). Factorial sampling plans for preliminary
+computational experiments. \emph{Technometrics}, 33(2), 161--174.
+\doi{10.1080/00401706.1991.10484804}
+
+Sobol, I. M. (2001). Global sensitivity indices for nonlinear
+mathematical models and their Monte Carlo estimates. \emph{Mathematics
+and Computers in Simulation}, 55(1--3), 271--280.
+\doi{10.1016/S0378-4754(00)00270-6}
+
+Saltelli, A. et al. (2008). \emph{Global Sensitivity Analysis: The
+Primer}. Wiley.
+}
 \examples{
-nl_sensitivity(function(p)p["A"]*(1-exp(-p["k"]*(1:10))),matrix(c(10,30,.05,.5),2,2,byrow=TRUE,dimnames=list(c("A","k"),c("lower","upper"))),"local")
-nl_sensitivity(function(p)p["qmax"]*p["K"]*(1:20)/(1+p["K"]*(1:20)),matrix(c(300,800,.02,.5),2,2,byrow=TRUE,dimnames=list(c("qmax","K"),c("lower","upper"))),"morris",n=30)
-nl_sensitivity(function(p)p["Amax"]*p["alpha"]*(1:50)/(p["Amax"]+p["alpha"]*(1:50)),matrix(c(10,50,.01,.2),2,2,byrow=TRUE,dimnames=list(c("Amax","alpha"),c("lower","upper"))),"sobol",n=300)
+# Example 1: local finite-difference sensitivities of a growth curve
+library(nlrFlow)
+nl_sensitivity(
+  function(p) p["A"] * (1 - exp(-p["k"] * (1:10))),
+  matrix(c(10, 30, .05, .5), 2, 2, byrow = TRUE,
+         dimnames = list(c("A", "k"), c("lower", "upper"))),
+  "local")
+# Example 2: Morris elementary effects for a Langmuir sorption summary
+library(nlrFlow)
+nl_sensitivity(
+  function(p) p["qmax"] * p["K"] * (1:20) / (1 + p["K"] * (1:20)),
+  matrix(c(300, 800, .02, .5), 2, 2, byrow = TRUE,
+         dimnames = list(c("qmax", "K"), c("lower", "upper"))),
+  "morris", n = 30, seed = 21)
+# Example 3: Sobol indices for a rectangular-hyperbola light response
+library(nlrFlow)
+nl_sensitivity(
+  function(p) p["Amax"] * p["alpha"] * (1:50) /
+    (p["Amax"] + p["alpha"] * (1:50)),
+  matrix(c(10, 50, .01, .2), 2, 2, byrow = TRUE,
+         dimnames = list(c("Amax", "alpha"), c("lower", "upper"))),
+  "sobol", n = 300, seed = 22)
 }

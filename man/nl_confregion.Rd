@@ -21,13 +21,37 @@ Samples Beale's unlinearized joint parameter confidence region through
 \code{nlstools::nlsConfRegions}. This complements marginal Wald/profile/bootstrap
 intervals by visualizing joint parameter uncertainty and non-elliptical geometry.
 }
+\references{
+Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+Applications. Wiley.
+
+Beale, E. M. L. (1960). Confidence regions in non-linear estimation. Journal
+of the Royal Statistical Society, Series B, 22, 41-88.
+}
 \examples{
+# Example 1: okra Gompertz joint region (nlstools required for the sampler).
+library(nlrFlow)
+f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+            response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
 \dontrun{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_confregion(f,n=500)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_confregion(f,n=500)
-f <- nl_fit(data=subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"),model="rectangular_hyperbola",response="A_umol_CO2_m2_s",predictor="PAR_umol_m2_s",engine="nls");
-     nl_confregion(f,n=500)
+nl_confregion(f, n = 500)
+}
+
+# Example 2: loamy-soil Mitscherlich joint region (nlstools required).
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+            model = "mitscherlich", response = "grain_yield_Mg_ha",
+            predictor = "P2O5_kg_ha", engine = "nls")
+\dontrun{
+nl_confregion(f, n = 500)
+}
+
+# Example 3: well-watered light-response joint region (nlstools required).
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("plant_physiology_light"), water_regime == "WellWatered"),
+            model = "rectangular_hyperbola", response = "A_umol_CO2_m2_s",
+            predictor = "PAR_umol_m2_s", engine = "nls")
+\dontrun{
+nl_confregion(f, n = 500)
 }
 }

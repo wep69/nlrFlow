@@ -22,24 +22,43 @@ A data frame of validation metrics and predictions.
 Computes prediction error and empirical interval coverage where surrogate
 standard errors are available.
 }
+\references{
+Rasmussen, C. E. and Williams, C. K. I. (2006). \emph{Gaussian
+Processes for Machine Learning}. MIT Press.
+
+Roustant, O., Ginsbourger, D. and Deville, Y. (2012). DiceKriging,
+DiceOptim: Two R packages for the analysis of computer experiments by
+kriging-based metamodeling and optimization. \emph{Journal of
+Statistical Software}, 51(1), 1--55. \doi{10.18637/jss.v051.i01}
+
+Sacks, J., Welch, W. J., Mitchell, T. J. and Wynn, H. P. (1989). Design
+and analysis of computer experiments. \emph{Statistical Science},
+4(4), 409--423.
+}
 \examples{
-\dontrun{
-# Growth rate: quadratic surrogate, distinct test grid.
-X <- expand.grid(A=seq(15,22,length.out=8),k=seq(.2,.7,length.out=8))
-s <- nl_surrogate(X,with(X,A*k/exp(1)),"quadratic")
-V <- expand.grid(A=c(15.5,19.5,21.5),k=c(.23,.45,.68))
-nl_surrogate_validate(s,V,with(V,A*k/exp(1)))
-# Sorption: GP, new parameter combinations inside the training domain.
+# Example 1: quadratic surrogate on a distinct test grid
+library(nlrFlow)
+X <- expand.grid(A = seq(15, 22, length.out = 8),
+                 k = seq(.2, .7, length.out = 8))
+s <- nl_surrogate(X, with(X, A * k/exp(1)), "quadratic")
+V <- expand.grid(A = c(15.5, 19.5, 21.5), k = c(.23, .45, .68))
+nl_surrogate_validate(s, V, with(V, A * k/exp(1)))
+# Example 2: quadratic sorption surrogate, new in-domain combinations
+library(nlrFlow)
 set.seed(45)
-X <- data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5))
-s <- nl_surrogate(X,with(X,qmax*K*10/(1+K*10)),"gp")
-V <- data.frame(qmax=c(420,570,740),K=c(.08,.18,.37))
-nl_surrogate_validate(s,V,with(V,qmax*K*10/(1+K*10)))
-# Photosynthesis: GP prediction on an extrapolation stress test.
+X <- data.frame(qmax = runif(50, 300, 800), K = runif(50, .02, .5))
+s <- nl_surrogate(X, with(X, qmax * K * 10/(1 + K * 10)), "quadratic")
+V <- data.frame(qmax = c(420, 570, 740), K = c(.08, .18, .37))
+nl_surrogate_validate(s, V, with(V, qmax * K * 10/(1 + K * 10)))
+# Example 3: GP extrapolation stress test (DiceKriging in dontrun)
+library(nlrFlow)
 set.seed(46)
-X <- data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2))
-s <- nl_surrogate(X,with(X,Amax*alpha*1000/(Amax+alpha*1000)),"gp")
-V <- data.frame(Amax=c(55,60,65),alpha=c(.12,.17,.23))
-nl_surrogate_validate(s,V,with(V,Amax*alpha*1000/(Amax+alpha*1000)))
+X <- data.frame(Amax = runif(50, 10, 50), alpha = runif(50, .01, .2))
+y <- with(X, Amax * alpha * 1000/(Amax + alpha * 1000))
+V <- data.frame(Amax = c(55, 60, 65), alpha = c(.12, .17, .23))
+head(data.frame(X, y))
+\dontrun{
+s <- nl_surrogate(X, y, "gp")
+nl_surrogate_validate(s, V, with(V, Amax * alpha * 1000/(Amax + alpha * 1000)))
 }
 }

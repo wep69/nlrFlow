@@ -90,6 +90,34 @@
 #' Clear all cached results
 #' @details Clears recognized SHA-256 cache entries in the trusted local cache directory. The directory can be selected with \code{options(nlrFlow.cache_dir = ...)}. Refuses to clear during a cooperating write. No fit is automatically cached.
 #' @return NULL invisibly.
+#' @references
+#' National Institute of Standards and Technology (2015). Secure Hash Standard
+#' (SHS). FIPS PUB 180-4.
+#'
+#' Wickham, H. (2019). Advanced R (2nd ed.). Chapman and Hall/CRC.
+#' @examples
+#' # Example 1: clearing when the (temporary) cache directory does not exist yet.
+#' library(nlrFlow)
+#' options(nlrFlow.cache_dir = file.path(tempdir(), "nlrflow-cache-clear-1"))
+#' nl_cache_clear()
+#'
+#' # Example 2: only recognized SHA-256 entries are removed; other files stay.
+#' library(nlrFlow)
+#' dir2 <- file.path(tempdir(), "nlrflow-cache-clear-2")
+#' dir.create(dir2, showWarnings = FALSE, recursive = TRUE)
+#' options(nlrFlow.cache_dir = dir2)
+#' writeLines("placeholder", file.path(dir2, paste0("v2-", strrep("a", 64), ".rds")))
+#' writeLines("keep me", file.path(dir2, "notes.txt"))
+#' nl_cache_clear()
+#' list.files(dir2)
+#'
+#' # Example 3: clearing an existing but empty cache directory.
+#' library(nlrFlow)
+#' dir3 <- file.path(tempdir(), "nlrflow-cache-clear-3")
+#' dir.create(dir3, showWarnings = FALSE, recursive = TRUE)
+#' options(nlrFlow.cache_dir = dir3)
+#' nl_cache_clear()
+#' list.files(dir3)
 #' @export
 nl_cache_clear <- function() {
   cache_dir <- .nl_cache_dir()
@@ -107,6 +135,31 @@ nl_cache_clear <- function() {
 #' Show cache size
 #' @details Reports v2 cache file counts and size, not verified hits or scientific validation. No fit is automatically cached.
 #' @return NULL invisibly; prints cache information.
+#' @references
+#' National Institute of Standards and Technology (2015). Secure Hash Standard
+#' (SHS). FIPS PUB 180-4.
+#'
+#' Wickham, H. (2019). Advanced R (2nd ed.). Chapman and Hall/CRC.
+#' @examples
+#' # Example 1: reporting when the (temporary) cache directory does not exist yet.
+#' library(nlrFlow)
+#' options(nlrFlow.cache_dir = file.path(tempdir(), "nlrflow-cache-info-1"))
+#' nl_cache_info()
+#'
+#' # Example 2: reporting an existing but empty cache directory.
+#' library(nlrFlow)
+#' dir2 <- file.path(tempdir(), "nlrflow-cache-info-2")
+#' dir.create(dir2, showWarnings = FALSE, recursive = TRUE)
+#' options(nlrFlow.cache_dir = dir2)
+#' nl_cache_info()
+#'
+#' # Example 3: counts include recognized entry files; contents are not verified.
+#' library(nlrFlow)
+#' dir3 <- file.path(tempdir(), "nlrflow-cache-info-3")
+#' dir.create(dir3, showWarnings = FALSE, recursive = TRUE)
+#' options(nlrFlow.cache_dir = dir3)
+#' writeLines("placeholder", file.path(dir3, paste0("v2-", strrep("b", 64), ".rds")))
+#' nl_cache_info()
 #' @export
 nl_cache_info <- function() {
   cache_dir <- .nl_cache_dir()

@@ -23,12 +23,36 @@ Trains a Gaussian-process or polynomial-response-surface emulator from a
 parameter design and simulator outputs. Surrogates should be validated on
 held-out simulator runs before use inside bootstrap, MCMC or optimization.
 }
+\references{
+Rasmussen, C. E. and Williams, C. K. I. (2006). \emph{Gaussian
+Processes for Machine Learning}. MIT Press.
+
+Roustant, O., Ginsbourger, D. and Deville, Y. (2012). DiceKriging,
+DiceOptim: Two R packages for the analysis of computer experiments by
+kriging-based metamodeling and optimization. \emph{Journal of
+Statistical Software}, 51(1), 1--55. \doi{10.18637/jss.v051.i01}
+
+Box, G. E. P. and Draper, N. R. (2007). \emph{Response Surfaces,
+Mixtures, and Ridge Analyses}. 2nd ed. Wiley.
+}
 \examples{
+# Example 1: quadratic response surface for a growth-rate summary
+library(nlrFlow)
+X <- expand.grid(A = seq(15, 22, length.out = 8),
+                 k = seq(.2, .7, length.out = 8))
+nl_surrogate(X, with(X, A * k/exp(1)), "quadratic")
+# Example 2: quadratic surrogate for Langmuir sorption at fixed solution P
+library(nlrFlow)
+set.seed(44)
+X2 <- data.frame(qmax = runif(50, 300, 800), K = runif(50, .02, .5))
+nl_surrogate(X2, with(X2, qmax * K * 10/(1 + K * 10)), "quadratic")
+# Example 3: Gaussian-process surrogate (DiceKriging declared in dontrun)
+library(nlrFlow)
+set.seed(45)
+X3 <- data.frame(Amax = runif(50, 10, 50), alpha = runif(50, .01, .2))
+y3 <- with(X3, Amax * alpha * 1000/(Amax + alpha * 1000))
+head(data.frame(X3, y3))
 \dontrun{
-X<-expand.grid(A=seq(15,22,length=8),k=seq(.2,.7,length=8)); y<-with(X,A*k/exp(1)); nl_surrogate(X,y,"quadratic")
-set.seed(44); X2<-data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5)); y2<-with(X2,qmax*K*10/(1+K*10));
-     nl_surrogate(X2,y2,"gp")
-set.seed(45); X3<-data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2)); y3<-with(X3,Amax*alpha*1000/(Amax+alpha*1000));
-     nl_surrogate(X3,y3,"gp")
+nl_surrogate(X3, y3, "gp")
 }
 }

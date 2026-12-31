@@ -47,10 +47,32 @@ squares before a local nonlinear fit. It is intended as a fallback when
 biological heuristics and multistart searches are insufficient, not as the
 default first step.
 }
+\references{Scrucca L (2013) GA: A Package for Genetic Algorithms in R. Journal of Statistical Software 53(4):1-37. doi:10.18637/jss.v053.i04. Holland JH (1975) Adaptation in Natural and Artificial Systems. University of Michigan Press, Ann Arbor.}
 \examples{
+# Example 1: Gompertz-type okra curve (needs the GA package)
+library(nlrFlow)
+d <- nl_data("okra_growth_means")
 \dontrun{
-d <- nl_data("okra_growth_means"); nl_global_start(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),d,c(Asym=10,k=.01,xmid=-2),c(Asym=30,k=3,xmid=15),pop_size=60,maxiter=300,run=50)
-d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_global_start(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),d,c(Asym=3,delta=.01,k=.0001),c(Asym=15,delta=12,k=.5),pop_size=60,maxiter=300,run=50)
-d <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_global_start(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,d,c(Amax=1,alpha=.001,Rd=0),c(Amax=80,alpha=.5,Rd=10),pop_size=60,maxiter=300,run=50)
+nl_global_start(fruit_length ~ Asym*exp(-exp(-k*(day_after_flowering-xmid))),
+                d, c(Asym=10, k=.01, xmid=-2), c(Asym=30, k=3, xmid=15),
+                pop_size=60, maxiter=300, run=50)
+}
+# Example 2: Mitscherlich fertilizer response, loamy soil (needs GA)
+library(nlrFlow)
+d <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+\dontrun{
+nl_global_start(grain_yield_Mg_ha ~ Asym - delta*exp(-k*P2O5_kg_ha),
+                d, c(Asym=3, delta=.01, k=.0001),
+                c(Asym=15, delta=12, k=.5),
+                pop_size=60, maxiter=300, run=50)
+}
+# Example 3: light-response hyperbola, well-watered plants (needs GA)
+library(nlrFlow)
+d <- subset(nl_data("plant_physiology_light"), water_regime=="WellWatered")
+\dontrun{
+nl_global_start(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd,
+                d, c(Amax=1, alpha=.001, Rd=0),
+                c(Amax=80, alpha=.5, Rd=10),
+                pop_size=60, maxiter=300, run=50)
 }
 }

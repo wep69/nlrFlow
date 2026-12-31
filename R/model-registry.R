@@ -48,7 +48,16 @@
     substrate_inhibition = list(category="physiology", parameters=c("Vmax","Km","Ki"),
       rhs="Vmax*x/(Km + x + x^2/Ki)", equation="y = Vmax x/(Km+x+x^2/Ki)"),
     brain_cousens = list(category="dose_response", parameters=c("bottom","top","EC50","slope","f"),
-      rhs="bottom + (top-bottom + f*x)/(1 + exp(slope*(log(x)-log(EC50))))", equation="Brain-Cousens-type hormetic response; EC50 is nominal location, not necessarily effective dose")
+      rhs="bottom + (top-bottom + f*x)/(1 + exp(slope*(log(x)-log(EC50))))", equation="Brain-Cousens-type hormetic response; EC50 is nominal location, not necessarily effective dose"),
+    beta_yin = list(category="growth", parameters=c("w_max","lt_e","ldtm","ldtb"),
+      rhs="w_max*(1+(exp(lt_e)-pmin(x,exp(lt_e)))/exp(ldtm))*pmin(pmax((x-(exp(lt_e)-exp(ldtb)))/exp(ldtb),0),1)^(exp(ldtb)/exp(ldtm))",
+      equation="Yin beta growth, reparameterized (SSbg4rp form): w_max at t_e=exp(lt_e), max growth at t_m=t_e-exp(ldtm), growth start t_b=t_e-exp(ldtb); zero before t_b, w_max after t_e"),
+    unified_richards = list(category="growth", parameters=c("Asym","W0","kU","d"),
+      rhs="Asym*(1+((W0/Asym)^(1-d)-1)*exp(-kU*x/d^(d/(1-d))))^(1/(1-d))",
+      equation="Unified-Richards W0 form: W(0)=W0, asymptote Asym, kU = max absolute slope/Asym, d shape (d=2 logistic, d=2/3 von Bertalanffy, d->1 Gompertz limit)"),
+    unified_gompertz = list(category="growth", parameters=c("Asym","W0","kU"),
+      rhs="Asym*((W0/Asym)^exp(-exp(1)*kU*x))",
+      equation="Unified-Gompertz W0 form: W(0)=W0, asymptote Asym, inflection Asym/e, kU = max absolute slope/Asym")
   )
 }
 .nl_model_formula <- function(model, response, predictor) {

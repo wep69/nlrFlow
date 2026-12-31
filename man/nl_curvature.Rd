@@ -28,13 +28,36 @@ approximations may be distorted by the model-data geometry.
 
 The legacy IPEC adapter requires unweighted full-rank NLS and constant nonfocal covariates. The local option uses all verified design rows, fixed positive relative precision weights, full-rank interior NLS and second derivatives at two step sizes.
 }
+\references{
+Bates, D. M. and Watts, D. G. (1980). Relative curvature measures of
+nonlinearity. Journal of the Royal Statistical Society, Series B, 42, 1-25.
+
+Hamilton, D. C., Watts, D. G. and Bates, D. M. (1982). Accounting for
+intrinsic nonlinearity in nonlinear regression parameter inference.
+Biometrika, 69, 615-624.
+}
 \examples{
+# Example 1: okra Richards curve, local weighted-RMS curvature approximation.
+library(nlrFlow)
+f <- nl_fit(data = nl_data("okra_growth_means"), model = "richards",
+            response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+nl_curvature(f, curvature_engine = "local")[c("rms_intrinsic", "rms_parameter_effects",
+                                              "critical_curvature")]
+
+# Example 2: loamy-soil Mitscherlich curve, local approximation at 90 percent level.
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("soil_fertility_p"), soil_class == "Loamy"),
+            model = "mitscherlich", response = "grain_yield_Mg_ha",
+            predictor = "P2O5_kg_ha", engine = "nls")
+nl_curvature(f, level = 0.90, curvature_engine = "local")[c("rms_intrinsic",
+             "rms_parameter_effects", "critical_curvature")]
+
+# Example 3: well-watered light response, legacy IPEC backend (IPEC required).
+library(nlrFlow)
+f <- nl_fit(data = subset(nl_data("plant_physiology_light"), water_regime == "WellWatered"),
+            model = "rectangular_hyperbola", response = "A_umol_CO2_m2_s",
+            predictor = "PAR_umol_m2_s", engine = "nls")
 \dontrun{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="richards",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_curvature(f)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_curvature(f)
-f <- nl_fit(data=subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"),model="rectangular_hyperbola",response="A_umol_CO2_m2_s",predictor="PAR_umol_m2_s",engine="nls");
-     nl_curvature(f)
+nl_curvature(f, curvature_engine = "IPEC")
 }
 }

@@ -14,3 +14,33 @@ Clear all cached results
 \details{
 Clears recognized SHA-256 cache entries in the trusted local cache directory. The directory can be selected with \code{options(nlrFlow.cache_dir = ...)}. Refuses to clear during a cooperating write. No fit is automatically cached.
 }
+\references{
+National Institute of Standards and Technology (2015). Secure Hash Standard
+(SHS). FIPS PUB 180-4.
+
+Wickham, H. (2019). Advanced R (2nd ed.). Chapman and Hall/CRC.
+}
+\examples{
+# Example 1: clearing when the (temporary) cache directory does not exist yet.
+library(nlrFlow)
+options(nlrFlow.cache_dir = file.path(tempdir(), "nlrflow-cache-clear-1"))
+nl_cache_clear()
+
+# Example 2: only recognized SHA-256 entries are removed; other files stay.
+library(nlrFlow)
+dir2 <- file.path(tempdir(), "nlrflow-cache-clear-2")
+dir.create(dir2, showWarnings = FALSE, recursive = TRUE)
+options(nlrFlow.cache_dir = dir2)
+writeLines("placeholder", file.path(dir2, paste0("v2-", strrep("a", 64), ".rds")))
+writeLines("keep me", file.path(dir2, "notes.txt"))
+nl_cache_clear()
+list.files(dir2)
+
+# Example 3: clearing an existing but empty cache directory.
+library(nlrFlow)
+dir3 <- file.path(tempdir(), "nlrflow-cache-clear-3")
+dir.create(dir3, showWarnings = FALSE, recursive = TRUE)
+options(nlrFlow.cache_dir = dir3)
+nl_cache_clear()
+list.files(dir3)
+}

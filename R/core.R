@@ -11,7 +11,9 @@
   Rd="Dark respiration/subtractive baseline", baseline="Baseline response", amplitude="Peak amplitude", mu="Peak location", sigma="Peak-width parameter",
   shape="Weibull shape parameter", E0="Baseline response", Emax="Maximum incremental effect", plateau="Long-run plateau",
   qmax="Maximum sorption capacity", K="Langmuir affinity coefficient", Kf="Freundlich sorption coefficient", n="Freundlich/van Genuchten shape parameter as defined by the selected model",
-  theta_r="Residual volumetric water content", theta_s="Saturated volumetric water content", Ki="Inhibition constant", f="Hormesis parameter"
+  theta_r="Residual volumetric water content", theta_s="Saturated volumetric water content", Ki="Inhibition constant", f="Hormesis parameter",
+  w_max="Maximum response at end of determinate growth", lt_e="Log end-of-growth time", ldtm="Log(t_e-t_m), maximum-growth offset", ldtb="Log(t_e-t_b), growth-start offset",
+  W0="Response at predictor zero", kU="Maximum absolute slope divided by asymptote", d="Unified-Richards shape parameter"
 )
 
 .nl_tutor_ranges <- function(param) {
@@ -22,7 +24,8 @@
     b0=c(-10,30,1),b1=c(-5,5,.5),b2=c(-1,1,-.01),Amax=c(.1,80,30),alpha=c(.001,.5,.06),theta=c(.05,.99,.85),Rd=c(0,10,1.5),
     baseline=c(-10,30,0),amplitude=c(.1,100,20),mu=c(-20,100,30),sigma=c(.1,50,10),shape=c(.1,6,1.5),E0=c(-10,30,0),Emax=c(-30,100,20),
     plateau=c(-10,50,1),qmax=c(1,1500,500),K=c(.0001,2,.1),Kf=c(.01,300,30),n=c(1.01,8,2),theta_r=c(0,.5,.08),theta_s=c(.1,.8,.45),
-    Ki=c(.1,500,100),f=c(-2,2,.02)
+    Ki=c(.1,500,100),f=c(-2,2,.02),w_max=c(1,50,20),lt_e=c(0,6,4),ldtm=c(-2,6,3),ldtb=c(-2,6,3.5),
+    W0=c(.01,30,1),kU=c(.001,2,.1),d=c(.1,6,2)
   )
   tab[[param]] %||% c(-10,10,1)
 }
@@ -36,20 +39,29 @@
 #' @param group Optional grouping variable or variables (descriptive only).
 #' @param design Optional explicit design declaration list; see `nl_fit()` and the design contract guide.
 #' @return An object of class `nlr_audit` containing summaries, warnings, and an audit trail.
+#' @references
+#' Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+#' Applications. Wiley.
+#'
+#' Wickham, H. (2014). Tidy data. Journal of Statistical Software, 59(10), 1-23.
 #' @examples
-#' # Example 1: okra fruit growth
+#' # Example 1: okra fruit growth, no grouping.
+#' library(nlrFlow)
 #' okra <- nl_data("okra_growth_means")
-#' # Example 2: soil fertility
-#' fert <- nl_data("soil_fertility_p")
-#' # Example 3: plant physiology
-#' phys <- nl_data("plant_physiology_light")
 #' nl_audit(okra, "fruit_length", "day_after_flowering")
+#'
+#' # Example 2: soil fertility, descriptive grouping by soil class.
+#' library(nlrFlow)
+#' fert <- nl_data("soil_fertility_p")
 #' nl_audit(fert, "grain_yield_Mg_ha", "P2O5_kg_ha", "soil_class")
-#' nl_audit(phys, "A_umol_CO2_m2_s", "PAR_umol_m2_s", "water_regime")
-#' d <- data.frame(id=1:6, dose=rep(1:3, each=2), y=1:6)
-#' sp <- list(type="DIC", experimental_unit="id", observational_unit="id",
-#'            resampling_unit="id", treatment="dose")
-#' nl_audit(d, "y", "dose", design=sp)$design$counts
+#'
+#' # Example 3: synthetic completely randomized design declaration.
+#' library(nlrFlow)
+#' d <- data.frame(id = 1:12, dose = rep(c(0, 50, 100, 150), each = 3),
+#'                 y = c(2.1, 2.3, 2.0, 3.4, 3.6, 3.3, 4.2, 4.0, 4.4, 4.7, 4.6, 4.9))
+#' sp <- list(type = "DIC", experimental_unit = "id", observational_unit = "id",
+#'            resampling_unit = "id", treatment = "dose")
+#' nl_audit(d, "y", "dose", design = sp)$design$counts
 #' @export
 nl_audit <- function(data, response, predictor, group = NULL, design = NULL) {
   if (!is.data.frame(data)) {
@@ -92,13 +104,24 @@ nl_audit <- function(data, response, predictor, group = NULL, design = NULL) {
 #'
 #' Returns the built-in model registry used by model-based fitting and teaching functions.
 #' @return A data frame describing model names, categories, parameters, and equations.
+#' @references
+#' Bates, D. M. and Watts, D. G. (1988). *Nonlinear Regression Analysis
+#' and Its Applications*. Wiley.
+#'
+#' Archontoulis, S. V. and Miguez, F. E. (2015). Nonlinear regression models
+#' and applications in agricultural research. *Agronomy Journal*, 107,
+#' 786--798.
 #' @examples
-#' # Identify available growth models and parameter names.
-#' subset(nl_models(),category=="growth",select=c(model,parameters))
-#' # Select fertilizer-response model candidates.
-#' subset(nl_models(),category=="fertility")
-#' # Inspect physiological response equations.
-#' subset(nl_models(),category=="physiology",select=c(model,equation))
+#' # Example 1: determinate beta growth registration
+#' library(nlrFlow)
+#' subset(nl_models(), model == "beta_yin")
+#' # Example 2: unified Richards/Gompertz registrations
+#' library(nlrFlow)
+#' subset(nl_models(), model %in% c("unified_richards", "unified_gompertz"),
+#'        select = c(model, parameters))
+#' # Example 3: fertilizer-response model candidates
+#' library(nlrFlow)
+#' subset(nl_models(), category == "fertility", select = c(model, parameters))
 #' @export
 nl_models <- function() {
   reg <- .nl_registry()
@@ -111,13 +134,29 @@ nl_models <- function() {
 #' Provides equation, parameter names, category, starting-value suggestions, and teaching notes for a registered model. The domain field describes model-specific checks when implemented. The model_contract field distinguishes recommended scientific support from implemented checks and gives algebraic alternative parameterizations where available. The parameter_table includes dimensional units (X predictor, Y response, 1 dimensionless). Alternatives are descriptive, not automatically fitted or used to transform covariance. The parameter_bounds field describes separable scientific bounds and lists coupled restrictions; gradient_method describes the local diagnostic, not an optimizer gradient.
 #' @param model Registered model name.
 #' @return A structured list of model information.
+#' @references
+#' Yin, X., Goudriaan, J., Lantinga, E. A., Vos, J., & Spiertz, H. J. (2003).
+#' A flexible sigmoid function of determinate growth. Annals of Botany, 91,
+#' 361-371. doi:10.1093/aob/mcg029
+#'
+#' Tjorve, E., & Tjorve, K. M. C. (2010). A unified approach to the
+#' Richards-model family for use in growth analyses. Journal of Theoretical
+#' Biology, 267, 417-425. doi:10.1016/j.jtbi.2010.09.008
+#'
+#' Tjorve, K. M. C., & Tjorve, E. (2017). The use of Gompertz models in
+#' growth analyses, and new Gompertz-model approach: An addition to the
+#' Unified-Richards family. PLoS ONE, 12, e0178691.
+#' doi:10.1371/journal.pone.0178691
 #' @examples
-#' # Example 1: growth curve
-#' nl_model_info("richards")
-#' # Example 2: fertility response
-#' nl_model_info("mitscherlich")
-#' # Example 3: physiology response
-#' nl_model_info("nonrectangular_hyperbola")
+#' # Example 1: Yin beta growth (SSbg4rp reparameterization)
+#' library(nlrFlow)
+#' nl_model_info("beta_yin")$parameter_table
+#' # Example 2: Unified-Richards W0 form
+#' library(nlrFlow)
+#' nl_model_info("unified_richards")$equation
+#' # Example 3: Unified-Gompertz, the d -> 1 limit
+#' library(nlrFlow)
+#' nl_model_info("unified_gompertz")$model_contract$limitation
 #' @export
 nl_model_info <- function(model) {
   reg <- .nl_registry(); if (!is.character(model) || length(model)!=1L || is.na(model) || !model %in% names(reg)) stop("Unknown model: ",paste(model,collapse=", "),call.=FALSE)
@@ -152,10 +191,27 @@ nl_model_info <- function(model) {
 #'
 #' Reports declared capabilities, dependency probes and implementation restrictions. Availability is not scientific validation. Julia and Python are not initialized by this report.
 #' @return A data frame including capability, engine, package, dependency availability, runtime probe, implementation status, availability and scientific validation status. Unprobed external runtimes are conservatively unavailable.
+#' @references
+#' R Core Team. Writing R Extensions. R Foundation for Statistical Computing.
+#'
+#' Wickham, H. and Bryan, J. (2023). R Packages: Organize, Test, Document, and
+#' Share Your Code (2nd ed.). O'Reilly Media.
 #' @examples
-#' nl_capabilities()
-#' subset(nl_capabilities(), capability == "mixed")
-#' subset(nl_capabilities(), available)
+#' # Example 1: opt-in GSL trust-region engine probe.
+#' library(nlrFlow)
+#' subset(nl_capabilities(), capability == "gslnls_engine",
+#'        select = c(capability, package, available))
+#'
+#' # Example 2: pure-R nlsr fallback probe.
+#' library(nlrFlow)
+#' subset(nl_capabilities(), capability == "nlsr_engine",
+#'        select = c(capability, package, available))
+#'
+#' # Example 3: germination time-to-event probes.
+#' library(nlrFlow)
+#' subset(nl_capabilities(),
+#'        capability %in% c("germination_tte", "germination_tte_models"),
+#'        select = c(capability, package, available))
 #' @export
 nl_capabilities <- function() {
   x <- data.frame(
@@ -190,6 +246,37 @@ nl_capabilities <- function() {
     engine=c("Julia SciML: OrdinaryDiffEq + Lux","Julia SciML: OrdinaryDiffEq + SciMLSensitivity + Lux","Julia NeuralPDE","nlrFlow UDE decomposition","Julia SymbolicRegression.jl","nlrFlow + SciMLSensitivity outputs","nlrFlow dynamic design","Julia Optimization + differentiable model"),
     package=rep("internal",8),stringsAsFactors=FALSE)
   x <- rbind(x,extra)
+  phase_g <- data.frame(
+    capability=c("gslnls_engine","nlsr_engine","germination_tte","germination_tte_models"),
+    engine=c("gslnls::gsl_nls","nlsr::nlxb","drcte::drmte","drcSeedGerm fct models via drcte::drmte"),
+    package=c("gslnls","nlsr","drcte","drcSeedGerm"),stringsAsFactors=FALSE)
+  x <- rbind(x,phase_g)
+  phase_e <- data.frame(
+    capability=c("reb_bootstrap","parametric_hierarchical_bootstrap","bootstrap_future_parallel"),
+    engine=c("nlrFlow REB adaptation (fixed-effect NLS mean)",
+             "nlrFlow Gaussian cluster-intercept simulation (plug-in moments)",
+             "future.apply::future_lapply with per-replicate seeds"),
+    package=c("internal","internal","future.apply"),stringsAsFactors=FALSE)
+  x <- rbind(x,phase_e)
+  phase_f <- data.frame(
+    capability=c("pathfinder_laplace_cmdstanr","priorsense_sensitivity","sbc_ecdf_thin"),
+    engine=c("brms algorithm pathfinder/laplace via cmdstanr (opt-in)",
+             "priorsense::powerscale_sensitivity (opt-in)",
+             "nlrFlow SBC ECDF-diff, declared thin_ranks, tail-ESS ledger"),
+    package=c("cmdstanr","priorsense","internal"),stringsAsFactors=FALSE)
+  x <- rbind(x,phase_f)
+  phase_c <- data.frame(
+    capability=c("identifiability_classification","named_estimands_support_flags"),
+    engine=c("nlrFlow local classification + profile openness screen",
+             "nlrFlow estimand dictionary with scale and extrapolation flags"),
+    package=c("internal","internal"),stringsAsFactors=FALSE)
+  x <- rbind(x,phase_c)
+  phase_d <- data.frame(
+    capability=c("presentation_colour_alt","journal_tables_tidy_glance"),
+    engine=c("ggplot2 colour safeguards + alt text + optional S7 plot spec",
+             "journal Estimate [CI] tables (gt/tinytable/flextable opt-in) + tidy/glance"),
+    package=c("ggplot2","internal"),stringsAsFactors=FALSE)
+  x <- rbind(x,phase_d)
   x <- .nl_capability_evidence(x)
   x
 }
@@ -199,13 +286,24 @@ nl_capabilities <- function() {
 #' @param name Dataset name. Includes the original nonlinear-regression teaching data plus Scientific Machine Learning datasets prefixed with `sciml_`.
 #' @details Available names (rows): agronomy_growth (96), okra_growth_means (10), okra_growth_raw (530), plant_physiology_light (162), sciml_crop_growth (180), sciml_fertility_dynamic (117), sciml_fruit_growth (132), sciml_irrigation_horizon (15), sciml_physiology_dynamic (200), sciml_soil_water (105), soil_fertility_p (84), soil_infiltration (150), soil_p_sorption (108), soil_water_retention (135). See the dataset provenance topic for origin and limitations.
 #' @return A data frame.
+#' @references
+#' Peng RD (2011) Reproducible Research in Computational Science. Science
+#' 334(6060):1226-1227. doi:10.1126/science.1213847. Wickham H et al. (2019)
+#' Welcome to the Tidyverse. Journal of Open Source Software 4(43):1686.
+#' doi:10.21105/joss.01686.
 #' @examples
-#' # Example 1: raw okra observations
-#' head(nl_data("okra_growth_raw"))
-#' # Example 2: soil infiltration
-#' head(nl_data("soil_infiltration"))
-#' # Example 3: agronomy growth
-#' head(nl_data("agronomy_growth"))
+#' # Example 1: raw replicated okra observations (one row per fruit)
+#' library(nlrFlow)
+#' d1 <- nl_data("okra_growth_raw")
+#' dim(d1); head(d1)
+#' # Example 2: treatment means of the same trial (aggregated level)
+#' library(nlrFlow)
+#' d2 <- nl_data("okra_growth_means")
+#' summary(d2$fruit_length)
+#' # Example 3: a Scientific Machine Learning dataset (sciml_ prefix)
+#' library(nlrFlow)
+#' d3 <- nl_data("sciml_soil_water")
+#' str(d3)
 #' @export
 nl_data <- function(name) {
   allowed <- c("okra_growth_raw","okra_growth_means","agronomy_growth","soil_infiltration","soil_fertility_p","soil_water_retention","soil_p_sorption","plant_physiology_light","sciml_crop_growth","sciml_fruit_growth","sciml_soil_water","sciml_fertility_dynamic","sciml_physiology_dynamic","sciml_irrigation_horizon")

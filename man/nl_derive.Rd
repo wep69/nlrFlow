@@ -48,17 +48,27 @@ An \code{nlrderived} object with curve-level and summary quantities, crossing lo
 Computes numerically stable first and second derivatives, absolute and relative growth rates, inflection location, maximum absolute growth rate, t50, and area under the fitted curve. Bootstrap uncertainty can be propagated for frequentist fits; \code{brms} fits propagate posterior expected-response draws.
 }
 \details{\code{t50} is a unique midpoint crossing of the response range on the specified grid, not necessarily half an asymptote. \code{inflection} is NA when there is no unique interior inflection; all detected locations are returned in \code{inflections}. ED levels are fractions of the zero-to-infinite response transition for Hill, Emax, log-logistic4 and Brain-Cousens. Critical response levels can yield multiple roots or flat intervals; see estimand_details. growth_exact covers six growth families; plateau covers linear and quadratic plateau; AUC_integral uses adaptive quadrature. Agronomic and economic optima are restricted to eight increasing concave families, and the earliest maximizing dose is reported along with the maximizing interval. Economic margin excludes other costs. Extended quantities require a registered built-in NLS fit with verified sample; the default grid uses estimation support. Peak coordinates are restricted to grid support (Gaussian, quadratic plateau, substrate inhibition, Brain-Cousens). RGR is defined only for positive responses. Bootstrap percentile intervals are conditional on defined draws; undefined parent estimates have no interval. Inspect \code{n_defined}, \code{n_draws}, \code{n_attempted}, parent status, boundary/tie counts and \code{bootstrap_details}. Prices and support are fixed; coverage for nonregular optima is not established. Numerical crossings depend on grid resolution. Covariates are held at first-row values. Optional delta intervals are restricted to smooth ED levels (Hill, Emax, LL4) strictly inside estimation support, and smooth integrated areas. They are pointwise, not simultaneous. Nonsmooth optima and roots remain excluded.}
+\references{Ritz C, Baty F, Streibig JC, Gerhard D (2015) Dose-Response Analysis Using R. PLoS ONE 10(12):e0146021. doi:10.1371/journal.pone.0146021. Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its Applications. Wiley. doi:10.1002/9780470316757.}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="richards",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_derive(f)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_derive(f)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_derive(f)
-x <- seq(0,20,length.out=50)
-d <- data.frame(x=x,y=10*x/(2+x)+.02*sin(x))
-f <- nl_fit(data=d,model="michaelis_menten",response="y",predictor="x",
-            start=list(Vmax=10,Km=2),engine="nls")
-nl_derive(f,quantities=c("critical","economic","AUC_integral"),
-          derive_control=list(target=5,product_price=2,input_cost=1))
+# Example 1: Richards growth curve, default derived quantities
+library(nlrFlow)
+f <- nl_fit(data=nl_data("okra_growth_means"), model="richards",
+            response="fruit_length", predictor="day_after_flowering",
+            engine="nls")
+nl_derive(f)
+# Example 2: Mitscherlich fertilizer response on loamy soil
+library(nlrFlow)
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"), soil_class=="Loamy"),
+            model="mitscherlich", response="grain_yield_Mg_ha",
+            predictor="P2O5_kg_ha", engine="nls")
+nl_derive(f)
+# Example 3: critical level, economic optimum and integrated AUC on
+# simulated Michaelis-Menten data with known truth
+library(nlrFlow)
+x <- seq(0, 20, length.out=50)
+d <- data.frame(x=x, y=10*x/(2+x) + .02*sin(x))
+f <- nl_fit(data=d, model="michaelis_menten", response="y", predictor="x",
+            start=list(Vmax=10, Km=2), engine="nls")
+nl_derive(f, quantities=c("critical", "economic", "AUC_integral"),
+          derive_control=list(target=5, product_price=2, input_cost=1))
 }

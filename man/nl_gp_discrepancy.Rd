@@ -33,13 +33,32 @@ it reveals systematic residual structure without silently letting a flexible
 GP redefine mechanistic parameters.
 }
 \details{Requires verified NLS estimation rows; uses aligned raw residuals.}
+\references{Kennedy MC, O'Hagan A (2001) Bayesian Calibration of Computer Models. Journal of the Royal Statistical Society B 63(3):425-464. doi:10.1111/1467-9868.00294. Rasmussen CE, Williams CKI (2006) Gaussian Processes for Machine Learning. MIT Press, Cambridge. Roustant O, Ginsbourger D, Deville Y (2012) DiceKriging, DiceOptim: Two R Packages for the Analysis of Computer Experiments by Kriging-Based Metamodeling and Optimization. Journal of Statistical Software 51(1):1-55. doi:10.18637/jss.v051.i01.}
 \examples{
+# Example 1: Gompertz fit to okra means (GP step needs DiceKriging)
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+fo <- nl_fit(data=o, model="gompertz", response="fruit_length",
+             predictor="day_after_flowering", engine="nls")
 \dontrun{
-o<-nl_data("okra_growth_means"); fo<-nl_fit(data=o,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_gp_discrepancy(fo,"day_after_flowering")
-f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); ff<-nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_gp_discrepancy(ff,"P2O5_kg_ha")
-s<-subset(nl_data("soil_water_retention"),texture=="Clayey"); fs<-nl_fit(data=s,model="van_genuchten",response="water_content_cm3_cm3",predictor="pressure_head_kPa",engine="nls");
-     nl_gp_discrepancy(fs,"pressure_head_kPa")
+nl_gp_discrepancy(fo, "day_after_flowering")
+}
+# Example 2: Mitscherlich fit on loamy soil (GP step needs DiceKriging)
+library(nlrFlow)
+f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+ff <- nl_fit(data=f, model="mitscherlich", response="grain_yield_Mg_ha",
+             predictor="P2O5_kg_ha", engine="nls")
+\dontrun{
+nl_gp_discrepancy(ff, "P2O5_kg_ha")
+}
+# Example 3: van Genuchten retention curve, clayey texture
+# (GP step needs DiceKriging)
+library(nlrFlow)
+s <- subset(nl_data("soil_water_retention"), texture=="Clayey")
+fs <- nl_fit(data=s, model="van_genuchten",
+             response="water_content_cm3_cm3",
+             predictor="pressure_head_kPa", engine="nls")
+\dontrun{
+nl_gp_discrepancy(fs, "pressure_head_kPa")
 }
 }

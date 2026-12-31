@@ -25,10 +25,31 @@ By default this function only returns a reproducible setup specification. With
 \code{install = TRUE}, it invokes the bundled Julia setup script. It never installs
 Julia itself.
 }
+\references{
+Bezanson, J., Edelman, A., Karpinski, S. and Shah, V. B. (2017).
+Julia: A fresh approach to numerical computing.
+\emph{SIAM Review}, 59(1), 65--98. \doi{10.1137/141000671}
+
+Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl: A performant
+and feature-rich ecosystem for solving differential equations in Julia.
+\emph{Journal of Open Research Software}, 5(1), 15.
+\doi{10.5334/jors.151}
+}
 \examples{
+# Example 1: reproducible setup specification only (nothing installed)
+library(nlrFlow)
 nl_sciml_setup(install = FALSE)
-nl_sciml_setup(FALSE)$packages
-nl_sciml_setup(FALSE)$environment
+# Example 2: Julia packages the SciML layer would use
+library(nlrFlow)
+nl_sciml_setup(install = FALSE)$packages
+# Example 3: specification for a dedicated environment directory;
+# actual installation is declared in dontrun (needs Julia)
+library(nlrFlow)
+env <- file.path(tempdir(), "nlr-sciml-env")
+nl_sciml_setup(install = FALSE, env_dir = env)$environment
+\dontrun{
+nl_sciml_setup(install = TRUE, env_dir = env)
+}
 }
 
 \details{

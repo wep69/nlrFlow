@@ -80,9 +80,67 @@ N uptake, and soil-carbon turnover; advanced users may specify Julia derivative
 expressions through \code{known_rhs} for dry-run inspection only.
 }
 \details{Temporal validation is conditional on a single initial observed state, fixed hyperparameters and supplied future covariates. Training loss, interpolation and state scaling use only the training prefix. No test observation resets the trajectory. Inspect \code{temporal_validation} for state-specific metrics and physical flags; no independent-trajectory generalization or uncertainty is established. UDEs with holdout additionally return mechanism-only predictions.}
+\references{
+Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. K. (2018).
+Neural ordinary differential equations. \emph{Advances in Neural
+Information Processing Systems}, 31, 6572--6583.
+
+Rackauckas, C. et al. (2020). Universal differential equations for
+scientific machine learning. arXiv:2001.04385.
+
+Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019).
+Physics-informed neural networks: A deep learning framework for solving
+forward and inverse problems involving nonlinear partial differential
+equations. \emph{Journal of Computational Physics}, 378, 686--707.
+\doi{10.1016/j.jcp.2018.10.045}
+}
 \examples{
-# Contract demonstration: dry_run does not train or validate a model.
-d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),dry_run=TRUE)
-d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_ude(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),template="fruit_growth",known_parameters=c(r=.2,K=200),dry_run=TRUE)
-d<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);nl_ude(d,"day",c("plant_N_g_m2","soil_mineral_N_mg_kg"),c("temperature_C","soil_water_rel"),template="nitrogen_uptake",known_parameters=c(vmax=.08,Km=20),dry_run=TRUE)
+# Example 1: crop-growth RUE template, dry-run specification only
+library(nlrFlow)
+d <- subset(nl_data("sciml_crop_growth"),
+            plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+nl_ude(d, "day", "biomass_g_m2",
+       c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel",
+         "nitrogen_rel"),
+       template = "crop_growth_rue",
+       known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10,
+                            respiration = .01),
+       dry_run = TRUE)
+\dontrun{
+# Actual training needs the Julia/SciML backend.
+nl_ude(d, "day", "biomass_g_m2",
+       c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel",
+         "nitrogen_rel"),
+       template = "crop_growth_rue",
+       known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10,
+                            respiration = .01))
+}
+# Example 2: fruit-growth template, dry-run specification only
+library(nlrFlow)
+d <- subset(nl_data("sciml_fruit_growth"),
+            fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+nl_ude(d, "day_after_set", "fruit_mass_g",
+       c("temperature_C", "soil_water_rel"),
+       template = "fruit_growth",
+       known_parameters = c(r = .2, K = 200), dry_run = TRUE)
+\dontrun{
+nl_ude(d, "day_after_set", "fruit_mass_g",
+       c("temperature_C", "soil_water_rel"),
+       template = "fruit_growth",
+       known_parameters = c(r = .2, K = 200))
+}
+# Example 3: nitrogen-uptake template with two states, dry-run only
+library(nlrFlow)
+d <- subset(nl_data("sciml_fertility_dynamic"),
+            plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+       c("temperature_C", "soil_water_rel"),
+       template = "nitrogen_uptake",
+       known_parameters = c(vmax = .08, Km = 20), dry_run = TRUE)
+\dontrun{
+nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+       c("temperature_C", "soil_water_rel"),
+       template = "nitrogen_uptake",
+       known_parameters = c(vmax = .08, Km = 20))
+}
 }

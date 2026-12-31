@@ -48,13 +48,39 @@ whose likelihood is unavailable or intentionally avoided. Priors are sampled,
 simulations are summarized, distances are calculated on standardized summary
 statistics, and a target fraction or fixed epsilon is retained. Failed simulations may bias the target; inspect diagnostics or use strict mode.
 }
-\examples{
-\dontrun{
-obs <- nl_data("okra_growth_means")$fruit_length
-prior <- function(n) cbind(Asym=runif(n,15,25),k=runif(n,.1,1),xmid=runif(n,1,8))
-sim <- function(p) p["Asym"]*exp(-exp(-p["k"]*((1:10)-p["xmid"]))) + rnorm(10,0,.5)
-nl_abc(obs,sim,prior,function(z)c(mean=mean(z),sd=sd(z),max=max(z)),n_sim=2000)
-nl_abc(c(1,2,4,7),function(p)p[1]*(1-exp(-p[2]*(1:4))),function(n)cbind(A=runif(n,5,10),k=runif(n,.1,1)),function(z)c(z),n_sim=1000)
-nl_abc(c(.4,.3,.2),function(p)exp(-p[1]*(1:3))+rnorm(3,0,p[2]),function(n)cbind(k=runif(n,.01,2),sd=runif(n,.01,.3)),function(z)c(mean(z),diff(range(z))),n_sim=1000)
+\references{
+Beaumont, M. A., Zhang, W. and Balding, D. J. (2002). Approximate Bayesian
+computation in population genetics. Genetics, 162, 2025-2035.
+
+Sisson, S. A., Fan, Y. and Tanaka, M. M. (2007). Sequential Monte Carlo
+without likelihoods. Proceedings of the National Academy of Sciences, 104,
+1760-1765.
 }
+\examples{
+# Example 1: Gompertz fruit growth, summary-statistic ABC (small n_sim for illustration).
+library(nlrFlow)
+set.seed(11)
+obs <- 20 * exp(-exp(-0.4 * ((1:10) - 4))) + rnorm(10, 0, 0.4)
+sim <- function(p) p["Asym"] * exp(-exp(-p["k"] * ((1:10) - p["xmid"]))) + rnorm(10, 0, 0.5)
+prior <- function(n) cbind(Asym = runif(n, 15, 25), k = runif(n, 0.1, 1), xmid = runif(n, 1, 8))
+fit <- nl_abc(obs, sim, prior, function(z) c(mean = mean(z), sd = sd(z), max = max(z)),
+              n_sim = 500, tolerance = 0.05, seed = 11)
+colMeans(fit$accepted)
+
+# Example 2: monomolecular saturation, full simulated vector as summary.
+library(nlrFlow)
+obs <- c(1.2, 2.1, 3.4, 4.6, 5.5, 6.1)
+sim <- function(p) p["A"] * (1 - exp(-p["k"] * (1:6))) + rnorm(6, 0, 0.2)
+prior <- function(n) cbind(A = runif(n, 5, 10), k = runif(n, 0.1, 1))
+fit <- nl_abc(obs, sim, prior, function(z) z, n_sim = 500, tolerance = 0.05, seed = 12)
+colMeans(fit$accepted)
+
+# Example 3: exponential decay with unknown noise scale, fixed summary scales.
+library(nlrFlow)
+obs <- c(0.82, 0.61, 0.45, 0.33, 0.25)
+sim <- function(p) exp(-p["k"] * (1:5)) + rnorm(5, 0, p["sd"])
+prior <- function(n) cbind(k = runif(n, 0.01, 1), sd = runif(n, 0.01, 0.3))
+fit <- nl_abc(obs, sim, prior, function(z) c(mean(z), diff(range(z))),
+              n_sim = 500, tolerance = 0.05, seed = 13, scale = c(0.2, 0.2))
+colMeans(fit$accepted)
 }

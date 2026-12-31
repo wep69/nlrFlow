@@ -45,26 +45,34 @@ An \code{nlrfit} with engine \code{nlme}.
 Fits nonlinear mixed-effects models through \code{nlme::nlme}, supporting qualitative fixed effects on nonlinear parameters, random effects, nested groups, variance functions, and residual correlation structures.
 }
 \details{Native fitting remains general. coef delegates to native individual coefficients; vcov with details=TRUE reports population fixed effects and random-effect covariance separately. nl_predict requires an explicit mixed target (zero, marginal or conditional). The new mean prediction adapter is restricted to constant fixed parameters and one grouping level. Unlike a formula-only wrapper, character treatment columns are converted to factors before fitting, so qualitative fixed effects are estimable from the shipped data frames.}
+\references{Pinheiro JC, Bates DM (2000) Mixed-Effects Models in S and S-PLUS. Springer, New York. doi:10.1007/b98882. Lindstrom MJ, Bates DM (1990) Nonlinear Mixed Effects Models for Repeated Measures Data. Biometrics 46(3):673-687.}
 \examples{
-# Agronomy: cultivar effects on Asym and k, with a block random effect.
+# Example 1: agronomy, cultivar effects on Asym and k, block random
+# effect
+library(nlrFlow)
 a <- nl_data("agronomy_growth")
 m1 <- nl_mixed(biomass_Mg_ha ~ Asym/(1+exp(-k*(day-xmid))), a,
-               fixed = list(Asym ~ cultivar, k ~ cultivar, xmid ~ 1),
-               random = Asym ~ 1 | block,
-               start = c(18, 1, 1, .09, .01, .01, 52))
-nl_table(m1, type = "parameters")
-# Soil: management-specific infiltration parameters with block random effects.
+               fixed=list(Asym ~ cultivar, k ~ cultivar, xmid ~ 1),
+               random=Asym ~ 1 | block,
+               start=c(18, 1, 1, .09, .01, .01, 52))
+nl_table(m1, type="parameters")
+# Example 2: soil, management-specific infiltration parameters with
+# block random effects
+library(nlrFlow)
 s <- nl_data("soil_infiltration")
 m2 <- nl_mixed(cumulative_infiltration_mm ~ Vmax*time_min/(Km+time_min), s,
-               fixed = list(Vmax ~ management, Km ~ management),
-               random = Vmax ~ 1 | block,
-               start = c(100, 20, 30, 25, 5, 5))
-nl_table(m2, type = "parameters")
-# Physiology: water-regime effects with plant-level random Amax.
+               fixed=list(Vmax ~ management, Km ~ management),
+               random=Vmax ~ 1 | block,
+               start=c(100, 20, 30, 25, 5, 5))
+nl_table(m2, type="parameters")
+# Example 3: physiology, water-regime effects with plant-level random
+# Amax
+library(nlrFlow)
 p <- nl_data("plant_physiology_light")
-m3 <- nl_mixed(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd, p,
-               fixed = list(Amax ~ water_regime, alpha ~ water_regime, Rd ~ 1),
-               random = Amax ~ 1 | plant_id,
-               start = c(30, -6, -14, .07, -.01, -.02, 1.3))
-nl_table(m3, type = "parameters")
+m3 <- nl_mixed(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd, p,
+               fixed=list(Amax ~ water_regime, alpha ~ water_regime,
+                          Rd ~ 1),
+               random=Amax ~ 1 | plant_id,
+               start=c(30, -6, -14, .07, -.01, -.02, 1.3))
+nl_table(m3, type="parameters")
 }

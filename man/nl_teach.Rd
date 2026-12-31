@@ -15,8 +15,26 @@ An \code{nlr_teaching_card} list.
 \description{
 Returns a pedagogical model card covering equation, parameters, interpretation, identifiability cautions, starting values, diagnostics, and suitable scientific domains.
 }
+\references{
+Richards, F. J. (1959). A flexible growth function for empirical use.
+\emph{Journal of Experimental Botany}, 10(2), 290--301.
+
+Mitscherlich, E. A. (1909). Das Gesetz des Minimums und das Gesetz des
+abnehmenden Bodenertrages. \emph{Landwirtschaftliche Jahrbucher}, 38,
+537--552.
+
+Thornley, J. H. M. and Johnson, I. R. (1990). \emph{Plant and Crop
+Modelling: A Mathematical Approach to Plant and Crop Physiology}.
+Oxford University Press.
+}
 \examples{
+# Example 1: Richards growth model card
+library(nlrFlow)
 nl_teach("richards")
+# Example 2: Mitscherlich fertilizer-response model card
+library(nlrFlow)
 nl_teach("mitscherlich")
+# Example 3: non-rectangular hyperbola photosynthesis model card
+library(nlrFlow)
 nl_teach("nonrectangular_hyperbola")
 }

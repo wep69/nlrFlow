@@ -38,22 +38,59 @@
 #'   seed (default 20260817), radius (default 2), maxit (default 500), lower,
 #'   upper (parameter bounds), weights (positive case weights), and grid_limit
 #'   (maximum grid size, default 4096). Grid uses iter levels per coordinate plus the anchor, subject to the cap.
+#'   Declared extensions live in the same list: `extension = "gdd"` with
+#'   `temperature` (daily mean-temperature column), `base`, optional `cap` and
+#'   optional `group`; or `extension = "by_group"` with `group` naming the
+#'   plot/lot column for a batch of per-group starts.
 #' @param diagnostics Logical; return the search report instead of the named start list.
 #' @return A named list of starting values, or a search report when diagnostics is TRUE.
+#'   With `extension = "by_group"` and `diagnostics = FALSE`, a named list of
+#'   per-group start lists; with `extension = "gdd"`, starts on the accumulated
+#'   growing-degree-day scale (the diagnostics report also returns the GDD vector).
 #' @details Optional searches require finite complete data and work in the open
 #'   interior of separable bounds. Coupled constraints are checked at each evaluation.
 #'   Varpro solves unconstrained linear subproblems by weighted QR and rejects
 #'   inadmissible solutions. It does not solve constrained linear subproblems.
 #'   Returned values are initialization proposals, not inferential fits or global optima.
 #'   The default heuristic for Michaelis-Menten compares the legacy anchor with a deterministic positive coarse profile, retaining the lowest finite scaled residual loss. Other heuristics are unchanged. Refits recompute starts using their own data only.
+#'   The GDD extension assumes one consecutive daily record per predictor value
+#'   within each group, accumulates `max(min(temperature, cap) - base, 0)` in
+#'   predictor order, and never imputes missing days; duplicated days within a
+#'   group are refused. The by-group extension fails closed naming the group
+#'   whose start could not be generated; no plot is dropped silently. Neither
+#'   extension changes the default heuristic behaviour.
+#' @references
+#' Yin, X., Goudriaan, J., Lantinga, E. A., Vos, J. and Spitters, H. J.
+#' (2003). A flexible sigmoid function of determinate growth.
+#' \emph{Annals of Botany}, 91(3), 361--371.
+#'
+#' Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+#' Analysis and Its Applications}. Wiley.
+#'
+#' Seber, G. A. F. and Wild, C. J. (1989). \emph{Nonlinear Regression}.
+#' Wiley.
 #' @examples
-#' okra <- nl_data("okra_growth_means")
-#' nl_start(okra,"fruit_length","day_after_flowering","richards")
-#' fert <- nl_data("soil_fertility_p"); nl_start(fert,"grain_yield_Mg_ha","P2O5_kg_ha","mitscherlich")
-#' phys <- nl_data("plant_physiology_light"); nl_start(phys,"A_umol_CO2_m2_s","PAR_umol_m2_s","nonrectangular_hyperbola")
-#' # Optional transformed search on a synthetic saturation curve
-#' d <- data.frame(x=seq(0,10,length.out=20)); d$y <- 8*d$x/(2+d$x)
-#' nl_start(d,"y","x","michaelis_menten",strategy="varpro",control=list(iter=3))
+#' # Example 1: determinate beta growth start (Yin reparameterization)
+#' library(nlrFlow)
+#' d1 <- data.frame(day = seq(0, 90, by = 5))
+#' d1$w <- 20 * (1 + (70 - pmin(d1$day, 70))/30) *
+#'   pmin(pmax((d1$day - 20)/50, 0), 1)^(50/30)
+#' nl_start(d1, "w", "day", "beta_yin")
+#' # Example 2: GDD extension; starts on the accumulated degree-day scale
+#' library(nlrFlow)
+#' d2 <- data.frame(day = 1:40, tmean = rep(24, 40))
+#' d2$w <- 12/(1 + exp(-(14 * (d2$day - 1) - 300)/60))
+#' nl_start(d2, "w", "day", "logistic",
+#'          control = list(extension = "gdd", temperature = "tmean",
+#'                         base = 10),
+#'          diagnostics = TRUE)$gdd[c(1, 40)]
+#' # Example 3: by-group batch, one start per plot
+#' library(nlrFlow)
+#' d3 <- data.frame(plot = rep(c("P1", "P2"), each = 15),
+#'                  day = rep(seq(0, 70, by = 5), 2))
+#' d3$w <- ifelse(d3$plot == "P1", 10, 16)/(1 + exp(-(d3$day - 30)/8))
+#' nl_start(d3, "w", "day", "logistic",
+#'          control = list(extension = "by_group", group = "plot"))
 #' @export
 nl_start <- function(data, response, predictor, model,
                      strategy=c("heuristic","adaptive","random","lhs","grid","varpro"),
@@ -61,6 +98,39 @@ nl_start <- function(data, response, predictor, model,
   strategy <- match.arg(strategy)
   if(!is.logical(diagnostics)||length(diagnostics)!=1L||is.na(diagnostics)) stop("diagnostics must be logical.",call.=FALSE)
   if(!is.list(control)) stop("control must be a list.",call.=FALSE)
+  if(length(control) && (is.null(names(control))||anyNA(names(control))||anyDuplicated(names(control))))
+    stop("control must be a uniquely named list.",call.=FALSE)
+  ext <- .nl_parse_start_extension(control)
+  if(!is.null(ext)) {
+    rest <- control[setdiff(names(control),.nl_start_extension_fields())]
+    if(ext$extension=="by_group") {
+      if(!ext$group %in% names(data)) stop("group column '",ext$group,"' is absent from data.",call.=FALSE)
+      grp <- data[[ext$group]]
+      if(anyNA(grp)) stop("group column must be complete; plots are never dropped silently.",call.=FALSE)
+      lev <- if(is.factor(grp)) levels(droplevels(grp)) else sort(unique(as.character(grp)))
+      starts <- lapply(lev,function(g) {
+        sub <- data[as.character(grp)==g,,drop=FALSE]
+        tryCatch(nl_start(sub,response,predictor,model,strategy=strategy,
+                          control=rest,diagnostics=diagnostics),
+          error=function(e) stop("by_group start failed for group '",g,"': ",
+                                 conditionMessage(e),call.=FALSE))
+      })
+      names(starts) <- lev
+      if(diagnostics) return(list(extension="by_group",group=ext$group,groups=lev,
+        starts=starts,strategy=strategy,scientific_validation="not_established"))
+      return(starts)
+    }
+    tr <- .nl_gdd_transform(data,predictor,ext$temperature,ext$base,ext$cap,ext$group)
+    out <- nl_start(tr$data,response,predictor,model,strategy=strategy,
+                    control=rest,diagnostics=diagnostics)
+    if(diagnostics) {
+      out$extension <- "gdd"; out$temperature <- ext$temperature
+      out$base <- ext$base; out$cap <- ext$cap; out$group <- ext$group
+      out$gdd <- tr$gdd; out$daily_gdd <- tr$daily_gdd
+      out$predictor_scale <- "accumulated growing degree days"
+    }
+    return(out)
+  }
   if(strategy=="heuristic" && length(control)) stop("Search controls require a non-heuristic strategy.",call.=FALSE)
   info <- nl_model_info(model)
   if(!all(c(response,predictor) %in% names(data))) stop("response and predictor must be columns in data.",call.=FALSE)
@@ -116,6 +186,33 @@ nl_start <- function(data, response, predictor, model,
     log_logistic4 = list(bottom=ymin,top=max(ymax,ymin+yeps),EC50=max(xmedpos,xeps),slope=loglog_slope),
     substrate_inhibition = list(Vmax=max(1.1*ymax,yeps),Km=max(xmedpos/3,xeps),Ki=max(max(x,na.rm=TRUE)*2,xeps)),
     brain_cousens = list(bottom=ymin,top=max(ymax,ymin+yeps),EC50=max(xmedpos,xeps),slope=2,f=0.01*max(yr,yeps)/xr),
+    beta_yin = {
+      te0 <- x[which(y>=0.98*ymax)[1L]]
+      if(!is.finite(te0) || te0<=min(x)) te0 <- min(x)+0.75*xr
+      te0 <- max(te0,min(x)+0.25*xr)
+      tm0 <- min(max(xmid,min(x)+0.15*xr),te0-0.1*xr)
+      grown <- x[y>ymin+0.02*yr]
+      tb0 <- if(length(grown)) max(min(x),min(grown)-stats::median(diff(sort(unique(x))))) else min(x)
+      if(tb0>=tm0) tb0 <- tm0-0.1*xr
+      list(w_max=max(ymax,yeps),lt_e=log(max(te0,xeps)),
+           ldtm=log(te0-tm0),ldtb=log(te0-tb0))
+    },
+    unified_richards = {
+      a0 <- max(1.05*ymax,yeps); y0 <- y[xmin_i]
+      w0 <- if(is.finite(y0)&&y0>0) min(y0,0.5*a0) else 0.05*a0
+      ord <- order(x); slopes <- diff(y[ord])/diff(x[ord])
+      smax <- suppressWarnings(max(slopes[is.finite(slopes)],na.rm=TRUE))
+      if(!is.finite(smax)||smax<=0) smax <- abs(yr)/xr
+      list(Asym=a0,W0=max(w0,yeps),kU=max(smax/a0,xeps),d=2)
+    },
+    unified_gompertz = {
+      a0 <- max(1.05*ymax,yeps); y0 <- y[xmin_i]
+      w0 <- if(is.finite(y0)&&y0>0) min(y0,0.5*a0) else 0.05*a0
+      ord <- order(x); slopes <- diff(y[ord])/diff(x[ord])
+      smax <- suppressWarnings(max(slopes[is.finite(slopes)],na.rm=TRUE))
+      if(!is.finite(smax)||smax<=0) smax <- abs(yr)/xr
+      list(Asym=a0,W0=max(w0,yeps),kU=max(smax/a0,xeps))
+    },
     stop("Starting-value strategy has not been implemented for model: ",model,call.=FALSE)
   )
   out <- out[info$parameters]
@@ -144,13 +241,40 @@ nl_start <- function(data, response, predictor, model,
 #' @param seed Random seed controlling sampled starting values.
 #' @param ... Additional arguments passed to `nls.multstart::nls_multstart` and ultimately `nlsLM`.
 #' @return An `nlrfit` with engine `multistart`.
-#' @examples
-#' \dontrun{
-#' d <- nl_data("okra_growth_means"); nl_multistart(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),d,c(Asym=12,k=.05,xmid=0),c(Asym=25,k=2,xmid=12),iter=100,lhstype="maximin")
-#' d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_multistart(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),d,c(Asym=4,delta=.1,k=.001),c(Asym=12,delta=10,k=.2),iter=100,lhstype="improved")
-#' d <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_multistart(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,d,c(Amax=5,alpha=.005,Rd=0),c(Amax=60,alpha=.3,Rd=6),iter=c(4,4,4))
-#' }
 #' @details Automatic refitting repeats the original multistart search with its recorded seed and options rather than switching to a single local fit. This may be computationally expensive.
+#' @references
+#' McKay, M. D., Beckman, R. J. and Conover, W. J. (1979). A comparison of
+#' three methods for selecting values of input variables in the analysis of
+#' output from a computer code. *Technometrics*, 21, 239--245.
+#'
+#' Bates, D. M. and Watts, D. G. (1988). *Nonlinear Regression Analysis
+#' and Its Applications*. Wiley.
+#' @examples
+#' # Example 1: maximin Latin-hypercube starts for Gompertz fruit growth
+#' library(nlrFlow)
+#' d <- nl_data("okra_growth_means")
+#' if (requireNamespace("nls.multstart", quietly = TRUE)) {
+#'   nl_multistart(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+#'                 d, c(Asym = 12, k = 0.05, xmid = 0), c(Asym = 25, k = 2, xmid = 12),
+#'                 iter = 100, lhstype = "maximin", seed = 1)
+#' }
+#' # Example 2: improved LHS for a Mitscherlich fertilizer response
+#' library(nlrFlow)
+#' d <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+#' if (requireNamespace("nls.multstart", quietly = TRUE)) {
+#'   nl_multistart(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha), d,
+#'                 c(Asym = 4, delta = 0.1, k = 0.001), c(Asym = 12, delta = 10, k = 0.2),
+#'                 iter = 100, lhstype = "improved", seed = 2)
+#' }
+#' # Example 3: a regular start grid (vector iter) for a light-response curve
+#' library(nlrFlow)
+#' d <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
+#' if (requireNamespace("nls.multstart", quietly = TRUE)) {
+#'   nl_multistart(A_umol_CO2_m2_s ~ Amax * alpha * PAR_umol_m2_s /
+#'                   (Amax + alpha * PAR_umol_m2_s) - Rd, d,
+#'                 c(Amax = 5, alpha = 0.005, Rd = 0), c(Amax = 60, alpha = 0.3, Rd = 6),
+#'                 iter = c(4, 4, 4), seed = 3)
+#' }
 #' @export
 nl_multistart <- function(formula,data,start_lower,start_upper,iter=250,lhstype=c("shotgun","random","improved","maximin","genetic"),convergence_count=100,seed=20260817,...) {
   .nl_with_seed(seed, {
@@ -182,11 +306,37 @@ nl_multistart <- function(formula,data,start_lower,start_upper,iter=250,lhstype=
 #' @param local_search Allow the GA backend to use its optional local optimization step.
 #' @param ... Additional arguments passed to `GA::ga`.
 #' @return An `nlr_global_start` list containing the recommended named start vector, objective RSS, and the backend GA object.
+#' @references
+#' Scrucca L (2013) GA: A Package for Genetic Algorithms in R. Journal of
+#' Statistical Software 53(4):1-37. doi:10.18637/jss.v053.i04. Holland JH
+#' (1975) Adaptation in Natural and Artificial Systems. University of
+#' Michigan Press, Ann Arbor.
 #' @examples
+#' # Example 1: Gompertz-type okra curve (needs the GA package)
+#' library(nlrFlow)
+#' d <- nl_data("okra_growth_means")
 #' \dontrun{
-#' d <- nl_data("okra_growth_means"); nl_global_start(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),d,c(Asym=10,k=.01,xmid=-2),c(Asym=30,k=3,xmid=15),pop_size=60,maxiter=300,run=50)
-#' d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_global_start(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),d,c(Asym=3,delta=.01,k=.0001),c(Asym=15,delta=12,k=.5),pop_size=60,maxiter=300,run=50)
-#' d <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_global_start(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,d,c(Amax=1,alpha=.001,Rd=0),c(Amax=80,alpha=.5,Rd=10),pop_size=60,maxiter=300,run=50)
+#' nl_global_start(fruit_length ~ Asym*exp(-exp(-k*(day_after_flowering-xmid))),
+#'                 d, c(Asym=10, k=.01, xmid=-2), c(Asym=30, k=3, xmid=15),
+#'                 pop_size=60, maxiter=300, run=50)
+#' }
+#' # Example 2: Mitscherlich fertilizer response, loamy soil (needs GA)
+#' library(nlrFlow)
+#' d <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+#' \dontrun{
+#' nl_global_start(grain_yield_Mg_ha ~ Asym - delta*exp(-k*P2O5_kg_ha),
+#'                 d, c(Asym=3, delta=.01, k=.0001),
+#'                 c(Asym=15, delta=12, k=.5),
+#'                 pop_size=60, maxiter=300, run=50)
+#' }
+#' # Example 3: light-response hyperbola, well-watered plants (needs GA)
+#' library(nlrFlow)
+#' d <- subset(nl_data("plant_physiology_light"), water_regime=="WellWatered")
+#' \dontrun{
+#' nl_global_start(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd,
+#'                 d, c(Amax=1, alpha=.001, Rd=0),
+#'                 c(Amax=80, alpha=.5, Rd=10),
+#'                 pop_size=60, maxiter=300, run=50)
 #' }
 #' @export
 nl_global_start <- function(formula,data,lower,upper,pop_size=100,maxiter=1000,run=100,seed=20260817,local_search=TRUE,...) {
@@ -209,11 +359,11 @@ nl_global_start <- function(formula,data,lower,upper,pop_size=100,maxiter=1000,r
 }
 #' Fit a nonlinear regression model
 #'
-#' Unified front end for base NLS, Levenberg-Marquardt, multistart NLS, generalized nonlinear least squares, robust regression, and nonlinear quantile regression.
-#' @param formula Nonlinear model formula. May be omitted when `model`, `response`, and `predictor` are supplied.
+#' Unified front end for base NLS, Levenberg-Marquardt, multistart NLS, generalized nonlinear least squares, robust regression, and nonlinear quantile regression. Opt-in optional engines `gslnls`, `nlsr` and `drcte` are also accepted through the same argument; they are never defaults and never substituted silently when their package is absent.
+#' @param formula Nonlinear model formula. May be omitted when `model`, `response`, and `predictor` are supplied. For `engine = "drcte"` it is an interval-count formula such as `nSeeds ~ timeBef + timeAf` (plus covariates), not a mean curve.
 #' @param data Data frame.
-#' @param start Named starting values; generated automatically for registered models when omitted.
-#' @param engine One of `nls`, `nlsLM`, `multistart`, `gnls`, `robust`, or `quantile`.
+#' @param start Named starting values; generated automatically for registered models when omitted. Optional for `drcte`, whose native self-start is used then.
+#' @param engine One of `nls`, `nlsLM`, `multistart`, `gnls`, `robust`, or `quantile` (the unchanged default set), a registered custom engine, or an opt-in optional engine: `gslnls` (GSL trust region; `algorithm`/`loss`/`control` via `...`), `nlsr` (pure-R Nash Marquardt; `control` via `...`), or `drcte` (germination/emergence time-to-event; `fct` name or object via `...`).
 #' @param model Optional registered model name.
 #' @param response Response name when `model` is supplied.
 #' @param predictor Predictor name when `model` is supplied.
@@ -227,11 +377,60 @@ nl_global_start <- function(formula,data,lower,upper,pop_size=100,maxiter=1000,r
 #' @param design Optional named list declaring design type and unit-key columns. See `nl_audit()` and the design contract guide. This named-only argument records design metadata; it does not fit a covariance structure. Automatic inference and refitting are blocked unless the specific procedure provides a supported design-aware adapter with its required confirmations.
 #' @return An `nlrfit` object containing the fitted backend and reproducibility metadata.
 #' @examples
-#' okra <- nl_data("okra_growth_means")
-#' f1 <- nl_fit(data=okra, model="gompertz", response="fruit_length", predictor="day_after_flowering", engine="nls")
-#' fert <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy"); f2 <- nl_fit(data=fert, model="mitscherlich", response="grain_yield_Mg_ha", predictor="P2O5_kg_ha", engine="nls")
-#' soil <- subset(nl_data("soil_infiltration"), management=="NoTill"); f3 <- nl_fit(data=soil, model="michaelis_menten", response="cumulative_infiltration_mm", predictor="time_min", engine="nls")
-#' @details All 24 registered models have explicit predictor-domain and point-estimate admissibility checks when the formula is generated from the model registry. Checks do not automatically constrain the optimizer. Explicit custom formulas remain the user's responsibility. The development fit contract records evaluated backend arguments and convergence evidence. Only fits with confirmed convergence and aligned estimation rows are eligible for automatic refitting. Arguments in ... must be uniquely named. Unsupported bounds and weights are refused rather than silently ignored.
+#' # Example 1: registered beta-growth model with the base engine
+#' library(nlrFlow)
+#' d1 <- data.frame(day=seq(0, 90, by=5))
+#' d1$w <- 20*(1 + (70-pmin(d1$day, 70))/30) *
+#'   pmin(pmax((d1$day-20)/50, 0), 1)^(50/30) + 0.01*sin(d1$day)
+#' f1 <- nl_fit(data=d1, model="beta_yin", response="w",
+#'              predictor="day", engine="nls")
+#' coef(f1)
+#' # Example 2: opt-in GSL trust-region engine, guarded when absent
+#' library(nlrFlow)
+#' d2 <- data.frame(x=1:25)
+#' d2$y <- 2 + 10*exp(-0.2*d2$x) + 0.01*sin(d2$x)
+#' if (requireNamespace("gslnls", quietly=TRUE)) {
+#'   f2 <- nl_fit(y ~ plateau + amplitude*exp(-k*x), d2,
+#'     start=list(plateau=1, amplitude=9, k=0.1),
+#'     engine="gslnls", algorithm="dogleg", loss="huber")
+#'   f2$backend_record$identity
+#' }
+#' # Example 3: germination time-to-event, interval plus right-censored rows
+#' library(nlrFlow)
+#' d3 <- data.frame(timeBef=0:9, timeAf=c(1:9, Inf),
+#'                  nSeeds=c(0, 1, 3, 6, 8, 5, 3, 1, 0, 3))
+#' if (requireNamespace("drcte", quietly=TRUE)) {
+#'   f3 <- nl_fit(nSeeds ~ timeBef + timeAf, d3, engine="drcte",
+#'                fct="loglogistic")
+#'   coef(f3); f3$metadata$censoring
+#' }
+#' @details All 27 registered models have explicit predictor-domain and point-estimate admissibility checks when the formula is generated from the model registry. Checks do not automatically constrain the optimizer. Explicit custom formulas remain the user's responsibility. The development fit contract records evaluated backend arguments and convergence evidence. Only fits with confirmed convergence and aligned estimation rows are eligible for automatic refitting. Arguments in ... must be uniquely named. Unsupported bounds and weights are refused rather than silently ignored.
+#'   The optional engines are opt-in Suggests routes: absence is a clear error
+#'   and no fallback engine is substituted. `gslnls` needs the GSL system
+#'   library loadable at runtime; robust losses are not Gaussian least squares
+#'   and their fits do not enter the Gaussian covariance adapter (bootstrap
+#'   refits repeat the same declared loss). `nlsr` returns no convergence certificate, so its fit status
+#'   stays `unknown`. `drcte` fits interval-censored event counts by the
+#'   native event-time likelihood: rows with `timeAf = Inf` are the
+#'   right-censored non-germinated seeds and are retained and recorded in
+#'   `metadata$censoring`; cumulative-proportion least squares is never used
+#'   as a substitute. Backend identity (package, version, entrypoint) is
+#'   recorded in `backend_record$identity` for every engine.
+#' @references
+#' Yin, X., Goudriaan, J., Lantinga, E. A., Vos, J., & Spiertz, H. J. (2003).
+#' A flexible sigmoid function of determinate growth. Annals of Botany, 91,
+#' 361-371. doi:10.1093/aob/mcg029
+#'
+#' Tjorve, E., & Tjorve, K. M. C. (2010). A unified approach to the
+#' Richards-model family for use in growth analyses. Journal of Theoretical
+#' Biology, 267, 417-425. doi:10.1016/j.jtbi.2010.09.008
+#'
+#' Nash, J. C., & Bhattacharjee, A. (2023). A comparison of R tools for
+#' nonlinear least squares modeling. The R Journal, 15(4).
+#'
+#' Onofri, A., Benincasa, P., Mesgaran, M. B., & Ritz, C. (2018).
+#' Hydrothermal-time-to-event models for seed germination. European Journal
+#' of Agronomy, 101, 129-139. doi:10.1016/j.eja.2018.08.011
 #' @export
 nl_fit <- function(formula = NULL, data, start = NULL, engine = c("nlsLM","nls","multistart","gnls","robust","quantile"),
                    model = NULL, response = NULL, predictor = NULL, lower = -Inf, upper = Inf,
@@ -241,10 +440,17 @@ nl_fit <- function(formula = NULL, data, start = NULL, engine = c("nlsLM","nls",
   engine <- if (missing(engine)) builtin[1] else engine
   if (!is.character(engine) || length(engine)!=1L || is.na(engine)) stop("engine must be one nonmissing name.",call.=FALSE)
   registered <- ls(.nl_engine_registry, all.names = FALSE)
-  if (!engine %in% c(builtin, registered))
+  optional <- .nl_optional_engines()
+  if (!engine %in% c(builtin, optional, registered))
     stop("Unknown engine '", engine, "'. Built-in: ", paste(builtin, collapse = ", "),
+         "; opt-in optional: ", paste(optional, collapse = ", "),
          if (length(registered)) paste0("; registered: ", paste(registered, collapse = ", ")) else "",
          ".", call. = FALSE)
+  if (engine %in% optional) .nl_require_optional_engine(engine)
+  if (identical(engine,"drcte") && !is.null(model))
+    stop("engine = \"drcte\" fits interval-count formulas, not registered mean ",
+         "models; supply formula = count ~ timeBef + timeAf (+ covariates) ",
+         "without model/response/predictor.", call. = FALSE)
   registered_formula <- is.null(formula)
   auto_start <- is.null(start) && !is.null(model)
   if (is.null(formula)) {
@@ -252,7 +458,7 @@ nl_fit <- function(formula = NULL, data, start = NULL, engine = c("nlsLM","nls",
     formula <- .nl_model_formula(model,response,predictor)
   }
   if (is.null(start) && !is.null(model)) start <- nl_start(data,response,predictor,model)
-  if (is.null(start) && engine %in% c("nls","nlsLM","gnls","robust","quantile")) stop("Starting values are required for an arbitrary formula.",call.=FALSE)
+  if (is.null(start) && engine %in% c("nls","nlsLM","gnls","robust","quantile","gslnls","nlsr")) stop("Starting values are required for an arbitrary formula.",call.=FALSE)
   if (!is.null(start)) {
     bounds <- .nl_prepare_bounds(lower, upper, names(start))
     lower <- bounds$lower
@@ -278,7 +484,26 @@ nl_fit <- function(formula = NULL, data, start = NULL, engine = c("nlsLM","nls",
   if (!is.null(params) && engine!="gnls") stop("params is supported only by gnls in nl_fit().",call.=FALSE)
   if (bounded && engine %in% c("gnls","quantile")) stop("This engine does not support parameter bounds through nl_fit().",call.=FALSE)
   if (engine=="quantile" && !is.null(weights)) stop("Weights are not supported by the quantile adapter.",call.=FALSE)
-  if (engine=="multistart") {
+  if (engine %in% optional && !identical(tau,0.5))
+    stop("tau is only used by the quantile engine; it is refused for engine = '",
+         engine,"' rather than ignored.",call.=FALSE)
+  if (engine %in% optional) {
+    backend <- switch(engine,gslnls=.nl_fit_gslnls,nlsr=.nl_fit_nlsr,drcte=.nl_fit_drcte)
+    args <- list(formula=formula,data=data,start=start,lower=lower,upper=upper,weights=weights)
+    if (identical(engine,"gslnls")) {
+      metadata$algorithm <- extra$algorithm %||% "lm"
+      metadata$loss <- extra$loss %||% "default"
+    }
+    if (identical(engine,"drcte")) {
+      metadata$censoring <- .nl_drcte_validate(formula,data)
+      fct_arg <- extra$fct %||% "loglogistic"
+      metadata$fct <- if (is.character(fct_arg)) fct_arg else "supplied_fct_object"
+      metadata$fct_source <- if (is.character(fct_arg) &&
+        fct_arg %in% .nl_drcte_fct_names()$drcSeedGerm) "drcSeedGerm" else
+        if (is.character(fct_arg)) "drcte" else "supplied"
+    }
+    out <- .nl_run_recorded(backend,.nl_merge_fit_args(args,extra),engine,formula,data,start,model,match.call(),metadata)
+  } else if (engine=="multistart") {
     if (is.null(names(start))) stop("multistart requires named starting values",call.=FALSE)
     span <- pmax(abs(unlist(start))*0.75,1)
     args <- list(formula=formula,data=data,start_lower=unlist(start)-span,start_upper=unlist(start)+span,iter=250,lhstype="maximin")
@@ -321,10 +546,27 @@ nl_fit <- function(formula = NULL, data, start = NULL, engine = c("nlsLM","nls",
 #' @param engine Fitting engine passed to `nl_fit`.
 #' @param ... Additional arguments passed to `nl_fit`.
 #' @return An `nlrfit_list` containing successful fits, failures, and an audit trail.
+#' @references
+#' Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its
+#' Applications. Wiley. doi:10.1002/9780470316757. Burnham KP, Anderson DR
+#' (2002) Model Selection and Multimodel Inference: A Practical Information-
+#' Theoretic Approach, 2nd ed. Springer, New York.
 #' @examples
-#' okra <- nl_data("okra_growth_means"); nl_fit_many(okra,"fruit_length","day_after_flowering",c("logistic","gompertz","richards"),engine="nls")
-#' fert <- subset(nl_data("soil_fertility_p"),soil_class=="Clayey"); nl_fit_many(fert,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls")
-#' soil <- subset(nl_data("soil_infiltration"),management=="CoverCrop"); nl_fit_many(soil,"cumulative_infiltration_mm","time_min",c("michaelis_menten","monomolecular"),engine="nls")
+#' # Example 1: three sigmoid candidates for okra growth means
+#' library(nlrFlow)
+#' okra <- nl_data("okra_growth_means")
+#' nl_fit_many(okra, "fruit_length", "day_after_flowering",
+#'             c("logistic", "gompertz", "richards"), engine="nls")
+#' # Example 2: fertilizer response on clayey soil
+#' library(nlrFlow)
+#' fert <- subset(nl_data("soil_fertility_p"), soil_class=="Clayey")
+#' nl_fit_many(fert, "grain_yield_Mg_ha", "P2O5_kg_ha",
+#'             c("mitscherlich", "michaelis_menten"), engine="nls")
+#' # Example 3: cumulative infiltration under cover crop
+#' library(nlrFlow)
+#' soil <- subset(nl_data("soil_infiltration"), management=="CoverCrop")
+#' nl_fit_many(soil, "cumulative_infiltration_mm", "time_min",
+#'             c("michaelis_menten", "monomolecular"), engine="nls")
 #' @details Only candidates with confirmed convergence enter the retained fits. Backends without a verified convergence adapter are recorded as failures in this development version.
 #' @export
 nl_fit_many <- function(data, response, predictor, models, engine="nlsLM", ...) {

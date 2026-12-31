@@ -5,7 +5,8 @@
 \title{Diagnose Bayesian nonlinear sampling}
 \usage{
 nl_bayes_diagnose(object, rhat_threshold = 1.01, ess_threshold = 400,
-  ebfmi_threshold = 0.3)
+  ebfmi_threshold = 0.3, sensitivity = c("none", "priorsense"),
+  sensitivity_args = list())
 }
 \arguments{
 \item{object}{An \code{nlrfit} produced by \code{nl_bayes}.}
@@ -13,6 +14,8 @@ nl_bayes_diagnose(object, rhat_threshold = 1.01, ess_threshold = 400,
 \item{rhat_threshold}{Upper R-hat screening threshold.}
 \item{ess_threshold}{Minimum bulk and tail ESS, total across chains.}
 \item{ebfmi_threshold}{Minimum chain E-BFMI screening threshold.}
+\item{sensitivity}{Optional "priorsense" power-scaling prior/likelihood sensitivity (opt-in, Suggests); needs log-prior/log-likelihood in the draws (save_pars(all=TRUE)).}
+\item{sensitivity_args}{Named list forwarded to priorsense::powerscale_sensitivity.}
 }
 \value{
 An \code{nlr_bayes_diagnostic} list with parameter and chain tables, thresholds, status (pass, warning, fail or incomplete), legacy fields and warnings. Pass means only that the configured screen found no problem.
@@ -20,46 +23,62 @@ An \code{nlr_bayes_diagnostic} list with parameter and chain tables, thresholds,
 \description{
 Uses posterior rank-normalized folded split R-hat, bulk/tail ESS and MCSE of the mean, plus chain-specific NUTS diagnostics. Missing evidence never passes the screen. Legacy relative ESS is descriptive only.
 }
+\references{
+Kallioinen, N. et al. (2024). Detecting and diagnosing prior and likelihood
+sensitivity with power-scaling. Statistics and Computing, 34, 57.
+doi:10.1007/s11222-023-10366-5
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner, P.-C. (2021).
+Rank-normalization, folding, and localization: An improved R-hat for
+assessing convergence of MCMC. Bayesian Analysis, 16, 667-718.
+}
 \examples{
-\dontrun{
-# Crop growth, Gaussian observation model. Synthetic independent observations, not field evidence.
+# Example 1: crop growth, default thresholds (brms/Stan required; synthetic data).
+library(nlrFlow)
 set.seed(301)
-x <- rep(seq(1,20,length.out=20),each=3)
-d <- data.frame(x=x,y=12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25))
-f <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8))), a+b ~ 1, nl=TRUE)
-pr <- c(brms::set_prior("normal(2.5,0.5)",nlpar="a"),
-        brms::set_prior("normal(-1,0.6)",nlpar="b"),
-        brms::set_prior("exponential(1)",class="sigma"))
-fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-                chains=4,iter=2000,cores=1,seed=401,
-                save_pars=brms::save_pars(all=TRUE))
+x <- rep(seq(1, 20, length.out = 20), each = 3)
+d <- data.frame(x = x, y = 12 / (1 + exp(-0.35 * (x - 8))) + rnorm(length(x), 0, 0.25))
+\dontrun{
+f <- brms::bf(y ~ exp(a) / (1 + exp(-exp(b) * (x - 8))), a + b ~ 1, nl = TRUE)
+pr <- c(brms::set_prior("normal(2.5,0.5)", nlpar = "a"),
+        brms::set_prior("normal(-1,0.6)", nlpar = "b"),
+        brms::set_prior("exponential(1)", class = "sigma"))
+fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+                chains = 4, iter = 2000, cores = 1, seed = 401,
+                save_pars = brms::save_pars(all = TRUE))
 nl_bayes_diagnose(fit)
+}
 
-# Soil saturation, Gaussian observation model. Synthetic independent observations, not field evidence.
+# Example 2: soil saturation, stricter ESS threshold (brms/Stan required; synthetic data).
+library(nlrFlow)
 set.seed(302)
-x <- rep(seq(1,20,length.out=20),each=3)
-d <- data.frame(x=x,y=9*x/(4+x)+rnorm(length(x),0,.25))
-f <- brms::bf(y ~ exp(a)*x/(exp(b)+x), a+b ~ 1, nl=TRUE)
-pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-        brms::set_prior("normal(1.4,0.6)",nlpar="b"),
-        brms::set_prior("exponential(1)",class="sigma"))
-fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-                chains=4,iter=2000,cores=1,seed=402,
-                save_pars=brms::save_pars(all=TRUE))
-nl_bayes_diagnose(fit,ess_threshold=800)
+x <- rep(seq(1, 20, length.out = 20), each = 3)
+d <- data.frame(x = x, y = 9 * x / (4 + x) + rnorm(length(x), 0, 0.25))
+\dontrun{
+f <- brms::bf(y ~ exp(a) * x / (exp(b) + x), a + b ~ 1, nl = TRUE)
+pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+        brms::set_prior("normal(1.4,0.6)", nlpar = "b"),
+        brms::set_prior("exponential(1)", class = "sigma"))
+fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+                chains = 4, iter = 2000, cores = 1, seed = 402,
+                save_pars = brms::save_pars(all = TRUE))
+nl_bayes_diagnose(fit, ess_threshold = 800)
+}
 
-# Physiological recovery, Student-t observation model. Synthetic independent observations, not field evidence.
+# Example 3: physiological recovery, Student-t errors (brms/Stan required; synthetic data).
+library(nlrFlow)
 set.seed(303)
-x <- rep(seq(1,20,length.out=20),each=3)
-d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.25))
-f <- brms::bf(y ~ exp(a)*(1-exp(-exp(b)*x)), a+b ~ 1, nl=TRUE)
-pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-        brms::set_prior("normal(-1.6,0.6)",nlpar="b"),
-        brms::set_prior("exponential(1)",class="sigma"))
-pr <- c(pr,brms::set_prior("gamma(2,0.1)",class="nu"))
-fit <- nl_bayes(f,d,pr,family=brms::student(),backend="rstan",
-                chains=4,iter=2000,cores=1,seed=403,
-                save_pars=brms::save_pars(all=TRUE))
-nl_bayes_diagnose(fit,rhat_threshold=1.01)
+x <- rep(seq(1, 20, length.out = 20), each = 3)
+d <- data.frame(x = x, y = 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.25))
+\dontrun{
+f <- brms::bf(y ~ exp(a) * (1 - exp(-exp(b) * x)), a + b ~ 1, nl = TRUE)
+pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+        brms::set_prior("normal(-1.6,0.6)", nlpar = "b"),
+        brms::set_prior("exponential(1)", class = "sigma"),
+        brms::set_prior("gamma(2,0.1)", class = "nu"))
+fit <- nl_bayes(f, d, pr, family = brms::student(), backend = "rstan",
+                chains = 4, iter = 2000, cores = 1, seed = 403,
+                save_pars = brms::save_pars(all = TRUE))
+nl_bayes_diagnose(fit, rhat_threshold = 1.01)
 }
 }

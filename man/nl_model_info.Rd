@@ -13,13 +13,37 @@ nl_model_info(model)
 A structured list of model information.
 }
 \description{
-Provides equation, parameter names, category, starting-value suggestions, and teaching notes for a registered model. The domain field describes model-specific checks when implemented. The model_contract field distinguishes recommended scientific support from implemented checks and gives algebraic alternative parameterizations where available. The parameter_table includes dimensional units (X predictor, Y response, 1 dimensionless). Alternatives are descriptive, not automatically fitted or used to transform covariance. The parameter_bounds field describes separable scientific bounds and lists coupled restrictions; gradient_method describes the local diagnostic, not an optimizer gradient.
+Provides equation, parameter names, category, starting-value suggestions, and teaching notes
+for a registered model. The domain field describes model-specific checks when implemented.
+The model_contract field distinguishes recommended scientific support from implemented
+checks and gives algebraic alternative parameterizations where available. The
+parameter_table includes dimensional units (X predictor, Y response, 1 dimensionless).
+Alternatives are descriptive, not automatically fitted or used to transform covariance. The
+parameter_bounds field describes separable scientific bounds and lists coupled restrictions;
+gradient_method describes the local diagnostic, not an optimizer gradient.
+}
+\references{
+Yin, X., Goudriaan, J., Lantinga, E. A., Vos, J., & Spiertz, H. J. (2003).
+A flexible sigmoid function of determinate growth. Annals of Botany, 91,
+361-371. doi:10.1093/aob/mcg029
+
+Tjorve, E., & Tjorve, K. M. C. (2010). A unified approach to the
+Richards-model family for use in growth analyses. Journal of Theoretical
+Biology, 267, 417-425. doi:10.1016/j.jtbi.2010.09.008
+
+Tjorve, K. M. C., & Tjorve, E. (2017). The use of Gompertz models in
+growth analyses, and new Gompertz-model approach: An addition to the
+Unified-Richards family. PLoS ONE, 12, e0178691.
+doi:10.1371/journal.pone.0178691
 }
 \examples{
-# Example 1: growth curve
-nl_model_info("richards")
-# Example 2: fertility response
-nl_model_info("mitscherlich")
-# Example 3: physiology response
-nl_model_info("nonrectangular_hyperbola")
+# Example 1: Yin beta growth (SSbg4rp reparameterization)
+library(nlrFlow)
+nl_model_info("beta_yin")$parameter_table
+# Example 2: Unified-Richards W0 form
+library(nlrFlow)
+nl_model_info("unified_richards")$equation
+# Example 3: Unified-Gompertz, the d -> 1 limit
+library(nlrFlow)
+nl_model_info("unified_gompertz")$model_contract$limitation
 }

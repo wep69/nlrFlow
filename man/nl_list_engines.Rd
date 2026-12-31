@@ -7,8 +7,24 @@
 nl_list_engines()
 }
 \value{
-Named list of character vectors, \code{builtin} and \code{custom}.
+Named list of character vectors, \code{builtin}, \code{optional} and \code{custom}.
 }
 \description{
-Returns built-in and registered custom engine names separately.
+Returns built-in, opt-in optional and registered custom engine names
+separately. Optional engines (\code{gslnls}, \code{nlsr}, \code{drcte})
+are accepted by \code{nl_fit(engine = ...)} only when explicitly requested
+and their Suggests package is available; they are never defaults or silent
+fallbacks.
+}
+\references{Nash JC, Bhattacharjee A (2023) A Comparison of R Tools for Nonlinear Least Squares Modeling. The R Journal 15(4). Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its Applications. Wiley. doi:10.1002/9780470316757.}
+\examples{
+# Example 1: unchanged default (built-in) engine set
+library(nlrFlow)
+nl_list_engines()$builtin
+# Example 2: opt-in optional engines, never silent fallbacks
+library(nlrFlow)
+nl_list_engines()$optional
+# Example 3: custom engines registered in this session (none by default)
+library(nlrFlow)
+nl_list_engines()$custom
 }

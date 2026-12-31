@@ -14,3 +14,30 @@ Show cache size
 \details{
 Reports v2 cache file counts and size, not verified hits or scientific validation. No fit is automatically cached.
 }
+\references{
+National Institute of Standards and Technology (2015). Secure Hash Standard
+(SHS). FIPS PUB 180-4.
+
+Wickham, H. (2019). Advanced R (2nd ed.). Chapman and Hall/CRC.
+}
+\examples{
+# Example 1: reporting when the (temporary) cache directory does not exist yet.
+library(nlrFlow)
+options(nlrFlow.cache_dir = file.path(tempdir(), "nlrflow-cache-info-1"))
+nl_cache_info()
+
+# Example 2: reporting an existing but empty cache directory.
+library(nlrFlow)
+dir2 <- file.path(tempdir(), "nlrflow-cache-info-2")
+dir.create(dir2, showWarnings = FALSE, recursive = TRUE)
+options(nlrFlow.cache_dir = dir2)
+nl_cache_info()
+
+# Example 3: counts include recognized entry files; contents are not verified.
+library(nlrFlow)
+dir3 <- file.path(tempdir(), "nlrflow-cache-info-3")
+dir.create(dir3, showWarnings = FALSE, recursive = TRUE)
+options(nlrFlow.cache_dir = dir3)
+writeLines("placeholder", file.path(dir3, paste0("v2-", strrep("b", 64), ".rds")))
+nl_cache_info()
+}

@@ -34,8 +34,24 @@ Compares fitted models using AICc weights, predictive error, constraint status,
 and pairwise prediction disagreement over a common grid. Non-nested models are
 not subjected to an invalid likelihood-ratio test.
 }
+\references{Burnham KP, Anderson DR (2002) Model Selection and Multimodel Inference: A Practical Information-Theoretic Approach, 2nd ed. Springer, New York. Box GEP, Hill WJ (1967) Discrimination Among Mechanistic Models. Technometrics 9(1):57-71.}
 \examples{
-o<-nl_data("okra_growth_means");d1<-nl_discover(o,"fruit_length","day_after_flowering",c("gompertz","logistic","richards"),engine="nls");nl_discriminate(d1,"day_after_flowering")
-f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");d2<-nl_discover(f,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");nl_discriminate(d2,"P2O5_kg_ha")
-s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");d3<-nl_discover(s,"sorbed_P_mg_kg","solution_P_mg_L",c("langmuir","freundlich"),engine="nls");nl_discriminate(d3,"solution_P_mg_L")
+# Example 1: three sigmoid growth models for okra fruit length
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+d1 <- nl_discover(o, "fruit_length", "day_after_flowering",
+                  c("gompertz", "logistic", "richards"), engine="nls")
+nl_discriminate(d1, "day_after_flowering")
+# Example 2: two fertilizer-response models on loamy soil
+library(nlrFlow)
+f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+d2 <- nl_discover(f, "grain_yield_Mg_ha", "P2O5_kg_ha",
+                  c("mitscherlich", "michaelis_menten"), engine="nls")
+nl_discriminate(d2, "P2O5_kg_ha")
+# Example 3: Langmuir versus Freundlich sorption isotherms, clayey soil
+library(nlrFlow)
+s <- subset(nl_data("soil_p_sorption"), soil_class=="Clayey")
+d3 <- nl_discover(s, "sorbed_P_mg_kg", "solution_P_mg_L",
+                  c("langmuir", "freundlich"), engine="nls")
+nl_discriminate(d3, "solution_P_mg_L")
 }

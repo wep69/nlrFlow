@@ -1,7 +1,7 @@
 # Tests prepared for native R execution. No optional package needed.
 num_par <- function(m) setNames(nlrFlow:::.nl_model_contracts()[[m]]$anchor,nl_model_info(m)$parameters)
 num_eval <- function(m,x,p=num_par(m)) nlrFlow:::.nl_rhs_eval(nlrFlow:::.nl_model_formula(m,"y","x"),data.frame(x=x),p)
-test_that("all 24 anchors pass scientific point checks and invalid parameters fail", {
+test_that("all 27 anchors pass scientific point checks and invalid parameters fail", {
   for(m in nl_models()$model) {
     ct <- nlrFlow:::.nl_model_contracts()[[m]]; p <- num_par(m)
     expect_true(nlrFlow:::.nl_check_model_parameters(m,p,ct$grid))

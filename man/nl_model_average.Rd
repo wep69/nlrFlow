@@ -21,17 +21,35 @@
   \item{allow_failed}{Explicitly allow combination conditional on retained candidates.}
 }
 \value{A list with named weights, component predictions, mixture moments, comparison table, optimization evidence and limitations. No confidence or prediction interval is implied.}
+\references{
+Burnham, K. P. and Anderson, D. R. (2002). \emph{Model Selection and
+Multimodel Inference: A Practical Information-Theoretic Approach}, 2nd ed.
+Springer.
+
+Yao, Y., Vehtari, A., Simpson, D. and Gelman, A. (2018). Using stacking to
+average Bayesian predictive distributions. \emph{Bayesian Analysis}, 13,
+917--1007.
+}
 \examples{
-d <- data.frame(x=1:30); d$y <- 10*d$x/(4+d$x)+.1*sin(d$x)
-a <- nl_fit(y~a*x/(b+x),d,start=list(a=9,b=3),engine="nls")
-b <- nl_fit(y~a*x/(b+x)+c0,d,start=list(a=9,b=3,c0=.1),engine="nls")
-nl_model_average(list(a=a,b=b),method="AICc")
-d2 <- data.frame(dose=rep(1:15,3),plot=rep(1:3,each=15)); d2$y <- 8*d2$dose/(3+d2$dose)+.15*cos(seq_len(nrow(d2)))
-c1 <- nl_fit(y~a*dose/(b+dose),d2,start=list(a=8,b=3),engine="nls")
-c2 <- nl_fit(y~a*dose/(b+dose)+c0,d2,start=list(a=8,b=3,c0=.1),engine="nls")
-nl_model_average(list(c1=c1,c2=c2),newdata=data.frame(dose=c(3,9)),method="equal",uncertainty="delta_mixture")
-d3 <- data.frame(t=1:36); d3$y <- 12*(1-exp(-.13*d3$t))+.1*sin(d3$t)
-h1 <- nl_fit(y~a*(1-exp(-b*t)),d3,start=list(a=11,b=.12),engine="nls")
-h2 <- nl_fit(y~a*(1-exp(-b*t))+c0,d3,start=list(a=11,b=.12,c0=.1),engine="nls")
-nl_model_average(list(h1=h1,h2=h2),method="stacking",k=3,target="future",time="t",prespecified=TRUE)
+# Example 1: AICc weights for two saturation models
+library(nlrFlow)
+d <- data.frame(x = 1:30); d$y <- 10 * d$x / (4 + d$x) + 0.1 * sin(d$x)
+a <- nl_fit(y ~ a * x / (b + x), d, start = list(a = 9, b = 3), engine = "nls")
+b <- nl_fit(y ~ a * x / (b + x) + c0, d, start = list(a = 9, b = 3, c0 = 0.1), engine = "nls")
+nl_model_average(list(a = a, b = b), method = "AICc")$weights
+# Example 2: equal weights and delta-mixture uncertainty at new doses
+library(nlrFlow)
+d2 <- data.frame(dose = rep(1:15, 3), plot = rep(1:3, each = 15))
+d2$y <- 8 * d2$dose / (3 + d2$dose) + 0.15 * cos(seq_len(nrow(d2)))
+c1 <- nl_fit(y ~ a * dose / (b + dose), d2, start = list(a = 8, b = 3), engine = "nls")
+c2 <- nl_fit(y ~ a * dose / (b + dose) + c0, d2, start = list(a = 8, b = 3, c0 = 0.1), engine = "nls")
+nl_model_average(list(c1 = c1, c2 = c2), newdata = data.frame(dose = c(3, 9)),
+                 method = "equal", uncertainty = "delta_mixture")$predictions
+# Example 3: stacking with future (time-ordered) validation folds
+library(nlrFlow)
+d3 <- data.frame(t = 1:36); d3$y <- 12 * (1 - exp(-0.13 * d3$t)) + 0.1 * sin(d3$t)
+h1 <- nl_fit(y ~ a * (1 - exp(-b * t)), d3, start = list(a = 11, b = 0.12), engine = "nls")
+h2 <- nl_fit(y ~ a * (1 - exp(-b * t)) + c0, d3, start = list(a = 11, b = 0.12, c0 = 0.1), engine = "nls")
+nl_model_average(list(h1 = h1, h2 = h2), method = "stacking", k = 3,
+                 target = "future", time = "t", prespecified = TRUE)$weights
 }

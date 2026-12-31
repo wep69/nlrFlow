@@ -11,12 +11,32 @@
 #' @param group_effects Optional named list whose elements are named parameter-shift vectors for corresponding group labels.
 #' @param seed Random seed.
 #' @return A data frame with predictor, fitted truth, response, and optional group.
+#' @references
+#' Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+#' Analysis and Its Applications}. Wiley.
+#'
+#' Ratkowsky, D. A. (1990). \emph{Handbook of Nonlinear Regression
+#' Models}. Marcel Dekker.
+#'
+#' Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+#' S and S-PLUS}. Springer.
 #' @examples
-#' nl_simulate("gompertz",1:25,c(Asym=18,k=.44,xmid=3.7),sigma=.5,seed=1)
-#' nl_simulate("mitscherlich",c(0,30,60,90,120,180),c(Asym=8,delta=5,k=.025),sigma=.25,hetero_power=.5,seed=2)
-#' nl_simulate("rectangular_hyperbola",c(0,100,300,600,1000,1600),c(Amax=30,alpha=.07,Rd=1.2),sigma=.6,distribution="student",seed=3)
-#' # Group-specific parameter shifts are explicit and auditable.
-#' nl_simulate("gompertz",rep(1:10,2),c(Asym=18,k=.4,xmid=4),group=rep(c("Control","Stress"),each=10),group_effects=list(Stress=c(Asym=-3,k=-.05)),seed=4)
+#' # Example 1: Gompertz growth with Gaussian noise
+#' library(nlrFlow)
+#' nl_simulate("gompertz", 1:25, c(Asym = 18, k = .44, xmid = 3.7),
+#'             sigma = .5, seed = 1)
+#' # Example 2: Mitscherlich fertilizer response, heteroscedastic noise
+#' library(nlrFlow)
+#' nl_simulate("mitscherlich", c(0, 30, 60, 90, 120, 180),
+#'             c(Asym = 8, delta = 5, k = .025), sigma = .25,
+#'             hetero_power = .5, seed = 2)
+#' # Example 3: grouped growth, explicit parameter shifts, Student-t noise
+#' library(nlrFlow)
+#' nl_simulate("gompertz", rep(1:10, 2), c(Asym = 18, k = .4, xmid = 4),
+#'             sigma = .6, distribution = "student",
+#'             group = rep(c("Control", "Stress"), each = 10),
+#'             group_effects = list(Stress = c(Asym = -3, k = -.05)),
+#'             seed = 4)
 #' @export
 nl_simulate <- function(model,x,parameters,sigma=1,distribution=c("gaussian","student"),hetero_power=0,group=NULL,group_effects=NULL,seed=20260817) {
   .nl_with_seed(seed, {

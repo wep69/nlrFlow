@@ -116,10 +116,32 @@
 #' @param check_packages Logical; also test required Julia packages.
 #' @details Windows execution aliases that cannot be read or have zero bytes are not accepted; set JULIA or julia= to the real binary. A package probe requires Project.toml and Manifest.toml, takes the cooperative environment lock, and does not establish scientific validity. Timeouts are configurable via \code{options(nlrFlow.julia_probe_timeout = 120)}.
 #' @return A logical value with diagnostic attributes.
+#' @references
+#' Bezanson, J., Edelman, A., Karpinski, S. and Shah, V. B. (2017).
+#' Julia: A fresh approach to numerical computing.
+#' \emph{SIAM Review}, 59(1), 65--98. \doi{10.1137/141000671}
+#'
+#' Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl: A performant
+#' and feature-rich ecosystem for solving differential equations in Julia.
+#' \emph{Journal of Open Research Software}, 5(1), 15.
+#' \doi{10.5334/jors.151}
 #' @examples
+#' # Example 1: probe for a Julia executable only (no package import)
+#' library(nlrFlow)
 #' nl_sciml_available(check_packages = FALSE)
-#' attr(nl_sciml_available(check_packages = FALSE), "julia")
-#' is.logical(nl_sciml_available(check_packages = FALSE))
+#' # Example 2: an explicit nonexistent executable is reported, not assumed
+#' library(nlrFlow)
+#' ok <- nl_sciml_available(julia = "definitely-not-julia-xyz",
+#'                          check_packages = FALSE)
+#' ok
+#' attr(ok, "note")
+#' # Example 3: full probe including Julia packages (declared, may be slow)
+#' library(nlrFlow)
+#' spec <- nl_sciml_setup(install = FALSE)
+#' spec$packages
+#' \dontrun{
+#' nl_sciml_available(check_packages = TRUE)
+#' }
 #' @export
 nl_sciml_available <- function(julia = NULL, check_packages = FALSE) {
   exe <- .nl_sciml_julia(julia); ok <- .nl_sciml_executable_ok(exe)
@@ -144,10 +166,26 @@ nl_sciml_available <- function(julia = NULL, check_packages = FALSE) {
 #'
 #' Returns the Julia packages used by blocks 68--74 and their roles.
 #' @return A data frame.
+#' @references
+#' Bezanson, J., Edelman, A., Karpinski, S. and Shah, V. B. (2017).
+#' Julia: A fresh approach to numerical computing.
+#' \emph{SIAM Review}, 59(1), 65--98. \doi{10.1137/141000671}
+#'
+#' Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl: A performant
+#' and feature-rich ecosystem for solving differential equations in Julia.
+#' \emph{Journal of Open Research Software}, 5(1), 15.
+#' \doi{10.5334/jors.151}
 #' @examples
+#' # Example 1: full backend map (blocks 68-74 and their roles)
+#' library(nlrFlow)
 #' nl_sciml_info()
+#' # Example 2: packages for a single block
+#' library(nlrFlow)
 #' subset(nl_sciml_info(), block == 69)
-#' subset(nl_sciml_info(), grepl("design|control", role, ignore.case = TRUE))
+#' # Example 3: packages whose role mentions design or control
+#' library(nlrFlow)
+#' subset(nl_sciml_info(),
+#'        grepl("design|control", role, ignore.case = TRUE))
 #' @export
 nl_sciml_info <- function() {
   data.frame(
@@ -172,10 +210,30 @@ nl_sciml_info <- function() {
 #' @param env_dir Directory for the dedicated Julia environment.
 #' @details The default environment respects NLRFLOW_JULIA_PROJECT. First installation resolves dependencies together. Existing Project.toml and Manifest.toml are instantiated, not deliberately updated, with hashes checked. Use the Julia version recorded in the manifest; incomplete environments are rejected. No certified lock is bundled.
 #' @return A setup report.
+#' @references
+#' Bezanson, J., Edelman, A., Karpinski, S. and Shah, V. B. (2017).
+#' Julia: A fresh approach to numerical computing.
+#' \emph{SIAM Review}, 59(1), 65--98. \doi{10.1137/141000671}
+#'
+#' Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl: A performant
+#' and feature-rich ecosystem for solving differential equations in Julia.
+#' \emph{Journal of Open Research Software}, 5(1), 15.
+#' \doi{10.5334/jors.151}
 #' @examples
+#' # Example 1: reproducible setup specification only (nothing installed)
+#' library(nlrFlow)
 #' nl_sciml_setup(install = FALSE)
-#' nl_sciml_setup(FALSE)$packages
-#' nl_sciml_setup(FALSE)$environment
+#' # Example 2: Julia packages the SciML layer would use
+#' library(nlrFlow)
+#' nl_sciml_setup(install = FALSE)$packages
+#' # Example 3: specification for a dedicated environment directory;
+#' # actual installation is declared in dontrun (needs Julia)
+#' library(nlrFlow)
+#' env <- file.path(tempdir(), "nlr-sciml-env")
+#' nl_sciml_setup(install = FALSE, env_dir = env)$environment
+#' \dontrun{
+#' nl_sciml_setup(install = TRUE, env_dir = env)
+#' }
 #' @export
 nl_sciml_setup <- function(install = FALSE, julia = NULL,
                            env_dir = .nl_sciml_project()) {
@@ -241,11 +299,35 @@ nl_sciml_setup <- function(install = FALSE, julia = NULL,
 #' @param nonnegative State names for a sampled-grid nonnegativity diagnostic (not a constraint on the solver).
 #' @details Temporal validation is conditional on a single initial observed state, fixed hyperparameters and supplied future covariates. Training loss, interpolation and state scaling use only the training prefix. No test observation resets the trajectory. Inspect `temporal_validation` for state-specific metrics and physical flags; no independent-trajectory generalization or uncertainty is established. UDEs with holdout additionally return mechanism-only predictions.
 #' @return An `nlr_neural_ode` object or an `nlr_sciml_spec` in dry-run mode.
+#' @references
+#' Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. (2018).
+#' Neural ordinary differential equations. *Advances in Neural
+#' Information Processing Systems*, 31.
+#'
+#' Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl -- a
+#' performant and feature-rich ecosystem for solving differential equations
+#' in Julia. *Journal of Open Research Software*, 5, 15.
 #' @examples
-#' # Contract demonstration: dry_run does not train or validate a model.
-#' d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_neural_ode(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),dry_run=TRUE)
-#' d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);nl_neural_ode(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),dry_run=TRUE)
-#' d<-subset(nl_data("sciml_physiology_dynamic"),plant_id==unique(nl_data("sciml_physiology_dynamic")$plant_id)[1]);nl_neural_ode(d,"hour",c("A_umol_CO2_m2_s","gs_mol_H2O_m2_s"),c("PAR_umol_m2_s","VPD_kPa","leaf_temperature_C","soil_water_rel"),dry_run=TRUE)
+#' # Example 1: fruit growth with temperature/water covariates (dry run: specification only, no Julia training)
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fruit_growth"),
+#'             fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+#' nl_neural_ode(d, "day_after_set", "fruit_mass_g",
+#'               c("temperature_C", "soil_water_rel"), dry_run = TRUE)
+#' # Example 2: crop biomass with four forcing covariates (dry run)
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_crop_growth"),
+#'             plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+#' nl_neural_ode(d, "day", "biomass_g_m2",
+#'               c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel", "nitrogen_rel"),
+#'               dry_run = TRUE)
+#' # Example 3: two coupled physiological states (dry run)
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_physiology_dynamic"),
+#'             plant_id == unique(nl_data("sciml_physiology_dynamic")$plant_id)[1])
+#' nl_neural_ode(d, "hour", c("A_umol_CO2_m2_s", "gs_mol_H2O_m2_s"),
+#'               c("PAR_umol_m2_s", "VPD_kPa", "leaf_temperature_C", "soil_water_rel"),
+#'               dry_run = TRUE)
 #' @export
 nl_neural_ode <- function(data,time,states,covariates=character(),hidden=c(16,16),activation="tanh",
                           maxiters=500,learning_rate=.01,weight_decay=0,refine=TRUE,seed=20260817,
@@ -310,11 +392,68 @@ nl_neural_ode <- function(data,time,states,covariates=character(),hidden=c(16,16
 #' @param nonnegative State names for a sampled-grid nonnegativity diagnostic (not a constraint on the solver).
 #' @details Temporal validation is conditional on a single initial observed state, fixed hyperparameters and supplied future covariates. Training loss, interpolation and state scaling use only the training prefix. No test observation resets the trajectory. Inspect `temporal_validation` for state-specific metrics and physical flags; no independent-trajectory generalization or uncertainty is established. UDEs with holdout additionally return mechanism-only predictions.
 #' @return An `nlr_ude` object or dry-run specification.
+#' @references
+#' Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. K. (2018).
+#' Neural ordinary differential equations. \emph{Advances in Neural
+#' Information Processing Systems}, 31, 6572--6583.
+#'
+#' Rackauckas, C. et al. (2020). Universal differential equations for
+#' scientific machine learning. arXiv:2001.04385.
+#'
+#' Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019).
+#' Physics-informed neural networks: A deep learning framework for solving
+#' forward and inverse problems involving nonlinear partial differential
+#' equations. \emph{Journal of Computational Physics}, 378, 686--707.
+#' \doi{10.1016/j.jcp.2018.10.045}
 #' @examples
-#' # Contract demonstration: dry_run does not train or validate a model.
-#' d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),dry_run=TRUE)
-#' d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_ude(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),template="fruit_growth",known_parameters=c(r=.2,K=200),dry_run=TRUE)
-#' d<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);nl_ude(d,"day",c("plant_N_g_m2","soil_mineral_N_mg_kg"),c("temperature_C","soil_water_rel"),template="nitrogen_uptake",known_parameters=c(vmax=.08,Km=20),dry_run=TRUE)
+#' # Example 1: crop-growth RUE template, dry-run specification only
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_crop_growth"),
+#'             plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+#' nl_ude(d, "day", "biomass_g_m2",
+#'        c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel",
+#'          "nitrogen_rel"),
+#'        template = "crop_growth_rue",
+#'        known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10,
+#'                             respiration = .01),
+#'        dry_run = TRUE)
+#' \dontrun{
+#' # Actual training needs the Julia/SciML backend.
+#' nl_ude(d, "day", "biomass_g_m2",
+#'        c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel",
+#'          "nitrogen_rel"),
+#'        template = "crop_growth_rue",
+#'        known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10,
+#'                             respiration = .01))
+#' }
+#' # Example 2: fruit-growth template, dry-run specification only
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fruit_growth"),
+#'             fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+#' nl_ude(d, "day_after_set", "fruit_mass_g",
+#'        c("temperature_C", "soil_water_rel"),
+#'        template = "fruit_growth",
+#'        known_parameters = c(r = .2, K = 200), dry_run = TRUE)
+#' \dontrun{
+#' nl_ude(d, "day_after_set", "fruit_mass_g",
+#'        c("temperature_C", "soil_water_rel"),
+#'        template = "fruit_growth",
+#'        known_parameters = c(r = .2, K = 200))
+#' }
+#' # Example 3: nitrogen-uptake template with two states, dry-run only
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fertility_dynamic"),
+#'             plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+#' nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+#'        c("temperature_C", "soil_water_rel"),
+#'        template = "nitrogen_uptake",
+#'        known_parameters = c(vmax = .08, Km = 20), dry_run = TRUE)
+#' \dontrun{
+#' nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+#'        c("temperature_C", "soil_water_rel"),
+#'        template = "nitrogen_uptake",
+#'        known_parameters = c(vmax = .08, Km = 20))
+#' }
 #' @export
 nl_ude <- function(data,time,states,covariates=character(),template=c("generic","crop_growth_rue","fruit_growth","nitrogen_uptake","soil_carbon"),
                    known_parameters=numeric(),known_rhs=NULL,neural_scale=1,hidden=c(16,16),maxiters=600,
@@ -361,11 +500,35 @@ nl_ude <- function(data,time,states,covariates=character(),template=c("generic",
 #' @param audit_points NULL (sampled diagnostics only) or integer >= 11: dense time-grid audit against a conventional ODE solver, with separate initial, physics, data and balance errors. Not external validation.
 #' @details Richards is a depth-semidiscretized ODE with prescribed surface influx, ET sink and free drainage; no generic PDE or inverse fit. Diagnostics are not training losses or certified physical constraints.
 #' @return An `nlr_pinn` object or dry-run specification.
+#' @references
+#' Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019). Physics-informed
+#' neural networks: a deep learning framework for solving forward and
+#' inverse problems involving nonlinear partial differential equations.
+#' *Journal of Computational Physics*, 378, 686--707.
+#'
+#' van Genuchten, M. Th. (1980). A closed-form equation for predicting the
+#' hydraulic conductivity of unsaturated soils. *Soil Science Society
+#' of America Journal*, 44, 892--898.
 #' @examples
-#' # Contract demonstration: dry_run does not train or validate a model.
-#' s<-nl_data("sciml_soil_water");nl_pinn(s,"richards_1d","day","theta_cm3_cm3",depth="depth_cm",covariates=c("rain_mm_d","ET0_mm_d"),parameters=c(theta_r=.06,theta_s=.46,alpha=.035,n=1.55,Ks=12),dry_run=TRUE)
-#' f<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_pinn(f,"logistic_growth","day_after_set","fruit_mass_g",parameters=c(r=.2,K=200),dry_run=TRUE)
-#' n<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);nl_pinn(n,"first_order_nutrient","day","plant_N_g_m2",parameters=c(k=.08,K=18),dry_run=TRUE)
+#' # Example 1: 1-D Richards soil-water problem (dry run: specification only, no Julia training)
+#' library(nlrFlow)
+#' s <- nl_data("sciml_soil_water")
+#' nl_pinn(s, "richards_1d", "day", "theta_cm3_cm3", depth = "depth_cm",
+#'         covariates = c("rain_mm_d", "ET0_mm_d"),
+#'         parameters = c(theta_r = 0.06, theta_s = 0.46, alpha = 0.035, n = 1.55, Ks = 12),
+#'         dry_run = TRUE)
+#' # Example 2: logistic fruit growth template (dry run)
+#' library(nlrFlow)
+#' f <- subset(nl_data("sciml_fruit_growth"),
+#'             fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+#' nl_pinn(f, "logistic_growth", "day_after_set", "fruit_mass_g",
+#'         parameters = c(r = 0.2, K = 200), dry_run = TRUE)
+#' # Example 3: first-order nutrient template (dry run)
+#' library(nlrFlow)
+#' n <- subset(nl_data("sciml_fertility_dynamic"),
+#'             plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+#' nl_pinn(n, "first_order_nutrient", "day", "plant_N_g_m2",
+#'         parameters = c(k = 0.08, K = 18), dry_run = TRUE)
 #' @export
 nl_pinn <- function(data,problem=c("richards_1d","logistic_growth","first_order_nutrient"),time,response,depth=NULL,
                     covariates=character(),parameters=numeric(),estimate_parameters=FALSE,hidden=c(24,24),maxiters=1500,
@@ -414,11 +577,38 @@ nl_pinn <- function(data,problem=c("richards_1d","logistic_growth","first_order_
 #' @param threshold Relative neural contribution used to flag important regions.
 #' @details The summary is an unweighted arithmetic mean across sampled rows within each state. It is not a time-integrated contribution, and opposing components may cancel in the total derivative. A zero denominator is protected by machine epsilon. For time-weighted contributions, cancellation and partition-specific summaries see nl_sciml_interpret(). Neither function identifies a causal mechanism.
 #' @return An `nlr_missing_physics` object.
+#' @references
+#' Rackauckas C, Ma Y, Martensen J, Warner C, Zubov K, Supekar R, Skinner D,
+#' Ramadhan A, Edelman A (2020) Universal Differential Equations for
+#' Scientific Machine Learning. arXiv:2001.04385. Brunton SL, Proctor JL,
+#' Kutz JN (2016) Discovering Governing Equations from Data by Sparse
+#' Identification of Nonlinear Dynamical Systems. Proceedings of the National
+#' Academy of Sciences 113(15):3932-3937. doi:10.1073/pnas.1517384113.
 #' @examples
-#' # Synthetic diagnostic fixtures, not evidence from fitted scientific models.
-#' fake1<-structure(list(decomposition=data.frame(time=0:2,state="biomass",known=c(2,2,1),neural=c(.2,.6,.1),total=c(2.2,2.6,1.1))),class="nlr_ude");nl_missing_physics(fake1)
-#' fake2<-structure(list(decomposition=data.frame(time=0:2,state="fruit",known=c(3,2,1),neural=c(.1,-.2,.5),total=c(3.1,1.8,1.5))),class="nlr_ude");nl_missing_physics(fake2,threshold=.15)
-#' fake3<-structure(list(decomposition=data.frame(time=0:2,state=c("plantN","plantN","plantN"),known=c(.5,.4,.3),neural=c(.3,.1,.05),total=c(.8,.5,.35))),class="nlr_ude");nl_missing_physics(fake3,"plantN")
+#' # Synthetic diagnostic fixtures, not evidence from fitted scientific
+#' # models.
+#' # Example 1: biomass state, small neural correction
+#' library(nlrFlow)
+#' fake1 <- structure(list(decomposition=data.frame(
+#'                      time=0:2, state="biomass", known=c(2, 2, 1),
+#'                      neural=c(.2, .6, .1), total=c(2.2, 2.6, 1.1))),
+#'                    class="nlr_ude")
+#' nl_missing_physics(fake1)
+#' # Example 2: fruit state with sign-changing correction, lower threshold
+#' library(nlrFlow)
+#' fake2 <- structure(list(decomposition=data.frame(
+#'                      time=0:2, state="fruit", known=c(3, 2, 1),
+#'                      neural=c(.1, -.2, .5), total=c(3.1, 1.8, 1.5))),
+#'                    class="nlr_ude")
+#' nl_missing_physics(fake2, threshold=.15)
+#' # Example 3: single named state selected from the decomposition
+#' library(nlrFlow)
+#' fake3 <- structure(list(decomposition=data.frame(
+#'                      time=0:2, state=c("plantN", "plantN", "plantN"),
+#'                      known=c(.5, .4, .3), neural=c(.3, .1, .05),
+#'                      total=c(.8, .5, .35))),
+#'                    class="nlr_ude")
+#' nl_missing_physics(fake3, "plantN")
 #' @export
 nl_missing_physics <- function(object,state=NULL,threshold=.25) {
   if(!is.numeric(threshold)||length(threshold)!=1L||!is.finite(threshold)||threshold<0||threshold>1)stop("threshold must be between 0 and 1.",call.=FALSE)
@@ -450,11 +640,60 @@ nl_missing_physics <- function(object,state=NULL,threshold=.25) {
 #' @param dry_run Return specification only.
 #' @param validation_after Optional finite time cutoff for symbolic search. Defaults to the source UDE training boundary when available. Validation measures fidelity to the neural correction, not the biological mechanism.
 #' @return An `nlr_ude_discovery` object or dry-run specification.
+#' @references
+#' Rackauckas, C. et al. (2020). Universal differential equations for
+#' scientific machine learning. arXiv:2001.04385.
+#'
+#' Cranmer, M. (2023). Interpretable machine learning for science with
+#' PySR and SymbolicRegression.jl. arXiv:2305.01582.
+#'
+#' Schmidt, M. and Lipson, H. (2009). Distilling free-form natural laws
+#' from experimental data. \emph{Science}, 324(5923), 81--85.
+#' \doi{10.1126/science.1165893}
 #' @examples
-#' # Contract demonstration: dry_run does not train or validate a model.
-#' d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);u<-nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),dry_run=TRUE);nl_ude_discover(u,c("nitrogen_rel","soil_water_rel"),dry_run=TRUE)
-#' d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);u<-nl_ude(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),template="fruit_growth",known_parameters=c(r=.2,K=200),dry_run=TRUE);nl_ude_discover(u,c("temperature_C","soil_water_rel"),dry_run=TRUE)
-#' d<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);u<-nl_ude(d,"day",c("plant_N_g_m2","soil_mineral_N_mg_kg"),c("temperature_C","soil_water_rel"),template="nitrogen_uptake",known_parameters=c(vmax=.08,Km=20),dry_run=TRUE);nl_ude_discover(u,c("temperature_C","soil_water_rel"),state="plant_N_g_m2",dry_run=TRUE)
+#' # Example 1: crop-growth UDE correction, dry-run specification only
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_crop_growth"),
+#'             plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+#' u <- nl_ude(d, "day", "biomass_g_m2",
+#'             c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel",
+#'               "nitrogen_rel"),
+#'             template = "crop_growth_rue",
+#'             known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10,
+#'                                  respiration = .01),
+#'             dry_run = TRUE)
+#' nl_ude_discover(u, c("nitrogen_rel", "soil_water_rel"), dry_run = TRUE)
+#' \dontrun{
+#' # Symbolic search on a trained UDE needs Julia/SymbolicRegression.jl.
+#' nl_ude_discover(u, c("nitrogen_rel", "soil_water_rel"))
+#' }
+#' # Example 2: fruit-growth UDE correction, dry-run specification only
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fruit_growth"),
+#'             fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+#' u <- nl_ude(d, "day_after_set", "fruit_mass_g",
+#'             c("temperature_C", "soil_water_rel"),
+#'             template = "fruit_growth",
+#'             known_parameters = c(r = .2, K = 200), dry_run = TRUE)
+#' nl_ude_discover(u, c("temperature_C", "soil_water_rel"),
+#'                 dry_run = TRUE)
+#' \dontrun{
+#' nl_ude_discover(u, c("temperature_C", "soil_water_rel"))
+#' }
+#' # Example 3: nitrogen-uptake UDE, one named state, dry-run only
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fertility_dynamic"),
+#'             plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+#' u <- nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+#'             c("temperature_C", "soil_water_rel"),
+#'             template = "nitrogen_uptake",
+#'             known_parameters = c(vmax = .08, Km = 20), dry_run = TRUE)
+#' nl_ude_discover(u, c("temperature_C", "soil_water_rel"),
+#'                 state = "plant_N_g_m2", dry_run = TRUE)
+#' \dontrun{
+#' nl_ude_discover(u, c("temperature_C", "soil_water_rel"),
+#'                 state = "plant_N_g_m2")
+#' }
 #' @export
 nl_ude_discover <- function(object,predictors,state=NULL,niterations=200,binary_operators=c("+","-","*","/"),
                             unary_operators=c("exp","log","sqrt"),maxsize=18,seed=20260817,
@@ -484,11 +723,49 @@ nl_ude_discover <- function(object,predictors,state=NULL,niterations=200,binary_
 #' @param thresholds Named thresholds for `rmse_ratio`, `physics_loss`, and `neural_fraction`.
 #' @param seed_fits Optional list of repeated fits from different seeds.
 #' @return An `nlr_sciml_diagnostics` object.
+#' @references
+#' Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. K. (2018).
+#' Neural ordinary differential equations. \emph{Advances in Neural
+#' Information Processing Systems}, 31, 6572--6583.
+#'
+#' Rackauckas, C. et al. (2020). Universal differential equations for
+#' scientific machine learning. arXiv:2001.04385.
+#'
+#' Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019).
+#' Physics-informed neural networks: A deep learning framework for solving
+#' forward and inverse problems involving nonlinear partial differential
+#' equations. \emph{Journal of Computational Physics}, 378, 686--707.
+#' \doi{10.1016/j.jcp.2018.10.045}
 #' @examples
-#' # Synthetic diagnostic fixtures, not evidence from fitted scientific models.
-#' f1<-structure(list(predictions=data.frame(time=0:2,y_observed=c(1,2,3),y_predicted=c(1.1,2.1,2.9)),time="time",states="y",training=data.frame(iteration=1:3,loss=c(1,.2,.05))),class="nlr_neural_ode");nl_sciml_diagnose(f1)
-#' f2<-structure(list(predictions=data.frame(time=0:2,y_observed=c(1,2,3),y_predicted=c(1,2,3)),time="time",states="y",training=data.frame(iteration=1:2,loss=c(.2,.02)),decomposition=data.frame(known=c(1,1,1),neural=c(.1,.2,.1))),class="nlr_ude");nl_sciml_diagnose(f2)
-#' f3<-structure(list(predictions=data.frame(time=0:2,y_observed=c(1,2,3),y_predicted=c(1,2.2,2.8)),time="time",states="y",diagnostics=data.frame(metric="physics_loss",value=.01)),class="nlr_pinn");nl_sciml_diagnose(f3)
+#' # Example 1: synthetic Neural ODE fixture (not a fitted scientific model)
+#' library(nlrFlow)
+#' f1 <- structure(list(
+#'   predictions = data.frame(time = 0:2, y_observed = c(1, 2, 3),
+#'                            y_predicted = c(1.1, 2.1, 2.9)),
+#'   time = "time", states = "y",
+#'   training = data.frame(iteration = 1:3, loss = c(1, .2, .05))),
+#'   class = "nlr_neural_ode")
+#' nl_sciml_diagnose(f1)
+#' # Example 2: synthetic UDE fixture with known/neural decomposition
+#' library(nlrFlow)
+#' f2 <- structure(list(
+#'   predictions = data.frame(time = 0:2, y_observed = c(1, 2, 3),
+#'                            y_predicted = c(1, 2, 3)),
+#'   time = "time", states = "y",
+#'   training = data.frame(iteration = 1:2, loss = c(.2, .02)),
+#'   decomposition = data.frame(known = c(1, 1, 1),
+#'                              neural = c(.1, .2, .1))),
+#'   class = "nlr_ude")
+#' nl_sciml_diagnose(f2)
+#' # Example 3: synthetic PINN fixture with a physics-loss diagnostic
+#' library(nlrFlow)
+#' f3 <- structure(list(
+#'   predictions = data.frame(time = 0:2, y_observed = c(1, 2, 3),
+#'                            y_predicted = c(1, 2.2, 2.8)),
+#'   time = "time", states = "y",
+#'   diagnostics = data.frame(metric = "physics_loss", value = .01)),
+#'   class = "nlr_pinn")
+#' nl_sciml_diagnose(f3)
 #' @export
 nl_sciml_diagnose <- function(object,thresholds=c(rmse_ratio=.20,physics_loss=.05,neural_fraction=.50),seed_fits=NULL) {
   if(inherits(object,"nlr_sciml_spec"))stop("Diagnostics require an executed fit, not dry_run=TRUE.",call.=FALSE)
@@ -525,12 +802,38 @@ nl_sciml_diagnose <- function(object,thresholds=c(rmse_ratio=.20,physics_loss=.0
 #' @param state State to compare; required for multi-state trajectories. NULL uses the sole state.
 #' @param min_distance Minimum spacing between selected times.
 #' @return An `nlr_dynamic_design` object.
+#' @references
+#' Box GEP, Hill WJ (1967) Discrimination Among Mechanistic Models.
+#' Technometrics 9(1):57-71. Fedorov VV (1972) Theory of Optimal Experiments.
+#' Academic Press, New York. Atkinson AC, Donev AN, Tobias RD (2007) Optimum
+#' Experimental Designs, with SAS. Oxford University Press.
 #' @examples
-#' # Synthetic diagnostic fixtures, not evidence from fitted scientific models.
-#' x<-data.frame(time=seq(0,30,by=3),fruit_mass_g=seq(5,190,length.out=11));fake<-structure(list(predictions=data.frame(time=x$time,fruit_mass_g_predicted=x$fruit_mass_g),time="time",states="fruit_mass_g"),class="nlr_neural_ode");nl_dynamic_design(fake,0:30,3)
-#' x<-data.frame(time=0:20,y_predicted=(0:20)^2);fake<-structure(list(predictions=x,time="time",states="y"),class="nlr_ude");nl_dynamic_design(fake,0:20,4,criterion="curvature")
-#' a<-structure(list(predictions=data.frame(time=0:20,y_predicted=0:20),time="time",states="y"),class="nlr_neural_ode");b<-structure(list(predictions=data.frame(time=0:20,y_predicted=(0:20)^1.15),time="time",states="y"),class="nlr_neural_ode");nl_dynamic_design(list(a,b),0:20,3,criterion="discrimination")
-#' t<-c(1,2,4,8);nl_dynamic_design(NULL,t,2,criterion="information",sensitivities=cbind(1-exp(-.4*t),2*t*exp(-.4*t)),prior_precision=diag(.1,2))
+#' # Synthetic diagnostic fixtures, not evidence from fitted scientific
+#' # models.
+#' # Example 1: curvature criterion on a single executed-model fixture
+#' library(nlrFlow)
+#' x <- data.frame(time=seq(0, 30, by=3),
+#'                 fruit_mass_g=seq(5, 190, length.out=11))
+#' fake <- structure(list(predictions=data.frame(
+#'                     time=x$time, fruit_mass_g_predicted=x$fruit_mass_g),
+#'                   time="time", states="fruit_mass_g"),
+#'                   class="nlr_neural_ode")
+#' nl_dynamic_design(fake, 0:30, 3)
+#' # Example 2: discrimination criterion between two competing fixtures
+#' library(nlrFlow)
+#' a <- structure(list(predictions=data.frame(time=0:20,
+#'                     y_predicted=0:20),
+#'                     time="time", states="y"), class="nlr_neural_ode")
+#' b <- structure(list(predictions=data.frame(time=0:20,
+#'                     y_predicted=(0:20)^1.15),
+#'                     time="time", states="y"), class="nlr_neural_ode")
+#' nl_dynamic_design(list(a, b), 0:20, 3, criterion="discrimination")
+#' # Example 3: information criterion from sensitivities, no fitted object
+#' library(nlrFlow)
+#' t <- c(1, 2, 4, 8)
+#' nl_dynamic_design(NULL, t, 2, criterion="information",
+#'                   sensitivities=cbind(1-exp(-.4*t), 2*t*exp(-.4*t)),
+#'                   prior_precision=diag(.1, 2))
 #' @export
 nl_dynamic_design <- function(object,candidates,n_points=3,criterion=c("curvature","discrimination","uncertainty","information"),min_distance=0,dimension=c("time","depth"),sensitivities=NULL,observation_sd=1,prior_precision=NULL,state=NULL) {
   dimension<-match.arg(dimension);criterion<-match.arg(criterion)
@@ -603,11 +906,45 @@ nl_dynamic_design <- function(object,candidates,n_points=3,criterion=c("curvatur
 #' @param output_dir Parent directory for a unique execution subdirectory.
 #' @param dry_run Return specification only.
 #' @return An `nlr_dynamic_control` object or dry-run specification.
+#' @references
+#' Betts, J. T. (2010). Practical Methods for Optimal Control and Estimation
+#' Using Nonlinear Programming (2nd ed.). SIAM.
+#'
+#' Ramsay, J. O., Hooker, G., Campbell, D. and Cao, J. (2007). Parameter
+#' estimation for differential equations: A generalized smoothing approach.
+#' Journal of the Royal Statistical Society, Series B, 69, 741-796.
 #' @examples
-#' # Contract demonstration: dry_run does not train or validate a model.
-#' d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);u<-nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),dry_run=TRUE);nl_control(u,"soil_water_rel",seq(0,98,14),.4,1,"biomass_g_m2",dry_run=TRUE)
-#' d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);u<-nl_ude(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),template="fruit_growth",known_parameters=c(r=.2,K=200),dry_run=TRUE);nl_control(u,"soil_water_rel",seq(0,30,5),.45,.95,"fruit_mass_g",dry_run=TRUE)
-#' d<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);u<-nl_ude(d,"day",c("plant_N_g_m2","soil_mineral_N_mg_kg"),c("temperature_C","soil_water_rel"),template="nitrogen_uptake",known_parameters=c(vmax=.08,Km=20),dry_run=TRUE);nl_control(u,"soil_water_rel",seq(0,84,14),.4,.95,"plant_N_g_m2",dry_run=TRUE)
+#' # Example 1: crop-growth dry run; no model is trained or validated.
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_crop_growth"),
+#'             plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+#' u <- nl_ude(d, "day", "biomass_g_m2",
+#'             c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel", "nitrogen_rel"),
+#'             template = "crop_growth_rue",
+#'             known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10, respiration = 0.01),
+#'             dry_run = TRUE)
+#' nl_control(u, "soil_water_rel", seq(0, 98, 14), 0.4, 1, "biomass_g_m2",
+#'            dry_run = TRUE)$mode
+#'
+#' # Example 2: fruit-growth dry run with a shorter control horizon.
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fruit_growth"),
+#'             fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+#' u <- nl_ude(d, "day_after_set", "fruit_mass_g",
+#'             c("temperature_C", "soil_water_rel"), template = "fruit_growth",
+#'             known_parameters = c(r = 0.2, K = 200), dry_run = TRUE)
+#' nl_control(u, "soil_water_rel", seq(0, 30, 5), 0.45, 0.95, "fruit_mass_g",
+#'            dry_run = TRUE)$mode
+#'
+#' # Example 3: nitrogen-uptake dry run with two state variables.
+#' library(nlrFlow)
+#' d <- subset(nl_data("sciml_fertility_dynamic"),
+#'             plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+#' u <- nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+#'             c("temperature_C", "soil_water_rel"), template = "nitrogen_uptake",
+#'             known_parameters = c(vmax = 0.08, Km = 20), dry_run = TRUE)
+#' nl_control(u, "soil_water_rel", seq(0, 84, 14), 0.4, 0.95, "plant_N_g_m2",
+#'            dry_run = TRUE)$mode
 #' @export
 nl_control <- function(object,control_covariate,control_times,lower,upper,target_state,input_penalty=.01,initial=NULL,maxiters=300,julia=NULL,output_dir=NULL,dry_run=FALSE) {
   if(!inherits(object,c("nlr_neural_ode","nlr_ude","nlr_sciml_spec")))stop("object must be a Neural ODE/UDE fit or dry-run specification.",call.=FALSE)

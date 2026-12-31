@@ -1,3 +1,346 @@
+# nlrFlow 1.1.0
+
+Consolidacao das Fases B-G (dev 1.0.2.9001-9006) mais o fechamento
+da Fase H, publicada na main; tag/release, site e CRAN sao
+portoes separados. API existente preservada (argumentos novos somente ao
+final das assinaturas, defaults anteriores intactos); unicos exports novos
+`tidy()`/`glance()` (100 -> 102). Recomendacoes da auditoria: 10
+incorporadas, 26 adaptadas definitivamente sem quebrar a API, 15 ja
+feitas, 2 rejeitadas, 2 adiadas (reclassificacao da Fase A).
+
+* Motores opt-in em Suggests (`gslnls`, `nlsr`, `drcte`) e modelos novos
+  no registro (24 -> 27: `beta_yin`, `unified_richards`,
+  `unified_gompertz`), sem novos exports.
+* Bootstrap: REB 0/1/2, parametrico hierarquico, wild `norm`/`gamma`,
+  warm-start e fallback opt-in com falhas contadas e denominador
+  declarado; calibracao por verdade conhecida sem calibracao universal
+  (poucos conglomerados subcobrem).
+* Bayes: Pathfinder/Laplace via cmdstanr, priors por escala declarados
+  pelo usuario, priorsense, k-fold residual, SBC com ecdf/thin/ledger.
+  Motores ausentes = erro claro, rotas NOT RUN declaradas.
+* Interpretacao: classificacao de identificabilidade, abertura de
+  perfil, estimandos nomeados com escala e suporte, extrapolacao
+  sinalizada; intervalos pontuais declarados.
+* Apresentacao padrao mixedFlowR: cor com salvaguardas, alt text e
+  sidecar, spec S7 quando disponivel, tabelas `style = "journal"`,
+  `tidy()`/`glance()` com incerteza rotulada.
+* Manual: tres exemplos discrepantes autossuficientes por funcao
+  exportada (102/102, cenarios auditados em sessao limpa; chamadas a
+  motores ausentes em `\dontrun` declarado com setup executavel) e
+  referencias verificadas nas paginas dos exports, sem DOI inventado.
+* README com cinco exemplos executados e interpretados; cheatsheet
+  102/102 em `inst/cheatsheets/`.
+* Limitacoes declaradas: rotas de motores ausentes NOT RUN; e-mail do
+  DESCRIPTION mantido por decisao de Walter.
+
+# nlrFlow 1.0.2.9006 (development, not consolidated)
+
+Fase D: apresentacao no padrao mixedFlowR, sem quebrar a API existente
+(argumentos novos somente ao final das assinaturas, defaults anteriores
+preservados; `tidy()`/`glance()` sao os dois unicos exports novos,
+100 -> 102, no padrao da Fase D do mixedFlowR). Nada publicado.
+
+* Cor com salvaguardas em `nl_plot()`/`nl_plot_diagnostics()` (e nos
+  adaptadores graficos legados): `color = NULL` e Okabe-Ito; paletas
+  classicas/modernas (`dark2`, `set2`, `paired`, `viridis`, `magma`,
+  `plasma`, `inferno`, `cividis`, `blues`, `reds`, `grey`, divergentes
+  com centro quase branco), cor unica por nome/hex somente para serie
+  unica, ou vetor com uma cor por grupo. Sem reciclagem silenciosa:
+  vetor curto ou cor unica para varios grupos e erro; rampas continuas
+  exigem luminancia monotonica. Cor nunca e a unica codificacao: forma
+  e tipo de linha dos grupos sao mantidos, e o agrupamento grafico nao
+  finge efeito de grupo que o modelo nao inclui (declarado no alt text).
+* Alt text em toda figura de apresentacao, escolha de cor registrada no
+  atributo de auditoria `nlrflow_plot_info`, com spec S7
+  (`nlr_plot_spec`) quando S7 esta instalado; S7 fica em Suggests e,
+  sem ele, os mesmos campos viajam como lista estruturada declarada em
+  `spec_class` (adaptacao: classes publicas nao sao reescritas em S7).
+  `ggplot2::autoplot()` despacha para `nl_plot()` em ajustes.
+  `nl_save_plot()` mantem 600 dpi e grava sidecar `.alt.txt` por padrao
+  (`alt_file = FALSE` desliga).
+* `nl_table(style = "journal")`: apresentacao booktabs com coluna unica
+  `Estimate [CI]`, `digits`/`caption` e notas de incerteza declaradas
+  (atributos `nlrflow_table_notes`/`nlrflow_table_caption`), sem
+  recomputar os numeros canonicos do estilo `plain` (default intacto).
+  Q1 nomeia a classe da revista alvo, nunca um valor de estilo.
+  Renderizadores `tinytable` e `flextable` opt-in em Suggests; ausencia
+  e erro claro, nunca fallback silencioso (neste ambiente ambos estao
+  ausentes: rotas NOT RUN, guardas exercitadas).
+* `tidy()`/`glance()` para ajuste, quantidades derivadas, bootstrap
+  (ledger de falhas contado), diagnosticos, identificabilidade e lista
+  de ajustes, com incerteza rotulada na linha (metodo/nivel viajam com
+  os numeros; intervalos pontuais declarados, nao bandas simultaneas).
+* `nl_capabilities()` ganha duas linhas (`presentation_colour_alt`,
+  `journal_tables_tidy_glance`; 63 no total). Referencias verificadas
+  nas paginas tocadas (Okabe & Ito 2008; Wickham 2016
+  doi:10.1007/978-3-319-24277-4; Bates & Watts 1988
+  doi:10.1002/9780470316757; Wickham 2014 doi:10.18637/jss.v059.i10;
+  Robinson & Hayes 2024 doi:10.32614/CRAN.package.broom; Fear 2005
+  booktabs), sem DOI inventado; tres exemplos discrepantes
+  autossuficientes executados em sessao limpa nas cinco paginas tocadas.
+* Limitacoes declaradas: manual PDF e vignettes nao recompilados;
+  tinytable/flextable/gt ausentes neste ambiente (NOT RUN); e-mail
+  divergente mantido.
+
+# nlrFlow 1.0.2.9005 (development, not consolidated)
+
+Fase C: interpretacao, identificabilidade e estimandos, sem quebrar a API
+(100 exports; `lang` novo somente ao final de `nl_interpret_parameters()`,
+default anterior preservado; demais mudancas sao campos aditivos). Nada
+publicado. Itens 6-7 adaptados definitivamente: organizacao interna em
+camadas e interpretacao nomeada, sem reescrever a API nem trocar classes
+publicas por S7 de uma vez.
+
+* `nl_identify()` ganha `classification`: por parametro,
+  `locally_identified` / `weakly_identified` / `not_locally_identified`,
+  com carga no espaco nulo local, correlacao absoluta maxima, EP relativo
+  e interpretacao declarada (limiares sao telas, nao provas; Wald pode
+  enganar sob identificacao fraca, perfil/bootstrap preferidos).
+* `nl_identify()` ganha `profile_openness`: se o conjunto de perfil ainda
+  esta aberto na borda da grade (`open_on_grid_extend_grid`), a grade deve
+  ser estendida antes de ler um extremo; parametro com perfil aberto e
+  classificado como fracamente identificado.
+* `nl_derive()`: o sumario nomeia cada estimando e sua escala
+  (dicionario interno), sinaliza quantidade fora do suporte de estimacao
+  como extrapolacao e declara que intervalos sao pontuais, nao bandas
+  simultaneas. `t50` continua sendo o ponto medio do intervalo de resposta
+  na grade, nao metade de uma assintota.
+* `nl_interpret_parameters()` ganha colunas `estimand`/`scale`, flag
+  `extrapolation` nos locais caracteristicos e frase de `interpretation`
+  em ingles (default) ou portugues (`lang = "pt"`), declarando que suporte
+  nao estabelece identificabilidade, incerteza, causalidade nem validade
+  biologica.
+* `nl_capabilities()` ganha duas linhas
+  (`identifiability_classification`, `named_estimands_support_flags`;
+  61 no total). Referencias verificadas nas paginas tocadas (Bates &
+  Watts 1988 doi:10.1002/9780470316757; Raue et al. 2009
+  doi:10.1093/bioinformatics/btp358; Ritz et al. 2015
+  doi:10.1371/journal.pone.0146021), sem DOI inventado; tres exemplos
+  discrepantes autossuficientes mantidos nas paginas tocadas.
+* Limitacoes declaradas: classificacao e tela local no ponto ajustado,
+  nao prova global nem causal; limiares (correlacao 0,95/0,99, condicao
+  1e4, carga nula 0,1) sao convencoes declaradas. Manual PDF e vignettes
+  nao recompilados; e-mail divergente mantido.
+
+# nlrFlow 1.0.2.9004 (development, not consolidated)
+
+Fase F: Bayes, sem quebrar a API (100 exports; argumentos novos somente ao
+final das assinaturas, defaults anteriores preservados). Nada publicado.
+Motores opcionais em Suggests (`cmdstanr`, `priorsense`), opt-in; ausencia
+e erro claro, nunca fallback silencioso.
+
+* `nl_bayes()` ganha `algorithm = "pathfinder"` ou `"laplace"` (aproximacoes
+  via backend `cmdstanr` com toolchain CmdStan; diagnosticos MCMC nao se
+  aplicam e a aproximacao fica declarada nos metadados) e
+  `pathfinder_init = TRUE`, que passa o `init = "pathfinder"` nativo para
+  inicializar o NUTS a partir do Pathfinder. Itens 8-9 adaptados: o
+  Laplace/Pathfinder e o do brms/cmdstanr, nao uma reimplementacao.
+* Priors por escala (item 20): `scale_priors` e um data.frame com
+  `parameter`/`scale` fornecidos pelo usuario (e `center`/`multiplier`/
+  `class` opcionais), gerando priors fracamente informativos
+  `normal(center, multiplier*scale)` na escala nativa do coeficiente,
+  fundidos com `prior`. Nenhuma escala e inventada pelo pacote.
+* `nl_bayes_diagnose(sensitivity = "priorsense")` (item 21): sensibilidade
+  power-scaling prior/verossimilhanca via `priorsense::powerscale_sensitivity`
+  (cjs_dist), com interpretacao de conflito prior-verossimilhanca declarada;
+  exige log-prior/log-verossimilhanca nos draws (`save_pars(all = TRUE)`).
+* `nl_bayes_compare(kfold = K)` (item 13): K-fold residual nativo
+  (`brms::kfold`) por modelo, rota declarada quando o Pareto-k do PSIS-LOO
+  permanece nao confiavel; opt-in porque reajusta. Moment matching e reloo
+  ja existiam opt-in (itens 11-12, sem automatismo silencioso).
+* SBC (itens 22-24): tabela `ecdf` de diferencas ECDF com banda simultanea
+  e `plot(..., type = "ecdf_diff")`; `thin_ranks` opt-in registrado (metodos
+  sao pedidos com `n_draws*thin_ranks` draws); metodos podem devolver
+  `ess_tail`/`log_lik` e o ledger registra ESS tail minimo, razao
+  ESS tail/rank maximo (abaixo de 0,5 sinalizado na tela) e log-verossimilhanca
+  conjunta media; `cache_dir` cacheia replicas por digest de callbacks e
+  configuracao. Calibracao com verdade conhecida (400 replicas, metodo
+  exato conjugado vs. controle enviesado; script/tabela em
+  `faseF/calibracao-sbc.R`/`cobertura-sbc.csv` fora do tarball): exato com
+  cobertura de rank 0,980 (massa nula 0,96), nenhum ponto ECDF fora da
+  banda e tela sem desvio; controle deslocado com cobertura 0,518, 77
+  pontos ECDF fora da banda e tela `rank_deviation`.
+* `nl_capabilities()` ganha tres linhas (`pathfinder_laplace_cmdstanr`,
+  `priorsense_sensitivity`, `sbc_ecdf_thin`; 59 no total). Referencias
+  verificadas nas paginas tocadas (Zhang et al. 2022; Gelman et al. 2017;
+  Kallioinen et al. 2024; Vehtari et al. 2017; Talts et al. 2018; Modrak
+  et al. 2025), sem DOI inventado; exemplos discrepantes nas paginas de
+  `nl_bayes`, `nl_bayes_diagnose`, `nl_bayes_compare` (dontrun, motores
+  ausentes) e `nl_sbc` (executavel).
+* Limitacoes declaradas: `brms`, `cmdstanr`/CmdStan e `priorsense` nao
+  estao instalados neste ambiente, logo Pathfinder/Laplace, inicializacao
+  Pathfinder, priorsense, K-fold e a geracao de priors por escala estao
+  NOT RUN aqui; exercitadas foram as guardas, validacoes e o SBC completo.
+  Classes S7 por motor (item 18) nao entraram: os diagnosticos seguem S3
+  com a sensibilidade anexada, sem quebrar metodos publicos.
+
+# nlrFlow 1.0.2.9003 (development, not consolidated)
+
+Fase E: bootstrap e cobertura, sem quebrar a API (100 exports; somente
+`nl_boot()` ganha escolhas e argumentos novos ao final da assinatura,
+defaults anteriores preservados). Nada publicado.
+
+* Novos esquemas em `nl_boot()`: `type = "reb"` (random effect block de
+  Chambers e Chandra 2013, adaptado ao contrato de media fixa NLS: o
+  residuo marginal de cada linha e decomposto em media do conglomerado
+  mais erro dentro do conglomerado, e os dois blocos sao reamostrados
+  independentemente; nao e bootstrap de efeitos aleatorios NLME e
+  componentes de variancia nao sao reajustados) com `reb_type = 0/1/2`
+  (0 bruto; 1 centra e reescala antes de reamostrar; 2 centra e reescala
+  os draws aceitos depois, registrado em `reb_adjustment`) e
+  `type = "parametric_hierarchical"` (intercepto gaussiano de
+  conglomerado mais erros gaussianos de linha, componentes de variancia
+  plug-in por metodo dos momentos dos residuos marginais, declarados em
+  `phase_e_spec`). Ambos exigem `cluster` e aceitam
+  `reb_scale = "identity"` ou `"log"` (decomposicao aditiva em log da
+  resposta, para respostas e ajustados positivos; respostas geradas
+  permanecem positivas).
+* Multiplicadores wild ganham `"norm"` (gaussiano) e `"gamma"` (Gamma
+  centrada de Liu 1988, W = V - 2 com V ~ Gamma(4, 0,5): media zero,
+  variancia um, E[W^3] = 1), alem de rademacher/mammen/webb existentes,
+  em `wild` e `wild_cluster` (com HC2/HC3 ja existentes).
+* `warm_start = TRUE` inicia cada refit nas estimativas do ajuste pai
+  (registrado em `attempts$start_source`); multistart recusa o override
+  e repete a busca registrada.
+* `fallback_engine` opt-in (`"nlsLM"`, `"gslnls"`, `"nlsr"`): tentado uma
+  vez quando o refit primario falha, com aceitacao por identidade de
+  coeficientes, finitude, posto do jacobiano numerico e RSS ponderado,
+  registrado em `attempts$engine_used`/`fallback_used`. Pacote opcional
+  ausente e falha registrada, nunca substituicao silenciosa.
+* Alerta de falhas: `failure_alert = 0.05` (padrao) avisa quando a taxa
+  de replicas falhas excede o limiar; `NULL` desliga o aviso. O ledger
+  continua registrando todas as falhas e os intervalos seguem
+  condicionais aos draws aceitos.
+* Paralelo opt-in `parallel = "future"` (pacotes `future` e
+  `future.apply` em Suggests, adaptacao do item mirai/futurize ao backend
+  futureverse): sementes por replica pre-geradas a partir de `seed`,
+  resultado reproduzivel para a mesma semente e plano, portatil de
+  laptop (multisession, via `workers`) a HPC (planos cluster do
+  usuario). O padrao serial mantem o fluxo RNG anterior.
+* `nl_capabilities()` ganha tres linhas (`reb_bootstrap`,
+  `parametric_hierarchical_bootstrap`, `bootstrap_future_parallel`; 56
+  no total). Referencias verificadas na pagina de `nl_boot` (Chambers e
+  Chandra 2013; Liu 1988; Mammen 1993; Cameron, Gelbach e Miller 2008),
+  sem DOI inventado; tres exemplos discrepantes autossuficientes.
+* Calibracao com verdade conhecida (Mitscherlich Asym=10, k=0,08;
+  intervalos percentil nominais de 95%, R=99; script e tabela em
+  `faseE/calibracao.R`/`cobertura.csv` fora do tarball): desenho iid
+  (60 tentativas) parametrico 0,967/0,967 (Asym/k), casos 0,933/0,950,
+  residual 0,917/0,950, wild gamma 0,883/0,933 (mais estreito e
+  subcobre). Desenho conglomerado (12 conglomerados, 30 tentativas)
+  parametrico hierarquico 0,967/0,933, REB2 0,933/0,933 (mais largo),
+  REB0 0,967/0,867, REB1 0,900/0,867, conglomerados 0,900/0,833 e wild
+  cluster Webb 0,867/0,833. Nao ha calibracao universal: com poucos
+  conglomerados o percentil subcobre, e o erro Monte Carlo e grosseiro
+  (MCSE ate 0,068); nenhuma troca de padrao foi feita a partir desta
+  simulacao.
+* Limitacoes declaradas: REB e parametrico hierarquico sao adaptacoes ao
+  contrato de media fixa (nao NLME); `nlsr` nao estava instalado, de modo
+  que seu fallback foi exercitado so pela guarda/erro claro (NOT RUN o
+  ajuste), enquanto `gslnls` resgatou 4/4 refits falhos no fixture de
+  teste com a GSL local; mirai nao foi adicionado (backend futureverse
+  cobre laptop/HPC com RNG reproduzivel).
+
+# nlrFlow 1.0.2.9002 (development, not consolidated)
+
+Fase G: motores e modelos opt-in, sem quebrar a API (100 exports,
+assinaturas e defaults inalterados). Nada publicado.
+
+* Motores opcionais via o argumento existente `engine=` de `nl_fit()`:
+  `engine = "gslnls"` (GSL trust region, `algorithm`/`loss`/`control` via
+  `...`), `engine = "nlsr"` (Marquardt puro em R, Nash) e
+  `engine = "drcte"` (tempo-ate-evento de germinacao/emergencia). Os tres
+  pacotes entram em Suggests; ausencia gera erro claro e nunca ha fallback
+  silencioso. A identidade do backend (pacote, versao, entrypoint) fica
+  registrada em `backend_record$identity`. `nl_list_engines()` ganha o
+  componente `optional`; o conjunto default nao muda.
+* `gslnls` exige a biblioteca de sistema GSL carregavel em tempo de
+  execucao. Com `loss = "default"` o ajuste entra nos contratos de amostra
+  e covariancia gaussianos; perdas robustas (huber etc.) nao entram no
+  adaptador de covariancia gaussiano (erro explicito) e refits de bootstrap
+  repetem a perda declarada.
+* `nlsr` nao emite certificado de convergencia: `fit_status` permanece
+  `unknown` de forma declarada, e metodos que o objeto nativo nao tem
+  (predict/fitted/residuals/deviance) sao calculados da formula e dos
+  coeficientes registrados; logLik/AIC/BIC/confint sao recusados.
+* Germinacao TTE: `engine = "drcte"` ajusta contagens intervalares
+  (`nSeeds ~ timeBef + timeAf` + covariaveis) pela verossimilhanca nativa
+  de tempo-ate-evento, com `fct` nomeado de `drcte` (loglogistic,
+  lognormal, exponential e variantes Surv) ou de `drcSeedGerm` (TTERF,
+  TTEM, HTE1-3, HTW1-2, HTTEM, HTL, HTnorm etc.), tambem em Suggests.
+  Linhas com `timeAf = Inf` sao as sementes nao germinadas censuradas a
+  direita: sao retidas, nunca descartadas, e registradas em
+  `metadata$censoring`. Nao ha substituicao por minimos quadrados sobre
+  proporcao acumulada. `predict` e a proporcao acumulada nativa do evento;
+  residuals/deviance/logLik/confint sao recusados com orientacao de usar o
+  objeto nativo em `$fit`.
+* Tres modelos novos no registro existente (24 -> 27), sem novos exports:
+  `beta_yin` (crescimento determinado de Yin et al. 2003, forma SSbg4rp
+  reparametrizada: `w_max`, `lt_e`, `ldtm`, `ldtb`, com zero antes de
+  `t_b` e plato `w_max` a partir de `t_e`), `unified_richards` (forma W0
+  de Tjorve & Tjorve 2010: `Asym`, `W0`, `kU`, `d`; d = 2 logistico,
+  d = 2/3 von Bertalanffy, d -> 1 limite Gompertz) e `unified_gompertz`
+  (forma W0, inflexao em `Asym/e`). Contratos, admissibilidade, bounds,
+  interpretacao de parametros e starts heuristicos incluidos. Nota: a
+  documentacao atual de `nlraa::SSbg4rp` e internamente inconsistente
+  sobre `ldtb`; a implementacao segue a equacao mostrada
+  (`ldtb = log(t_e - t_b)`) e declara isso no contrato do modelo.
+* `nl_start()` ganha extensoes declaradas no `control` existente:
+  `extension = "gdd"` acumula graus-dia de crescimento
+  (`max(min(temperature, cap) - base, 0)`) a partir de registros diarios
+  consecutivos, sem imputacao e recusando dias duplicados dentro do grupo;
+  os starts saem na escala de GDD acumulado. `extension = "by_group"`
+  devolve um start por parcela/lote, falhando de forma fechada nomeando o
+  grupo problematico. Campos de extensao sem `extension` declarado sao
+  recusados.
+* `nl_capabilities()` ganha quatro linhas (`gslnls_engine`, `nlsr_engine`,
+  `germination_tte`, `germination_tte_models`); o registro de backends vai
+  de 17 para 20 motores. Referencias verificadas adicionadas as paginas
+  tocadas (Yin et al. 2003; Tjorve & Tjorve 2010; Tjorve & Tjorve 2017;
+  Nash & Bhattacharjee 2023; Onofri et al. 2018), sem DOI inventado.
+* Limitacoes declaradas: `nlsr` nao estava instalado no ambiente de
+  validacao, de modo que sua rota foi exercitada apenas pelo caminho de
+  guarda/erro claro (NOT RUN o ajuste em si); `gslnls` so carrega com a
+  GSL local no caminho de bibliotecas. As fases exatas de crescimento
+  (`growth_exact`) nao foram estendidas aos tres modelos novos.
+
+# nlrFlow 1.0.2.9001 (development, not consolidated)
+
+Fase B: higiene e correcao de defeitos nao-Bayes, sem quebrar a API
+(100 exports, assinaturas inalteradas). Nada publicado.
+
+* `nl_ode_fit()`: a ausencia do pacote opcional deSolve passa a ser erro
+  claro de dependencia, levantado antes da otimizacao, e nunca e
+  classificada como tentativa descartavel do solver; falhas numericas de
+  solver durante os passos do BFGS continuam descartaveis, com registro.
+  Os testes F03 pulam sem deSolve (`skip_if_not_installed`) e um teste novo
+  cobre o erro claro quando deSolve esta ausente. O exemplo de
+  `man/nl_ode_fit.Rd` continua em `\donttest`, agora com guarda
+  `requireNamespace("deSolve")` e tres exemplos discrepantes
+  autossuficientes; referencia verificada de Soetaert, Petzoldt e Setzer
+  (2010) adicionada a pagina.
+* Teste 16M (Lanczos3): o contraste de tolerancia do `stats::nls` passa a
+  ser fixado no start2. No R 4.6.2 o `nls` Gauss-Newton puro aborta em
+  `minFactor` a partir do start1 sob os dois criterios, de modo que o
+  start1 nao sustenta o contraste; do start2 o criterio documentado
+  converge para o RSS certificado e `tol = 1e-8` continua abortando.
+* Teste 16M2 (Lanczos3, estrategia scale_offset): tolerancia de
+  `max_rel_se` declarada de 5e-4 somente para esta estrategia (observado
+  1,13e-4 no R 4.6.2). Nao e defeito do pacote: o controle e repassado sem
+  alteracao, parametros e RSS ja concordam a 1,6e-5 e 9,7e-7, e os erros
+  padrao sao quantidades derivadas amplificadas pelo mau condicionamento
+  do modelo de tres exponenciais. As tolerancias de RSS (1e-6), de
+  parametros (1e-4) e de erro padrao da estrategia port do Rat43 (1e-4)
+  nao mudam.
+* Higiene do tarball: a arvore pesada `inst/metadata/` (validacao
+  historica) sai do tarball via `.Rbuildignore`, sem apagar a fonte;
+  permanecem no tarball somente a proveniencia dos dados
+  (`DATA_PROVENANCE.json`, `dataset_manifest.csv`) e as fixtures lidas
+  pelos testes via `system.file()`. Os diretorios top-level
+  `infographics/` e `references/` tambem saem do tarball (o padrao antigo
+  `^infographics/$` nao excluia os arquivos). Nenhum arquivo do
+  repositorio foi apagado.
+
 # nlrFlow 1.0.2
 
 Correcao dos onze achados da auditoria de API e exemplos executaveis.

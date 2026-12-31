@@ -38,19 +38,34 @@ A data frame of parameter intervals.
 Computes Wald, profile-likelihood, bootstrap, or Bayesian posterior intervals where supported.
 }
 \details{NLME supports native fixed-effect Wald normal approximations only, without uncertainty of individual effects. Classical intervals require converged fixed-effect NLS-compatible fits; restricted GNLS fits support plug-in model-based Wald intervals only. Wald rejects nonfinite interval endpoints and invalid standard errors without method substitution. Wald uses a local t approximation with residual degrees of freedom for model/HC methods or G-1 for CR methods. The sandwich uses Gauss-Newton bread; coverage is not established. Profiles require regular Gaussian NLS and no explicit finite optimizer bounds. Grid-based LR endpoints are interpolated within brackets; a grid limit is not an interval endpoint. Profile failure is explicit. Percentile and basic intervals use type-7 empirical quantiles. BCa requires complete case or whole-cluster refits and delete-unit jackknife, including confirmed complete DBC with one independent unit per block. DBC block keys are reconstructed from the declared block columns (including composite keys); the sampling and declared resampling partitions must both match the whole-block partition. At least five independent units and ten valid bootstrap draws are required; all draws and delete-unit refits must be valid. Multistage and stratified BCa are not supported. Studentized intervals replay retained plans for independent-row case, residual or parametric bootstrap using model-based local standard errors and explicit inverse-variance weights when weighted. Results report tail resolution, usable draws and failure diagnostics. No automatic substitution. Bootstrap intervals are conditional on valid draws.}
+\references{
+Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+Applications. Wiley.
+
+Venzon, D. J. and Moolgavkar, S. H. (1988). A method for computing
+profile-likelihood-based confidence intervals. Applied Statistics, 37,
+87-94.
+}
 \examples{
-# Wald intervals for growth parameters.
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
-nl_confint(f,"wald")
-# Profile likelihood for synthetic saturating soil response.
-x <- rep(1:20,2); d <- data.frame(x=x,y=8*x/(3+x)+.1*sin(seq_along(x)))
-g <- nl_fit(y~a*x/(b+x),d,list(a=7,b=2),engine="nls")
-nl_confint(g,"profile")
-# Case bootstrap of simulated independent physiological endpoints.
-set.seed(72); x <- rep(1:20,each=3)
-d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.15))
-h <- nl_fit(y~a*(1-exp(-k*x)),d,list(a=7,k=.15),engine="nls")
-b <- nl_boot(h,R=100,type="case",seed=1)
-nl_confint(h,"bootstrap",boot=b,bootstrap_interval="percentile")
-# 100 draws illustrate the API; use more draws and inspect failures for inference.
+# Example 1: Wald intervals for okra Gompertz growth parameters.
+library(nlrFlow)
+f <- nl_fit(data = nl_data("okra_growth_means"), model = "gompertz",
+            response = "fruit_length", predictor = "day_after_flowering", engine = "nls")
+nl_confint(f, "wald")
+
+# Example 2: profile-likelihood intervals for a synthetic saturating soil response.
+library(nlrFlow)
+x <- rep(1:20, 2)
+d <- data.frame(x = x, y = 8 * x / (3 + x) + 0.1 * sin(seq_along(x)))
+g <- nl_fit(y ~ a * x / (b + x), d, list(a = 7, b = 2), engine = "nls")
+nl_confint(g, "profile")
+
+# Example 3: case-bootstrap percentile intervals (synthetic independent endpoints).
+library(nlrFlow)
+set.seed(72)
+x <- rep(1:20, each = 3)
+d <- data.frame(x = x, y = 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.15))
+h <- nl_fit(y ~ a * (1 - exp(-k * x)), d, list(a = 7, k = 0.15), engine = "nls")
+b <- nl_boot(h, R = 100, type = "case", seed = 1)
+nl_confint(h, "bootstrap", boot = b, bootstrap_interval = "percentile")
 }

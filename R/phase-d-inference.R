@@ -17,17 +17,36 @@
 #' @param ... Additional arguments to `qrNLMM::QRNLMM`.
 #' @return An `nlr_quantile_mixed` object retaining the backend fit and quantiles.
 #' @details Use a finite longitudinal predictor vector and aligned groups/covariates. Native quantile identity and order are checked; original arguments and initial RNG state are recorded. Returned SAEM output is not proof of convergence; native fitted-row order and marginal quantiles are not certified.
+#' @references
+#' Koenker, R. (2005). *Quantile Regression*. Cambridge University Press.
+#'
+#' Geraci, M. and Bottai, M. (2014). Linear quantile mixed models.
+#' *Statistics and Computing*, 24, 461--479.
 #' @examples
-#' \dontrun{
+#' # Example 1: median biomass growth with a random asymptote (dontrun: requires qrNLMM; SAEM takes minutes)
+#' library(nlrFlow)
 #' a <- nl_data("agronomy_growth")
-#' e <- expression((fixed[1]+random[1])/(1+exp((fixed[2]-x)/fixed[3])))
-#' nl_quantile_mixed(a$biomass_Mg_ha,a$day,interaction(a$cultivar,a$block),c(18,50,12),e,tau=.5)
+#' e <- expression((fixed[1] + random[1]) / (1 + exp((fixed[2] - x) / fixed[3])))
+#' \dontrun{
+#' nl_quantile_mixed(a$biomass_Mg_ha, a$day, interaction(a$cultivar, a$block),
+#'                   c(18, 50, 12), e, tau = 0.5)
+#' }
+#' # Example 2: lower quartile of a light-response curve by plant (dontrun: requires qrNLMM)
+#' library(nlrFlow)
 #' p <- nl_data("plant_physiology_light")
-#' e <- expression((fixed[1]+random[1])*x/(fixed[2]+x)-fixed[3])
-#' nl_quantile_mixed(p$A_umol_CO2_m2_s,p$PAR_umol_m2_s,p$plant_id,c(30,400,1),e,tau=.25)
+#' e <- expression((fixed[1] + random[1]) * x / (fixed[2] + x) - fixed[3])
+#' \dontrun{
+#' nl_quantile_mixed(p$A_umol_CO2_m2_s, p$PAR_umol_m2_s, p$plant_id,
+#'                   c(30, 400, 1), e, tau = 0.25)
+#' }
+#' # Example 3: three quantiles of soil infiltration by unit (dontrun: requires qrNLMM)
+#' library(nlrFlow)
 #' s <- nl_data("soil_infiltration")
-#' e <- expression((fixed[1]+random[1])*x/(fixed[2]+x))
-#' nl_quantile_mixed(s$cumulative_infiltration_mm,s$time_min,interaction(s$management,s$block),c(140,30),e,tau=c(.25,.5,.75))
+#' e <- expression((fixed[1] + random[1]) * x / (fixed[2] + x))
+#' \dontrun{
+#' nl_quantile_mixed(s$cumulative_infiltration_mm, s$time_min,
+#'                   interaction(s$management, s$block), c(140, 30), e,
+#'                   tau = c(0.25, 0.5, 0.75))
 #' }
 #' @export
 nl_quantile_mixed <- function(y, x, groups, initial, exprNL, covar = NA, tau = 0.5, ...) {
@@ -86,12 +105,33 @@ nl_quantile_mixed <- function(y, x, groups, initial, exprNL, covar = NA, tau = 0
 #' @param control Optimizer control list.
 #' @return An `nlr_quantile_mixed_robust` object.
 #' @details Requires at least two groups, complete rows, named parameters and a positive penalty and smoothing width. The objective components and descriptive quantile scores are retained. Nonconverged optimizations are refused. Penalty scale depends on parameter units. No marginal quantile, sampling covariance or calibrated interval is provided.
+#' @references
+#' Koenker, R. (2005). *Quantile Regression*. Cambridge University Press.
+#'
+#' Geraci, M. and Bottai, M. (2014). Linear quantile mixed models.
+#' *Statistics and Computing*, 24, 461--479.
 #' @examples
-#' \dontrun{
-#' a <- nl_data("agronomy_growth"); a$unit<-interaction(a$cultivar,a$block,drop=TRUE); nl_quantile_mixed_robust(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,c(Asym=18,k=.08,xmid=50),"unit",c("Asym","k"))
-#' p <- nl_data("plant_physiology_light"); nl_quantile_mixed_robust(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),"plant_id",c("Amax"),tau=.5)
-#' s <- nl_data("soil_infiltration"); s$unit<-interaction(s$management,s$block,drop=TRUE); nl_quantile_mixed_robust(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),s,c(Vmax=140,Km=30),"unit",c("Vmax"),tau=.9)
-#' }
+#' # Example 1: median growth, random asymptote and rate across plots
+#' library(nlrFlow)
+#' set.seed(51)
+#' d1 <- expand.grid(day = c(10, 25, 40, 55, 70, 85), plot = 1:6)
+#' d1$y <- (16 + d1$plot) / (1 + exp(-0.07 * (d1$day - 50))) + rnorm(nrow(d1), 0, 0.4)
+#' nl_quantile_mixed_robust(y ~ Asym / (1 + exp(-k * (day - xmid))), d1,
+#'                          c(Asym = 19, k = 0.07, xmid = 50), "plot", c("Asym", "k"))
+#' # Example 2: upper quantile (0.9) of a saturation curve, random Vmax by unit
+#' library(nlrFlow)
+#' set.seed(52)
+#' d2 <- expand.grid(x = c(1, 2, 4, 8, 16, 32), unit = 1:6)
+#' d2$y <- (10 + d2$unit) * d2$x / (5 + d2$x) + rnorm(nrow(d2), 0, 0.3)
+#' nl_quantile_mixed_robust(y ~ Vmax * x / (Km + x), d2, c(Vmax = 13, Km = 5),
+#'                          "unit", c("Vmax"), tau = 0.9)
+#' # Example 3: stronger penalty (lambda) as a sensitivity check at the median
+#' library(nlrFlow)
+#' set.seed(53)
+#' d3 <- expand.grid(t = 0:8, block = 1:5)
+#' d3$y <- (12 + d3$block) * (1 - exp(-0.3 * d3$t)) + rnorm(nrow(d3), 0, 0.35)
+#' nl_quantile_mixed_robust(y ~ a * (1 - exp(-b * t)), d3, c(a = 15, b = 0.3),
+#'                          "block", c("a"), tau = 0.5, lambda = 10)
 #' @export
 nl_quantile_mixed_robust <- function(formula, data, start, group, random_params = names(start),
                                      tau = 0.5, lambda = 1, smooth = 0.05,
@@ -153,22 +193,39 @@ nl_quantile_mixed_robust <- function(formula, data, start, group, random_params 
 #' @param indices Optional explicit calibration-row indices chosen independently of outcomes.
 #' @param prespecified Analyst declaration that model choices and preprocessing were fixed independently of held-out outcomes; exchangeability is additionally required.
 #' @return An `nlr_conformal` object containing predictions and intervals.
+#' @references
+#' Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J. and Wasserman, L. (2018).
+#' Distribution-free predictive inference for regression. Journal of the
+#' American Statistical Association, 113, 1094-1111.
+#'
+#' Vovk, V., Gammerman, A. and Shafer, G. (2005). Algorithmic Learning in a
+#' Random World. Springer.
 #' @examples
-#' # Independent simulated plants: finite split-conformal interval.
-#' set.seed(41); x <- rep(1:20,each=5)
-#' d <- data.frame(x=x,y=12/(1+exp(-.3*(x-10)))+rnorm(length(x),0,.4))
-#' f <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
-#' nl_conformal(f,newdata=data.frame(x=c(5,10,15)),alpha=.1,prespecified=TRUE)
-#' # Independent simulated soil cores: deliberately inadequate calibration size.
-#' set.seed(42); x <- 1:24
-#' d <- data.frame(x=x,y=8*x/(4+x)+rnorm(length(x),0,.15))
-#' f <- nl_fit(y~a*x/(b+x),d,list(a=7,b=3),engine="nls")
-#' nl_conformal(f,newdata=data.frame(x=12),alpha=.05,indices=1:5,prespecified=TRUE)
-#' # Independent simulated plots: fixed calibration rows selected by design.
-#' set.seed(43); x <- rep(seq(0,100,by=5),each=4)
-#' d <- data.frame(x=x,y=8-5*exp(-.025*x)+rnorm(length(x),0,.2))
-#' f <- nl_fit(y~a-b*exp(-k*x),d,list(a=8,b=5,k=.02),engine="nls")
-#' nl_conformal(f,newdata=data.frame(x=c(20,50,80)),alpha=.1,indices=seq(1,nrow(d),by=4),prespecified=TRUE)
+#' # Example 1: independent simulated plants, split-conformal interval.
+#' library(nlrFlow)
+#' set.seed(41)
+#' x <- rep(1:20, each = 5)
+#' d <- data.frame(x = x, y = 12 / (1 + exp(-0.3 * (x - 10))) + rnorm(length(x), 0, 0.4))
+#' f <- nl_fit(y ~ a / (1 + exp(-k * (x - tm))), d, list(a = 11, k = 0.25, tm = 9), engine = "nls")
+#' nl_conformal(f, newdata = data.frame(x = c(5, 10, 15)), alpha = 0.1, prespecified = TRUE)
+#'
+#' # Example 2: independent simulated soil cores, deliberately small calibration set.
+#' library(nlrFlow)
+#' set.seed(42)
+#' x <- 1:24
+#' d <- data.frame(x = x, y = 8 * x / (4 + x) + rnorm(length(x), 0, 0.15))
+#' f <- nl_fit(y ~ a * x / (b + x), d, list(a = 7, b = 3), engine = "nls")
+#' nl_conformal(f, newdata = data.frame(x = 12), alpha = 0.05, indices = 1:5,
+#'              prespecified = TRUE)
+#'
+#' # Example 3: independent simulated plots, fixed calibration rows chosen by design.
+#' library(nlrFlow)
+#' set.seed(43)
+#' x <- rep(seq(0, 100, by = 5), each = 4)
+#' d <- data.frame(x = x, y = 8 - 5 * exp(-0.025 * x) + rnorm(length(x), 0, 0.2))
+#' f <- nl_fit(y ~ a - b * exp(-k * x), d, list(a = 8, b = 5, k = 0.02), engine = "nls")
+#' nl_conformal(f, newdata = data.frame(x = c(20, 50, 80)), alpha = 0.1,
+#'              indices = seq(1, nrow(d), by = 4), prespecified = TRUE)
 #' @export
 nl_conformal <- function(object, newdata = NULL, alpha = 0.05,
                          calibration_fraction = 0.25, seed = 20260817,
@@ -226,12 +283,46 @@ nl_conformal <- function(object, newdata = NULL, alpha = 0.05,
 #' @param scale Optional column of finite positive scales fixed without calibration or test responses.
 #' @param evaluate If TRUE, compute descriptive coverage and width on explicit external newdata containing response and new cluster IDs.
 #' @return An `nlr_conformal_group` object with score counts, split and optional external evaluation.
+#' @references
+#' Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J. and Wasserman, L. (2018).
+#' Distribution-free predictive inference for regression. Journal of the
+#' American Statistical Association, 113, 1094-1111.
+#'
+#' Vovk, V., Gammerman, A. and Shafer, G. (2005). Algorithmic Learning in a
+#' Random World. Springer.
 #' @examples
-#' \dontrun{
-#' a <- nl_data("agronomy_growth"); a$unit<-interaction(a$cultivar,a$block,drop=TRUE); fa <- nl_fit(biomass_Mg_ha~Asym/(1+exp(-k*(day-xmid))),a,start=list(Asym=18,k=.08,xmid=50),engine="nls"); nl_conformal_group(fa,"unit",strata="cultivar")
-#' p <- nl_data("plant_physiology_light"); fp <- nl_fit(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,start=list(Amax=30,alpha=.06,Rd=1),engine="nls"); nl_conformal_group(fp,"plant_id",strata="water_regime",target="random_row")
-#' s <- nl_data("soil_infiltration"); s$unit<-interaction(s$management,s$block,drop=TRUE); fs <- nl_fit(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),s,start=list(Vmax=140,Km=30),engine="nls"); nl_conformal_group(fs,"unit",strata="management",alpha=.2)
-#' }
+#' # Example 1: joint interval for a new exchangeable plot (synthetic clustered data).
+#' library(nlrFlow)
+#' set.seed(51)
+#' d <- do.call(rbind, lapply(1:24, function(g) {
+#'   x <- seq(0, 50, by = 10)
+#'   data.frame(x = x, unit = g,
+#'              y = 10 * (1 - exp(-0.05 * x)) + rnorm(1, 0, 0.4) + rnorm(length(x), 0, 0.3))}))
+#' f <- nl_fit(y ~ Asym * (1 - exp(-k * x)), d, start = list(Asym = 9, k = 0.04), engine = "nls")
+#' nl_conformal_group(f, "unit", newdata = data.frame(x = c(10, 30)),
+#'                    alpha = 0.2, prespecified = TRUE)$interval
+#'
+#' # Example 2: Mondrian strata by treatment, random-row target (synthetic data).
+#' library(nlrFlow)
+#' set.seed(52)
+#' d <- do.call(rbind, lapply(1:40, function(g) {
+#'   x <- seq(0, 50, by = 10)
+#'   data.frame(x = x, unit = g, trt = ifelse(g %% 2, "A", "B"),
+#'              y = 10 * (1 - exp(-0.05 * x)) + rnorm(1, 0, 0.4) + rnorm(length(x), 0, 0.3))}))
+#' f <- nl_fit(y ~ Asym * (1 - exp(-k * x)), d, start = list(Asym = 9, k = 0.04), engine = "nls")
+#' nl_conformal_group(f, "unit", strata = "trt", newdata = data.frame(x = 20, trt = "A"),
+#'                    alpha = 0.2, calibration_fraction = 0.4, prespecified = TRUE,
+#'                    target = "random_row")$interval
+#'
+#' # Example 3: agronomy growth, cultivar-by-block units (package data).
+#' library(nlrFlow)
+#' a <- nl_data("agronomy_growth")
+#' a$unit <- interaction(a$cultivar, a$block, drop = TRUE)
+#' fa <- nl_fit(biomass_Mg_ha ~ Asym / (1 + exp(-k * (day - xmid))), a,
+#'              start = list(Asym = 18, k = 0.08, xmid = 50), engine = "nls")
+#' nl_conformal_group(fa, "unit", newdata = data.frame(day = c(30, 60)),
+#'                    alpha = 0.2, calibration_fraction = 0.5,
+#'                    prespecified = TRUE)$interval
 #' @export
 nl_conformal_group <- function(object, cluster, newdata = NULL, strata = NULL,
                                alpha = 0.05, calibration_fraction = 0.25,
@@ -355,12 +446,31 @@ nl_conformal_group <- function(object, cluster, newdata = NULL, strata = NULL,
 #' @param upper Upper bounds for nonlinear parameters.
 #' @param control Optimizer control list.
 #' @return An `nlr_eiv_fit` with parameter estimates and estimated latent x values.
+#' @references
+#' Fuller WA (1987) Measurement Error Models. Wiley, New York. Carroll RJ,
+#' Ruppert D, Stefanski LA, Crainiceanu CM (2006) Measurement Error in
+#' Nonlinear Models: A Modern Perspective, 2nd ed. Chapman and Hall/CRC, Boca
+#' Raton.
 #' @examples
-#' \dontrun{
-#' s <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); nl_measurement_error(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),s,c(qmax=600,K=.2),"solution_P_mg_L",sd_x=.05,sd_y=10)
-#' p <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_measurement_error(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),"PAR_umol_m2_s",sd_x=10,sd_y=1)
-#' f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_measurement_error(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02),"P2O5_kg_ha",sd_x=2,sd_y=.25)
-#' }
+#' # Example 1: Langmuir sorption, clayey soil, scalar known SDs
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class=="Clayey")
+#' nl_measurement_error(sorbed_P_mg_kg ~ qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),
+#'                      s, c(qmax=600, K=.2), "solution_P_mg_L",
+#'                      sd_x=.05, sd_y=10)
+#' # Example 2: light response, well-watered plants, PAR measured with
+#' # error
+#' library(nlrFlow)
+#' p <- subset(nl_data("plant_physiology_light"), water_regime=="WellWatered")
+#' nl_measurement_error(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd,
+#'                      p, c(Amax=30, alpha=.06, Rd=1), "PAR_umol_m2_s",
+#'                      sd_x=10, sd_y=1)
+#' # Example 3: Mitscherlich fertilizer response, loamy soil, dose error
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+#' nl_measurement_error(grain_yield_Mg_ha ~ Asym - delta*exp(-k*P2O5_kg_ha),
+#'                      f, c(Asym=8, delta=5, k=.02), "P2O5_kg_ha",
+#'                      sd_x=2, sd_y=.25)
 #' @export
 nl_measurement_error <- function(formula, data, start, predictor, sd_x, sd_y,
                                  lower = -Inf, upper = Inf, control = list(maxit=5000)) {
@@ -419,12 +529,30 @@ nl_measurement_error <- function(formula, data, start, predictor, sd_x, sd_y,
 #' @param method Optimizer method.
 #' @param control Optimizer control list.
 #' @return An `nlr_mean_variance_fit` object.
+#' @references
+#' Smyth GK (1989) Generalized Linear Models with Varying Dispersion. Journal
+#' of the Royal Statistical Society B 51(1):47-60. Harvey AC (1976)
+#' Estimating Regression Models with Multiplicative Heteroscedasticity.
+#' Econometrica 44(3):461-465.
 #' @examples
-#' \dontrun{
-#' o <- nl_data("okra_growth_raw"); nl_mean_variance(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),~g0+g1*log(pmax(.mu,1e-4)),o,c(Asym=18,k=.4,xmid=4),c(g0=-1,g1=.3))
-#' s <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); nl_mean_variance(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),~g0+g1*log1p(.mu),s,c(qmax=600,K=.2),c(g0=1,g1=.1))
-#' p <- nl_data("plant_physiology_light"); nl_mean_variance(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,~g0+g1*sqrt(abs(.mu)),p,c(Amax=30,alpha=.06,Rd=1),c(g0=-.2,g1=.03))
-#' }
+#' # Example 1: raw okra growth, log SD linear in log fitted mean
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_raw")
+#' nl_mean_variance(fruit_length ~ Asym*exp(-exp(-k*(day_after_flowering-xmid))),
+#'                  ~ g0 + g1*log(pmax(.mu, 1e-4)), o,
+#'                  c(Asym=18, k=.4, xmid=4), c(g0=-1, g1=.3))
+#' # Example 2: Langmuir sorption on clayey soil, log SD in log1p mean
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class=="Clayey")
+#' nl_mean_variance(sorbed_P_mg_kg ~ qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),
+#'                  ~ g0 + g1*log1p(.mu), s,
+#'                  c(qmax=600, K=.2), c(g0=1, g1=.1))
+#' # Example 3: light response, log SD in sqrt absolute mean
+#' library(nlrFlow)
+#' p <- nl_data("plant_physiology_light")
+#' nl_mean_variance(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd,
+#'                  ~ g0 + g1*sqrt(abs(.mu)), p,
+#'                  c(Amax=30, alpha=.06, Rd=1), c(g0=-.2, g1=.03))
 #' @export
 nl_mean_variance <- function(mean_formula, variance_formula, data, start_mean,
                              start_variance, method="BFGS", control=list(maxit=5000)) {
@@ -483,13 +611,50 @@ nl_mean_variance <- function(mean_formula, variance_formula, data, start_mean,
 #' @param sigma_start Positive initial residual SD.
 #' @param control Optimizer control list.
 #' @return An `nlr_censored_fit` object.
+#' @references
+#' Lawless, J. F. (2003). Statistical Models and Methods for Lifetime Data
+#' (2nd ed.). Wiley.
+#'
+#' Tobin, J. (1958). Estimation of relationships for limited dependent
+#' variables. Econometrica, 26, 24-36.
 #' @examples
-#' \dontrun{
-#' # Artificial censoring for demonstration only.
-#' d <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); L<-min(d$sorbed_P_mg_kg)+diff(range(d$sorbed_P_mg_kg))*.1; d$status<-ifelse(d$sorbed_P_mg_kg<L,"left","none"); d$lo<-NA_real_; d$up<-L; d$sorbed_P_mg_kg[d$status=="left"]<-NA_real_; nl_censored(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),d,c(qmax=600,K=.2),"status","lo","up",10)
-#' f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); U<-max(f$grain_yield_Mg_ha)-diff(range(f$grain_yield_Mg_ha))*.1; f$status<-ifelse(f$grain_yield_Mg_ha>U,"right","none"); f$grain_yield_Mg_ha[f$status=="right"]<-NA_real_; nl_censored(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02),f$status,U,Inf,.3)
-#' p <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); p$status<-"none"; nl_censored(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p,c(Amax=30,alpha=.06,Rd=1),p$status,-Inf,Inf,1)
-#' }
+#' # Example 1: left-censored Mitscherlich yield response (synthetic data).
+#' library(nlrFlow)
+#' set.seed(21)
+#' x <- rep(seq(0, 100, by = 10), 3)
+#' y <- 8 - 5 * exp(-0.03 * x) + rnorm(length(x), 0, 0.25)
+#' d <- data.frame(x = x, y = y)
+#' d$status <- ifelse(d$y < 3.6, "left", "none")
+#' d$lo <- NA_real_; d$up <- 3.6; d$y[d$status == "left"] <- NA_real_
+#' fit <- nl_censored(y ~ Asym - delta * exp(-k * x), d,
+#'                    c(Asym = 8, delta = 5, k = 0.02), "status", "lo", "up", 0.3)
+#' fit$coefficients
+#'
+#' # Example 2: right-censored Michaelis-Menten saturation (synthetic data).
+#' library(nlrFlow)
+#' set.seed(22)
+#' x <- rep(1:20, 3)
+#' y <- 9 * x / (4 + x) + rnorm(length(x), 0, 0.3)
+#' d <- data.frame(x = x, y = y)
+#' d$status <- ifelse(d$y > 7.5, "right", "none")
+#' d$y[d$status == "right"] <- NA_real_
+#' fit <- nl_censored(y ~ Asym * x / (Km + x), d, c(Asym = 9, Km = 4),
+#'                    d$status, 7.5, Inf, 0.3)
+#' fit$coefficients
+#'
+#' # Example 3: interval-censored logistic growth (synthetic data).
+#' library(nlrFlow)
+#' set.seed(23)
+#' x <- rep(seq(0, 30, by = 3), 4)
+#' y <- 12 / (1 + exp(-0.3 * (x - 12))) + rnorm(length(x), 0, 0.4)
+#' d <- data.frame(x = x, y = y)
+#' d$status <- ifelse(y > 10, "interval", "none")
+#' d$lo <- ifelse(d$status == "interval", 10, NA_real_)
+#' d$up <- ifelse(d$status == "interval", 13, NA_real_)
+#' d$y[d$status == "interval"] <- NA_real_
+#' fit <- nl_censored(y ~ Asym / (1 + exp(-k * (x - xmid))), d,
+#'                    c(Asym = 12, k = 0.25, xmid = 11), "status", "lo", "up", 0.4)
+#' fit$coefficients
 #' @export
 nl_censored <- function(formula,data,start,status,lower=-Inf,upper=Inf,sigma_start=NULL,
                         control=list(maxit=5000)) {
@@ -522,24 +687,42 @@ nl_censored <- function(formula,data,start,status,lower=-Inf,upper=Inf,sigma_sta
 #' @param sigma_start Positive initial residual SD.
 #' @param control Optimizer control list.
 #' @return An `nlr_truncated_fit` object.
+#' @references
+#' Amemiya, T. (1985). \emph{Advanced Econometrics}. Harvard University
+#' Press.
+#'
+#' Johnson, N. L., Kotz, S. and Balakrishnan, N. (1994). \emph{Continuous
+#' Univariate Distributions}. Vol. 1, 2nd ed. Wiley.
+#'
+#' Seber, G. A. F. and Wild, C. J. (1989). \emph{Nonlinear Regression}.
+#' Wiley.
 #' @examples
-#' \dontrun{
-#' # Synthetic growth with lower truncation at 2.
-#' set.seed(81); x <- rep(1:20,each=10)
-#' d <- data.frame(x=x,y=12/(1+exp(-.3*(x-10)))+rnorm(length(x)))
-#' d <- subset(d,y>2)
-#' nl_truncated(y~a/(1+exp(-k*(x-tm))),d,c(a=12,k=.3,tm=10),2,Inf,1)
-#' # Synthetic fertilizer response with upper truncation at 7.
-#' set.seed(82); x <- rep(seq(0,200,by=10),each=10)
-#' d <- data.frame(x=x,y=8-5*exp(-.02*x)+rnorm(length(x),0,.5))
-#' d <- subset(d,y<7)
-#' nl_truncated(y~a-b*exp(-k*x),d,c(a=8,b=5,k=.02),-Inf,7,.5)
-#' # Synthetic light response with two-sided truncation.
-#' set.seed(83); x <- rep(seq(0,1000,by=50),each=10)
-#' d <- data.frame(x=x,y=25*x/(200+x)-2+rnorm(length(x)))
-#' d <- subset(d,y>0 & y<18)
-#' nl_truncated(y~a*x/(b+x)-r,d,c(a=25,b=200,r=2),0,18,1)
-#' }
+#' # Example 1: synthetic growth with lower truncation at 2
+#' library(nlrFlow)
+#' set.seed(81)
+#' x <- rep(1:20, each = 10)
+#' d <- data.frame(x = x, y = 12/(1 + exp(-.3 * (x - 10))) +
+#'                   rnorm(length(x)))
+#' d <- subset(d, y > 2)
+#' nl_truncated(y ~ a/(1 + exp(-k * (x - tm))), d,
+#'              c(a = 12, k = .3, tm = 10), 2, Inf, 1)
+#' # Example 2: synthetic fertilizer response with upper truncation at 7
+#' library(nlrFlow)
+#' set.seed(82)
+#' x <- rep(seq(0, 200, by = 10), each = 10)
+#' d <- data.frame(x = x, y = 8 - 5 * exp(-.02 * x) +
+#'                   rnorm(length(x), 0, .5))
+#' d <- subset(d, y < 7)
+#' nl_truncated(y ~ a - b * exp(-k * x), d, c(a = 8, b = 5, k = .02),
+#'              -Inf, 7, .5)
+#' # Example 3: synthetic light response with two-sided truncation
+#' library(nlrFlow)
+#' set.seed(83)
+#' x <- rep(seq(0, 1000, by = 50), each = 10)
+#' d <- data.frame(x = x, y = 25 * x/(200 + x) - 2 + rnorm(length(x)))
+#' d <- subset(d, y > 0 & y < 18)
+#' nl_truncated(y ~ a * x/(b + x) - r, d, c(a = 25, b = 200, r = 2),
+#'              0, 18, 1)
 #' @export
 nl_truncated <- function(formula,data,start,lower=-Inf,upper=Inf,sigma_start=1,control=list(maxit=5000)) {
   inp <- .nl_obs_input(formula,data,start); y <- inp$y
@@ -566,10 +749,34 @@ nl_truncated <- function(formula,data,start,lower=-Inf,upper=Inf,sigma_start=1,c
 #' @param rel_step Relative finite-difference step.
 #' @param tol Relative singular-value rank tolerance.
 #' @return An `nlr_structural_identifiability` object.
+#' @references
+#' Bellman, R. and Astrom, K. J. (1970). On structural identifiability.
+#' \emph{Mathematical Biosciences}, 7(3--4), 329--339.
+#'
+#' Walter, E. (1982). \emph{Identifiability of State Space Models}.
+#' Springer.
+#'
+#' Heinrich, M., Rosenblatt, M., Wieland, F.-G., Stigter, H. and Timmer, J.
+#' (2025). On structural and practical identifiability: Current status and
+#' update of results. \emph{Current Opinion in Systems Biology}, 41,
+#' 100546. \doi{10.1016/j.coisb.2025.100546}
 #' @examples
-#' o<-nl_data("okra_growth_means"); nl_structural_identify(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o,c(Asym=18,k=.4,xmid=4))
-#' s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); nl_structural_identify(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),s,c(qmax=600,K=.2))
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_structural_identify(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02))
+#' # Example 1: Gompertz mean on the okra design (locally full rank)
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' nl_structural_identify(
+#'   fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+#'   o, c(Asym = 18, k = .4, xmid = 4))
+#' # Example 2: Langmuir sorption on the clayey-soil design
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_p_sorption"), soil_class == "Clayey")
+#' nl_structural_identify(
+#'   sorbed_P_mg_kg ~ qmax * K * solution_P_mg_L/(1 + K * solution_P_mg_L),
+#'   s, c(qmax = 600, K = .2))
+#' # Example 3: aliased product a*b (rank deficient by construction)
+#' library(nlrFlow)
+#' d <- data.frame(x = 1:10, y = 2 * (1:10))
+#' nl_structural_identify(y ~ a * b * x, d, c(a = 1, b = 2))
 #' @export
 nl_structural_identify <- function(formula,data,parameters,rel_step=sqrt(.Machine$double.eps),tol=1e-8) {
   b <- unlist(parameters); J <- .nl_local_jacobian(formula,data,b,rel_step)
@@ -597,10 +804,41 @@ nl_structural_identify <- function(formula,data,parameters,rel_step=sqrt(.Machin
 #' @param seed Random seed.
 #' @param B Optional Monte Carlo bootstrap resamples (0 or at least 2); not available for local derivatives.
 #' @return An `nlr_sensitivity` object with method-specific indices.
+#' @references
+#' Morris, M. D. (1991). Factorial sampling plans for preliminary
+#' computational experiments. \emph{Technometrics}, 33(2), 161--174.
+#' \doi{10.1080/00401706.1991.10484804}
+#'
+#' Sobol, I. M. (2001). Global sensitivity indices for nonlinear
+#' mathematical models and their Monte Carlo estimates. \emph{Mathematics
+#' and Computers in Simulation}, 55(1--3), 271--280.
+#' \doi{10.1016/S0378-4754(00)00270-6}
+#'
+#' Saltelli, A. et al. (2008). \emph{Global Sensitivity Analysis: The
+#' Primer}. Wiley.
 #' @examples
-#' nl_sensitivity(function(p)p["A"]*(1-exp(-p["k"]*(1:10))),matrix(c(10,30,.05,.5),2,2,byrow=TRUE,dimnames=list(c("A","k"),c("lower","upper"))),"local")
-#' nl_sensitivity(function(p)p["qmax"]*p["K"]*(1:20)/(1+p["K"]*(1:20)),matrix(c(300,800,.02,.5),2,2,byrow=TRUE,dimnames=list(c("qmax","K"),c("lower","upper"))),"morris",n=30)
-#' nl_sensitivity(function(p)p["Amax"]*p["alpha"]*(1:50)/(p["Amax"]+p["alpha"]*(1:50)),matrix(c(10,50,.01,.2),2,2,byrow=TRUE,dimnames=list(c("Amax","alpha"),c("lower","upper"))),"sobol",n=300)
+#' # Example 1: local finite-difference sensitivities of a growth curve
+#' library(nlrFlow)
+#' nl_sensitivity(
+#'   function(p) p["A"] * (1 - exp(-p["k"] * (1:10))),
+#'   matrix(c(10, 30, .05, .5), 2, 2, byrow = TRUE,
+#'          dimnames = list(c("A", "k"), c("lower", "upper"))),
+#'   "local")
+#' # Example 2: Morris elementary effects for a Langmuir sorption summary
+#' library(nlrFlow)
+#' nl_sensitivity(
+#'   function(p) p["qmax"] * p["K"] * (1:20) / (1 + p["K"] * (1:20)),
+#'   matrix(c(300, 800, .02, .5), 2, 2, byrow = TRUE,
+#'          dimnames = list(c("qmax", "K"), c("lower", "upper"))),
+#'   "morris", n = 30, seed = 21)
+#' # Example 3: Sobol indices for a rectangular-hyperbola light response
+#' library(nlrFlow)
+#' nl_sensitivity(
+#'   function(p) p["Amax"] * p["alpha"] * (1:50) /
+#'     (p["Amax"] + p["alpha"] * (1:50)),
+#'   matrix(c(10, 50, .01, .2), 2, 2, byrow = TRUE,
+#'          dimnames = list(c("Amax", "alpha"), c("lower", "upper"))),
+#'   "sobol", n = 300, seed = 22)
 #' @export
 nl_sensitivity <- function(model_fun,ranges,method=c("local","morris","sobol"),summary_fun=mean,n=500,delta=.05,seed=20260817,B=0L) {
   method <- match.arg(method); R <- as.matrix(ranges); p <- nrow(R); nm <- rownames(R)

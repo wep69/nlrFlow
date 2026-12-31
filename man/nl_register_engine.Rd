@@ -21,3 +21,41 @@ nl_register_engine(name, fit_fn, predict_fn, validate_fn = NULL, version = "unsp
 \description{
 Adds a new backend engine that can be used with \code{nl_fit()}.
 }
+\references{
+Chambers, J. M. (2016). \emph{Extending R}. CRC Press.
+
+Wickham, H. (2019). \emph{Advanced R}, 2nd ed. CRC Press.
+}
+\examples{
+# Example 1: register a minimal linear adapter and fit through nl_fit
+library(nlrFlow)
+nm1 <- basename(tempfile("demoEngine"))
+nl_register_engine(nm1,
+                   function(formula, data, start, lower, upper, weights, ...)
+                     stats::lm(formula, data = data),
+                   function(object, newdata)
+                     as.numeric(stats::predict(object, newdata = newdata)))
+f1 <- nl_fit(y ~ x, data.frame(x = 1:5, y = c(1, 2, 4, 4, 6)), engine = nm1)
+predict(f1, newdata = data.frame(x = 6))
+# Example 2: adapter with a validate_fn assertion and a version string
+library(nlrFlow)
+nm2 <- basename(tempfile("demoEngine"))
+nl_register_engine(nm2,
+                   function(formula, data, start, lower, upper, weights, ...)
+                     stats::lm(formula, data = data),
+                   function(object, newdata)
+                     as.numeric(stats::predict(object, newdata = newdata)),
+                   validate_fn = function(object) list(converged = TRUE),
+                   version = "demo-1.0")
+nl_fit(y ~ x, data.frame(x = 1:5, y = c(2, 3, 5, 6, 8)), engine = nm2)$fit_status$state
+# Example 3: reserved and duplicate names are refused
+library(nlrFlow)
+fit_fn <- function(formula, data, start, lower, upper, weights, ...)
+  stats::lm(formula, data = data)
+pred_fn <- function(object, newdata)
+  as.numeric(stats::predict(object, newdata = newdata))
+try(nl_register_engine("nls", fit_fn, pred_fn))
+nm3 <- basename(tempfile("demoEngine"))
+nl_register_engine(nm3, fit_fn, pred_fn)
+try(nl_register_engine(nm3, fit_fn, pred_fn))
+}

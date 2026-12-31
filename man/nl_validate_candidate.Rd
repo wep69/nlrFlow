@@ -46,8 +46,42 @@ summarizes only the checks on the selected grid and parameter bounds. It does
 not certify convergence, identifiability, inferential validity or predictive
 adequacy. Review those separately, including failed or unavailable CV metrics.
 }
+\references{
+Langmuir, I. (1918). The adsorption of gases on plane surfaces of
+glass, mica and platinum. \emph{Journal of the American Chemical
+Society}, 40(9), 1361--1403.
+
+Stone, M. (1974). Cross-validatory choice and assessment of statistical
+predictions. \emph{Journal of the Royal Statistical Society: Series B},
+36(2), 111--147.
+
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression
+Analysis and Its Applications}. Wiley.
+}
 \examples{
-o<-nl_data("okra_growth_means");fo<-nl_fit(data=o,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");nl_validate_candidate(fo,"day_after_flowering",list(positive=TRUE,monotonic="increasing",response_range=c(0,30)))
-f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy");ff<-nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");nl_validate_candidate(ff,"P2O5_kg_ha",list(positive=TRUE,monotonic="increasing"))
-s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey");fs<-nl_fit(data=s,model="langmuir",response="sorbed_P_mg_kg",predictor="solution_P_mg_L",engine="nls");nl_validate_candidate(fs,"solution_P_mg_L",list(positive=TRUE,monotonic="increasing"))
+# Example 1: Gompertz okra growth, positivity/monotonicity/range checks
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+fo <- nl_fit(data = o, model = "gompertz", response = "fruit_length",
+             predictor = "day_after_flowering", engine = "nls")
+nl_validate_candidate(fo, "day_after_flowering",
+                      list(positive = TRUE, monotonic = "increasing",
+                           response_range = c(0, 30)))
+# Example 2: Mitscherlich yield response on loamy soil
+library(nlrFlow)
+f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+ff <- nl_fit(data = f, model = "mitscherlich",
+             response = "grain_yield_Mg_ha", predictor = "P2O5_kg_ha",
+             engine = "nls")
+nl_validate_candidate(ff, "P2O5_kg_ha",
+                      list(positive = TRUE, monotonic = "increasing"))
+# Example 3: Langmuir sorption on clayey soil, wider extrapolation
+library(nlrFlow)
+s <- subset(nl_data("soil_p_sorption"), soil_class == "Clayey")
+fs <- nl_fit(data = s, model = "langmuir",
+             response = "sorbed_P_mg_kg",
+             predictor = "solution_P_mg_L", engine = "nls")
+nl_validate_candidate(fs, "solution_P_mg_L",
+                      list(positive = TRUE, monotonic = "increasing"),
+                      extrapolation = 0.25)
 }

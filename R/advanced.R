@@ -17,14 +17,35 @@
 #'   automatically when finite bounds are given; unbounded `"M"` fits are run
 #'   without bounds at all, which avoids the repeated "bounds ignored" warnings.
 #' Complete explicitly selected model rows and finite named starts are required. Intrinsic positive weights are supported only for method M; they are not IRLS resistance weights. Point predictions use the native fit and formula agreement. Native status is not scientific validation. Generic Gaussian likelihood and uncertainty are unavailable.
+#' @references
+#' Yohai, V. J. (1987). High breakdown-point and high efficiency robust
+#' estimates for regression. *Annals of Statistics*, 15, 642--656.
+#'
+#' Koller, M. and Stahel, W. A. (2011). Sharpening Wald-type inference in
+#' robust regression for small samples. *Computational Statistics and
+#' Data Analysis*, 55, 2504--2515.
 #' @examples
-#' \dontrun{
-#' okra <- nl_data("okra_growth_means"); nl_robust(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4))
-#' fert <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_robust(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),fert,list(Asym=8,delta=5,k=.02))
-#' soil <- subset(nl_data("soil_infiltration"),management=="NoTill"); nl_robust(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),soil,list(Vmax=130,Km=30))
-#' # Global-search methods need finite bounds:
-#' nl_robust(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4),
-#'           method="MM",lower=c(Asym=0,k=0,xmid=0),upper=c(Asym=40,k=2,xmid=15))
+#' # Example 1: M-estimation for Gompertz fruit growth (requires robustbase)
+#' library(nlrFlow)
+#' okra <- nl_data("okra_growth_means")
+#' if (requireNamespace("robustbase", quietly = TRUE)) {
+#'   nl_robust(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+#'             okra, list(Asym = 18, k = 0.4, xmid = 4))
+#' }
+#' # Example 2: M-estimation for a Mitscherlich fertilizer response (requires robustbase)
+#' library(nlrFlow)
+#' fert <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+#' if (requireNamespace("robustbase", quietly = TRUE)) {
+#'   nl_robust(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha), fert,
+#'             list(Asym = 8, delta = 5, k = 0.02))
+#' }
+#' # Example 3: MM-estimation needs finite bounds, soil infiltration (requires robustbase)
+#' library(nlrFlow)
+#' soil <- subset(nl_data("soil_infiltration"), management == "NoTill")
+#' if (requireNamespace("robustbase", quietly = TRUE)) {
+#'   nl_robust(cumulative_infiltration_mm ~ Vmax * time_min / (Km + time_min), soil,
+#'             list(Vmax = 130, Km = 30), method = "MM",
+#'             lower = c(Vmax = 0, Km = 0), upper = c(Vmax = 300, Km = 200))
 #' }
 #' @export
 nl_robust <- function(formula,data,start,method="M",lower=-Inf,upper=Inf,...) {
@@ -69,11 +90,32 @@ nl_robust <- function(formula,data,start,method="M",lower=-Inf,upper=Inf,...) {
 #' @param ... Additional arguments to `quantreg::nlrq`.
 #' @return An `nlrfit` with engine `quantile`.
 #' @details Fit one quantile per call. Use complete explicitly selected rows and finite named starts. Only control, trace and method are accepted in additional arguments. Point predictions retain the conditional quantile target; nl_predict attaches descriptive pinball and tie-aware calibration scores when a response is supplied. No Gaussian uncertainty or likelihood substitution.
+#' @references
+#' Koenker, R. and Bassett, G. (1978). Regression quantiles.
+#' *Econometrica*, 46, 33--50.
+#'
+#' Koenker, R. (2005). *Quantile Regression*. Cambridge University Press.
 #' @examples
-#' \dontrun{
-#' okra <- nl_data("okra_growth_raw"); nl_quantile(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4),tau=.5)
-#' fert <- subset(nl_data("soil_fertility_p"),soil_class=="Clayey"); nl_quantile(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),fert,list(Asym=9,delta=5,k=.03),tau=.9)
-#' soil <- subset(nl_data("soil_infiltration"),management=="CoverCrop"); nl_quantile(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),soil,list(Vmax=145,Km=34),tau=.1)
+#' # Example 1: median Gompertz fruit growth (requires quantreg)
+#' library(nlrFlow)
+#' okra <- nl_data("okra_growth_raw")
+#' if (requireNamespace("quantreg", quietly = TRUE)) {
+#'   nl_quantile(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+#'               okra, list(Asym = 18, k = 0.4, xmid = 4), tau = 0.5)
+#' }
+#' # Example 2: upper (0.9) quantile of a fertilizer response (requires quantreg)
+#' library(nlrFlow)
+#' fert <- subset(nl_data("soil_fertility_p"), soil_class == "Clayey")
+#' if (requireNamespace("quantreg", quietly = TRUE)) {
+#'   nl_quantile(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha), fert,
+#'               list(Asym = 9, delta = 5, k = 0.03), tau = 0.9)
+#' }
+#' # Example 3: lower (0.1) quantile of soil infiltration (requires quantreg)
+#' library(nlrFlow)
+#' soil <- subset(nl_data("soil_infiltration"), management == "CoverCrop")
+#' if (requireNamespace("quantreg", quietly = TRUE)) {
+#'   nl_quantile(cumulative_infiltration_mm ~ Vmax * time_min / (Km + time_min), soil,
+#'               list(Vmax = 145, Km = 34), tau = 0.1)
 #' }
 #' @export
 nl_quantile <- function(formula,data,start,tau=.5,...) {
@@ -103,28 +145,40 @@ nl_quantile <- function(formula,data,start,tau=.5,...) {
 #' @param ... Additional `nlme::nlme` arguments.
 #' @return An `nlrfit` with engine `nlme`.
 #' @details Native fitting remains general. `coef()` delegates to the native individual coefficients; `vcov(details=TRUE)` reports population fixed effects and random-effect covariance separately. `nl_predict()` requires an explicit mixed target (zero, marginal or conditional). The new mean prediction adapter is restricted to constant fixed parameters and one grouping level. Unlike a formula-only wrapper, character treatment columns are converted to factors before fitting, so qualitative fixed effects are estimable from the shipped data frames.
+#' @references
+#' Pinheiro JC, Bates DM (2000) Mixed-Effects Models in S and S-PLUS.
+#' Springer, New York. doi:10.1007/b98882. Lindstrom MJ, Bates DM (1990)
+#' Nonlinear Mixed Effects Models for Repeated Measures Data. Biometrics
+#' 46(3):673-687.
 #' @examples
-#' # Agronomy: cultivar effects on Asym and k, with a block random effect.
+#' # Example 1: agronomy, cultivar effects on Asym and k, block random
+#' # effect
+#' library(nlrFlow)
 #' a <- nl_data("agronomy_growth")
 #' m1 <- nl_mixed(biomass_Mg_ha ~ Asym/(1+exp(-k*(day-xmid))), a,
-#'                fixed = list(Asym ~ cultivar, k ~ cultivar, xmid ~ 1),
-#'                random = Asym ~ 1 | block,
-#'                start = c(18, 1, 1, .09, .01, .01, 52))
-#' nl_table(m1, type = "parameters")
-#' # Soil: management-specific infiltration parameters with block random effects.
+#'                fixed=list(Asym ~ cultivar, k ~ cultivar, xmid ~ 1),
+#'                random=Asym ~ 1 | block,
+#'                start=c(18, 1, 1, .09, .01, .01, 52))
+#' nl_table(m1, type="parameters")
+#' # Example 2: soil, management-specific infiltration parameters with
+#' # block random effects
+#' library(nlrFlow)
 #' s <- nl_data("soil_infiltration")
 #' m2 <- nl_mixed(cumulative_infiltration_mm ~ Vmax*time_min/(Km+time_min), s,
-#'                fixed = list(Vmax ~ management, Km ~ management),
-#'                random = Vmax ~ 1 | block,
-#'                start = c(100, 20, 30, 25, 5, 5))
-#' nl_table(m2, type = "parameters")
-#' # Physiology: water-regime effects with plant-level random Amax.
+#'                fixed=list(Vmax ~ management, Km ~ management),
+#'                random=Vmax ~ 1 | block,
+#'                start=c(100, 20, 30, 25, 5, 5))
+#' nl_table(m2, type="parameters")
+#' # Example 3: physiology, water-regime effects with plant-level random
+#' # Amax
+#' library(nlrFlow)
 #' p <- nl_data("plant_physiology_light")
-#' m3 <- nl_mixed(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd, p,
-#'                fixed = list(Amax ~ water_regime, alpha ~ water_regime, Rd ~ 1),
-#'                random = Amax ~ 1 | plant_id,
-#'                start = c(30, -6, -14, .07, -.01, -.02, 1.3))
-#' nl_table(m3, type = "parameters")
+#' m3 <- nl_mixed(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd, p,
+#'                fixed=list(Amax ~ water_regime, alpha ~ water_regime,
+#'                           Rd ~ 1),
+#'                random=Amax ~ 1 | plant_id,
+#'                start=c(30, -6, -14, .07, -.01, -.02, 1.3))
+#' nl_table(m3, type="parameters")
 #' @export
 nl_mixed <- function(model,data,fixed,random,groups=NULL,start,correlation=NULL,weights=NULL,method="ML",...) {
   .nl_require("nlme","nonlinear mixed-effects models")
@@ -157,22 +211,44 @@ nl_mixed <- function(model,data,fixed,random,groups=NULL,start,correlation=NULL,
 #' @param data_options Named additional arguments for `saemixData`.
 #' @details Parameter names are supplied at construction; file output is disabled by default. Explicit prediction targets are restricted to stored, aligned constant-error structural-model predictions. Convergence is not certified.
 #' @return A fitted `saemix` object wrapped in `nlrfit`.
+#' @references
+#' Comets, E., Lavenu, A. and Lavielle, M. (2017). Parameter estimation in
+#' nonlinear mixed effect models using saemix. *Journal of Statistical
+#' Software*, 80(3), 1--41.
+#'
+#' Delyon, B., Lavielle, M. and Moulines, E. (1999). Convergence of a
+#' stochastic approximation version of the EM algorithm. *Annals of
+#' Statistics*, 27, 94--128.
 #' @examples
+#' # Example 1: repeated growth, log-normal amplitude and rate (dontrun: requires saemix)
+#' library(nlrFlow)
+#' d <- data.frame(id = rep(1:12, each = 8), x = rep(1:8, 12))
+#' d$y <- exp(2 + 0.1 * sin(d$id)) * (1 - exp(-0.4 * d$x)) + 0.05 * cos(seq_len(nrow(d)))
+#' fun <- function(psi, id, xidep) psi[id, 1] * (1 - exp(-psi[id, 2] * xidep[, 1]))
+#' ctl <- list(seed = 42, save = FALSE, save.graphs = FALSE, displayProgress = FALSE)
 #' \dontrun{
-#' # Repeated growth, log-normal amplitude and rate.
-#' d <- data.frame(id=rep(1:12,each=8),x=rep(1:8,12))
-#' d$y <- exp(2+0.1*sin(d$id))*(1-exp(-0.4*d$x))+0.05*cos(seq_len(nrow(d)))
-#' fun <- function(psi,id,xidep) psi[id,1]*(1-exp(-psi[id,2]*xidep[,1]))
-#' ctl <- list(seed=42,save=FALSE,save.graphs=FALSE,displayProgress=FALSE)
-#' a <- nl_saemix(fun,d,matrix(c(7,0.4),1),"id","x","y",c("A","k"),transform_par=c(1,1),control=ctl)
-#' # Saturation: additive Gaussian amplitude, positive half-saturation.
-#' s <- d; s$y <- (8+0.3*sin(s$id))*s$x/(3+s$x)+0.05*cos(seq_len(nrow(s)))
-#' f <- function(psi,id,xidep) psi[id,1]*xidep[,1]/(psi[id,2]+xidep[,1])
-#' b <- nl_saemix(f,s,matrix(c(8,3),1),"id","x","y",c("Vmax","Km"),transform_par=c(0,1),control=ctl)
-#' # Exponential response with a specified diagonal random covariance.
-#' e <- d; e$y <- exp(1+0.1*sin(e$id)+0.2*e$x)+0.05*cos(seq_len(nrow(e)))
-#' f <- function(psi,id,xidep) exp(psi[id,1]+psi[id,2]*xidep[,1])
-#' c <- nl_saemix(f,e,matrix(c(1,0.2),1),"id","x","y",c("a","b"),control=ctl,model_options=list(covariance.model=diag(2)))
+#' nl_saemix(fun, d, matrix(c(7, 0.4), 1), "id", "x", "y", c("A", "k"),
+#'           transform_par = c(1, 1), control = ctl)
+#' }
+#' # Example 2: saturation, additive amplitude and positive half-saturation (dontrun: requires saemix)
+#' library(nlrFlow)
+#' s <- data.frame(id = rep(1:12, each = 8), x = rep(1:8, 12))
+#' s$y <- (8 + 0.3 * sin(s$id)) * s$x / (3 + s$x) + 0.05 * cos(seq_len(nrow(s)))
+#' fun <- function(psi, id, xidep) psi[id, 1] * xidep[, 1] / (psi[id, 2] + xidep[, 1])
+#' ctl <- list(seed = 43, save = FALSE, save.graphs = FALSE, displayProgress = FALSE)
+#' \dontrun{
+#' nl_saemix(fun, s, matrix(c(8, 3), 1), "id", "x", "y", c("Vmax", "Km"),
+#'           transform_par = c(0, 1), control = ctl)
+#' }
+#' # Example 3: exponential response with diagonal random covariance (dontrun: requires saemix)
+#' library(nlrFlow)
+#' e <- data.frame(id = rep(1:12, each = 8), x = rep(1:8, 12))
+#' e$y <- exp(1 + 0.1 * sin(e$id) + 0.2 * e$x) + 0.05 * cos(seq_len(nrow(e)))
+#' fun <- function(psi, id, xidep) exp(psi[id, 1] + psi[id, 2] * xidep[, 1])
+#' ctl <- list(seed = 44, save = FALSE, save.graphs = FALSE, displayProgress = FALSE)
+#' \dontrun{
+#' nl_saemix(fun, e, matrix(c(1, 0.2), 1), "id", "x", "y", c("a", "b"),
+#'           control = ctl, model_options = list(covariance.model = diag(2)))
 #' }
 #' @export
 nl_saemix <- function(model_function,data,psi0,id,predictor,response,parameter_names,covariate_model=NULL,transform_par=rep(0,length(parameter_names)),...,covariates=NULL,model_options=list(),data_options=list()) {
@@ -221,44 +297,93 @@ nl_saemix <- function(model_function,data,psi0,id,predictor,response,parameter_n
 #' @param backend Stan backend, usually `rstan` (installed with `brms`) or `cmdstanr`, which requires a separate installation and CmdStan toolchain.
 #' @param require_prior Require at least one nonempty explicit prior declaration.
 #' @param ... Named arguments to `brms::brm`. Prior-only, cached, reused and empty fits are excluded; use brms directly for these.
+#' @param scale_priors Optional data.frame of weakly informative priors by
+#'   user-supplied scale: columns `parameter`, `scale` (finite, positive) and
+#'   optionally `center` (0), `multiplier` (2.5) and `class` (`"nlpar"`).
+#'   Generates `normal(center, multiplier*scale)` priors on the native
+#'   coefficient scale, merged with `prior`; no scale is invented.
+#' @param algorithm Optional estimation algorithm: `"sampling"` (default),
+#'   `"pathfinder"` or `"laplace"`. Pathfinder and Laplace are approximations
+#'   requiring `backend = "cmdstanr"` and a CmdStan toolchain; absence is a
+#'   clear error, never a silent fallback. MCMC diagnostics do not apply.
+#' @param pathfinder_init If TRUE with sampling on the cmdstanr backend, pass
+#'   native `init = "pathfinder"` so Stan Pathfinder draws one starting value
+#'   per chain before NUTS. Requires no user `init` in `...`.
 #' @return An `nlrfit` with engine `brms` and prior audit metadata; posterior diagnostics remain unassessed.
+#' @references
+#' Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel models
+#' using Stan. Journal of Statistical Software, 80(1), 1-28.
+#'
+#' Carpenter, B. et al. (2017). Stan: A probabilistic programming language.
+#' Journal of Statistical Software, 76(1), 1-32.
+#'
+#' Gelman, A., Simpson, D. and Betancourt, M. (2017). The prior can often only
+#' be understood in the context of the likelihood. Entropy, 19, 555.
+#' doi:10.3390/e19100555
+#'
+#' Zhang, L. et al. (2022). Pathfinder: Parallel quasi-Newton variational
+#' inference. Journal of Machine Learning Research, 23, 1-49.
 #' @examples
-#' \dontrun{
-#' # Example 1: positive asymptote and rate in an okra Gompertz curve.
+#' # Example 1: positive asymptote and rate in an okra Gompertz curve (brms/Stan required).
+#' library(nlrFlow)
 #' d <- nl_data("okra_growth_raw")
-#' f <- brms::bf(fruit_length ~ exp(la)*exp(-exp(-exp(lk)*(day_after_flowering-tm))),
-#'               la+lk+tm ~ 1, nl=TRUE)
-#' p <- c(brms::set_prior("normal(3,1)",nlpar="la"),
-#'        brms::set_prior("normal(-2,1)",nlpar="lk"),
-#'        brms::set_prior("normal(12,5)",nlpar="tm"),
-#'        brms::set_prior("exponential(1)",class="sigma"))
-#' fit1 <- nl_bayes(f,d,p,seed=101)
-#' # Example 2: positive soil yield response and cultivar-independent soil subset.
-#' d2 <- subset(nl_data("soil_fertility_p"),soil_class=="Sandy")
-#' f2 <- brms::bf(grain_yield_Mg_ha ~ exp(lbase)+exp(lgain)*(1-exp(-exp(lrate)*P2O5_kg_ha)),
-#'                lbase+lgain+lrate ~ 1,nl=TRUE)
-#' p2 <- c(brms::set_prior("normal(0.5,0.7)",nlpar="lbase"),
-#'         brms::set_prior("normal(1,0.7)",nlpar="lgain"),
-#'         brms::set_prior("normal(-4,1)",nlpar="lrate"),
-#'         brms::set_prior("exponential(2)",class="sigma"))
-#' fit2 <- nl_bayes(f2,d2,p2,seed=102)
-#' # Example 3: positive light response with Student-t observation errors.
-#' d3 <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered")
-#' f3 <- brms::bf(A_umol_CO2_m2_s ~ exp(lcap)*PAR_umol_m2_s/(exp(lhalf)+PAR_umol_m2_s)-exp(lrd),
-#'                lcap+lhalf+lrd ~ 1,nl=TRUE)
-#' p3 <- c(brms::set_prior("normal(3,0.7)",nlpar="lcap"),
-#'         brms::set_prior("normal(5,1)",nlpar="lhalf"),
-#'         brms::set_prior("normal(0,0.7)",nlpar="lrd"),
-#'         brms::set_prior("exponential(1)",class="sigma"),
-#'         brms::set_prior("gamma(2,0.1)",class="nu"))
-#' fit3 <- nl_bayes(f3,d3,p3,family=brms::student(),seed=103)
+#' \dontrun{
+#' f <- brms::bf(fruit_length ~ exp(la) * exp(-exp(-exp(lk) * (day_after_flowering - tm))),
+#'               la + lk + tm ~ 1, nl = TRUE)
+#' p <- c(brms::set_prior("normal(3,1)", nlpar = "la"),
+#'        brms::set_prior("normal(-2,1)", nlpar = "lk"),
+#'        brms::set_prior("normal(12,5)", nlpar = "tm"),
+#'        brms::set_prior("exponential(1)", class = "sigma"))
+#' fit1 <- nl_bayes(f, d, p, seed = 101)
+#' }
+#'
+#' # Example 2: positive soil yield response, sandy subset only (brms/Stan required).
+#' library(nlrFlow)
+#' d2 <- subset(nl_data("soil_fertility_p"), soil_class == "Sandy")
+#' \dontrun{
+#' f2 <- brms::bf(grain_yield_Mg_ha ~ exp(lbase) + exp(lgain) * (1 - exp(-exp(lrate) * P2O5_kg_ha)),
+#'                lbase + lgain + lrate ~ 1, nl = TRUE)
+#' p2 <- c(brms::set_prior("normal(0.5,0.7)", nlpar = "lbase"),
+#'         brms::set_prior("normal(1,0.7)", nlpar = "lgain"),
+#'         brms::set_prior("normal(-4,1)", nlpar = "lrate"),
+#'         brms::set_prior("exponential(2)", class = "sigma"))
+#' fit2 <- nl_bayes(f2, d2, p2, seed = 102)
+#' }
+#'
+#' # Example 3: positive light response, Student-t errors (brms/Stan required).
+#' library(nlrFlow)
+#' d3 <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
+#' \dontrun{
+#' f3 <- brms::bf(A_umol_CO2_m2_s ~ exp(lcap) * PAR_umol_m2_s / (exp(lhalf) + PAR_umol_m2_s) - exp(lrd),
+#'                lcap + lhalf + lrd ~ 1, nl = TRUE)
+#' p3 <- c(brms::set_prior("normal(3,0.7)", nlpar = "lcap"),
+#'         brms::set_prior("normal(5,1)", nlpar = "lhalf"),
+#'         brms::set_prior("normal(0,0.7)", nlpar = "lrd"),
+#'         brms::set_prior("exponential(1)", class = "sigma"),
+#'         brms::set_prior("gamma(2,0.1)", class = "nu"))
+#' fit3 <- nl_bayes(f3, d3, p3, family = brms::student(), seed = 103)
 #' }
 #' @export
-nl_bayes <- function(formula,data,prior=NULL,family=stats::gaussian(),backend="rstan",require_prior=TRUE,...) {
+nl_bayes <- function(formula,data,prior=NULL,family=stats::gaussian(),backend="rstan",require_prior=TRUE,...,scale_priors=NULL,algorithm=NULL,pathfinder_init=FALSE) {
   .nl_require("brms","Bayesian nonlinear models")
   dots <- list(...)
-  input <- .nl_bayes_prior_input(prior,require_prior,dots)
+  pathfinder_init <- .nl_phase_f_flag(pathfinder_init,"pathfinder_init")
+  scale_spec <- .nl_scale_priors(scale_priors)
+  if(!is.null(scale_spec)) prior <- if(is.null(prior)) scale_spec$priors else c(prior,scale_spec$priors)
+  if(!is.null(algorithm)) {
+    algorithm <- match.arg(algorithm,c("sampling","pathfinder","laplace"))
+    if(!is.null(dots[["algorithm"]])&&!identical(dots[["algorithm"]],algorithm)) stop("Supply algorithm once, either as algorithm or in ....",call.=FALSE)
+    dots[["algorithm"]] <- algorithm
+  }
   if(is.null(dots[["algorithm"]])) dots[["algorithm"]] <- getOption("brms.algorithm","sampling")
+  if(dots[["algorithm"]] %in% c("pathfinder","laplace")) .nl_cmdstanr_gate(dots[["algorithm"]],backend)
+  if(pathfinder_init) {
+    if(!identical(dots[["algorithm"]],"sampling")) stop("pathfinder_init only applies to algorithm = \"sampling\".",call.=FALSE)
+    if(!is.null(dots[["init"]])||!is.null(dots[["inits"]])) stop("pathfinder_init conflicts with a user init in ....",call.=FALSE)
+    .nl_cmdstanr_gate("pathfinder",backend)
+    dots[["init"]] <- "pathfinder"
+  }
+  input <- .nl_bayes_prior_input(prior,require_prior,dots)
   identity <- .nl_backend_identity("brms",backend=brms::brm)
   args <- list(formula=formula,data=data,prior=prior,family=family)
   # Use the documented native resolver, including the model-building options that affect priors.
@@ -274,7 +399,7 @@ nl_bayes <- function(formula,data,prior=NULL,family=stats::gaussian(),backend="r
                 prior_predictive_status="not assessed",parameter_scale="native coefficient scale; formula transforms are deterministic",
                 jacobian_policy="native backend owns density; no wrapper correction")
   warnings <- c(pre$warnings,run$warnings,actual$warnings)
-  out <- .nl_wrap(run$value,"brms",formula,data,prior,metadata=list(family=family,backend=backend,prior_audit=audit,algorithm=dots[["algorithm"]],loo_fit_options=.nl_loo_fit_options(names(dots))))
+  out <- .nl_wrap(run$value,"brms",formula,data,prior,metadata=list(family=family,backend=backend,prior_audit=audit,algorithm=dots[["algorithm"]],pathfinder_init=pathfinder_init,scale_priors=if(is.null(scale_spec)) NULL else scale_spec$spec,approximation=if(identical(dots[["algorithm"]],"sampling")) "none (MCMC sampling)" else paste0(dots[["algorithm"]]," approximation via cmdstanr; not MCMC, R-hat/ESS do not apply"),loo_fit_options=.nl_loo_fit_options(names(dots))))
   out$fit_status <- list(state="unknown",evidence="Posterior diagnostics not assessed by execution contract",warnings=warnings)
   .nl_stamp_fit(.nl_attach_backend(out,identity,warnings,list(requested_stan_backend=backend,reported_stan_backend=run$value$backend,elapsed_seconds=run$elapsed_seconds,prior_audit_schema=1L)))
 }
@@ -286,47 +411,59 @@ nl_bayes <- function(formula,data,prior=NULL,family=stats::gaussian(),backend="r
 #' @param ... Arguments to `brms::pp_check`, including type, stat, group and draw_ids.
 #' @param seed Optional nonnegative integer seed; restores the caller RNG state.
 #' @return A native posterior predictive-check plot object.
+#' @references
+#' Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A. and
+#' Rubin, D. B. (2013). *Bayesian Data Analysis*, 3rd ed. CRC Press.
+#'
+#' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M. and Gelman, A. (2019).
+#' Visualization in Bayesian workflow. *Journal of the Royal Statistical
+#' Society: Series A*, 182, 389--402.
 #' @examples
-#' \dontrun{
-#' # Crop growth, Gaussian observation model. Synthetic independent observations, not field evidence.
+#' # Example 1: density overlay for Gaussian crop growth (dontrun: requires brms and MCMC)
+#' library(nlrFlow)
 #' set.seed(301)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8))), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2.5,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(-1,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=401,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' nl_ppcheck(fit,type="dens_overlay",ndraws=50,seed=101)
-#' 
-#' # Soil saturation, Gaussian observation model. Synthetic independent observations, not field evidence.
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 12 / (1 + exp(-0.35 * (x - 8))) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) / (1 + exp(-exp(b) * (x - 8))), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2.5,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(-1,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"))
+#' fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 401,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' nl_ppcheck(fit, type = "dens_overlay", ndraws = 50, seed = 101)
+#' }
+#' # Example 2: SD discrepancy for Gaussian soil saturation (dontrun: requires brms and MCMC)
+#' library(nlrFlow)
 #' set.seed(302)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=9*x/(4+x)+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)*x/(exp(b)+x), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(1.4,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=402,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' nl_ppcheck(fit,type="stat",stat="sd",ndraws=200,seed=102)
-#' 
-#' # Physiological recovery, Student-t observation model. Synthetic independent observations, not field evidence.
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 9 * x / (4 + x) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) * x / (exp(b) + x), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(1.4,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"))
+#' fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 402,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' nl_ppcheck(fit, type = "stat", stat = "sd", ndraws = 200, seed = 102)
+#' }
+#' # Example 3: scatter-average check, Student-t recovery model (dontrun: requires brms and MCMC)
+#' library(nlrFlow)
 #' set.seed(303)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)*(1-exp(-exp(b)*x)), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(-1.6,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' pr <- c(pr,brms::set_prior("gamma(2,0.1)",class="nu"))
-#' fit <- nl_bayes(f,d,pr,family=brms::student(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=403,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' nl_ppcheck(fit,type="scatter_avg",seed=103)
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) * (1 - exp(-exp(b) * x)), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(-1.6,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"),
+#'         brms::set_prior("gamma(2,0.1)", class = "nu"))
+#' fit <- nl_bayes(f, d, pr, family = brms::student(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 403,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' nl_ppcheck(fit, type = "scatter_avg", seed = 103)
 #' }
 #' @export
 nl_ppcheck <- function(object,...,seed=NULL) {
@@ -346,53 +483,75 @@ nl_ppcheck <- function(object,...,seed=NULL) {
 #' @param rhat_threshold Upper R-hat screening threshold.
 #' @param ess_threshold Minimum bulk and tail ESS, total across chains.
 #' @param ebfmi_threshold Minimum chain E-BFMI screening threshold.
+#' @param sensitivity Optional `"priorsense"` power-scaling prior/likelihood
+#'   sensitivity (opt-in, Suggests). Needs log-prior/log-likelihood in the
+#'   draws, e.g. fits saved with `save_pars = brms::save_pars(all = TRUE)`;
+#'   absence of priorsense or of those evaluations is a clear error.
+#' @param sensitivity_args Named list forwarded to
+#'   `priorsense::powerscale_sensitivity` (e.g. `prior_selection`).
 #' @return An `nlr_bayes_diagnostic` list with parameter and chain tables, thresholds,
 #' status (pass, warning, fail or incomplete), legacy fields and warnings. Pass
 #' means only that the configured screen found no problem; PPC and scientific review remain separate.
+#' @references
+#' Kallioinen, N. et al. (2024). Detecting and diagnosing prior and likelihood
+#' sensitivity with power-scaling. Statistics and Computing, 34, 57.
+#' doi:10.1007/s11222-023-10366-5
+#'
+#' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner, P.-C. (2021).
+#' Rank-normalization, folding, and localization: An improved R-hat for
+#' assessing convergence of MCMC. Bayesian Analysis, 16, 667-718.
 #' @examples
-#' \dontrun{
-#' # Crop growth, Gaussian observation model. Synthetic independent observations, not field evidence.
+#' # Example 1: crop growth, default thresholds (brms/Stan required; synthetic data).
+#' library(nlrFlow)
 #' set.seed(301)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8))), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2.5,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(-1,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=401,
-#'                 save_pars=brms::save_pars(all=TRUE))
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 12 / (1 + exp(-0.35 * (x - 8))) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) / (1 + exp(-exp(b) * (x - 8))), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2.5,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(-1,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"))
+#' fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 401,
+#'                 save_pars = brms::save_pars(all = TRUE))
 #' nl_bayes_diagnose(fit)
-#' 
-#' # Soil saturation, Gaussian observation model. Synthetic independent observations, not field evidence.
+#' }
+#'
+#' # Example 2: soil saturation, stricter ESS threshold (brms/Stan required; synthetic data).
+#' library(nlrFlow)
 #' set.seed(302)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=9*x/(4+x)+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)*x/(exp(b)+x), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(1.4,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=402,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' nl_bayes_diagnose(fit,ess_threshold=800)
-#' 
-#' # Physiological recovery, Student-t observation model. Synthetic independent observations, not field evidence.
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 9 * x / (4 + x) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) * x / (exp(b) + x), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(1.4,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"))
+#' fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 402,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' nl_bayes_diagnose(fit, ess_threshold = 800)
+#' }
+#'
+#' # Example 3: physiological recovery, Student-t errors (brms/Stan required; synthetic data).
+#' library(nlrFlow)
 #' set.seed(303)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)*(1-exp(-exp(b)*x)), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(-1.6,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' pr <- c(pr,brms::set_prior("gamma(2,0.1)",class="nu"))
-#' fit <- nl_bayes(f,d,pr,family=brms::student(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=403,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' nl_bayes_diagnose(fit,rhat_threshold=1.01)
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) * (1 - exp(-exp(b) * x)), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(-1.6,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"),
+#'         brms::set_prior("gamma(2,0.1)", class = "nu"))
+#' fit <- nl_bayes(f, d, pr, family = brms::student(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 403,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' nl_bayes_diagnose(fit, rhat_threshold = 1.01)
 #' }
 #' @export
-nl_bayes_diagnose <- function(object,rhat_threshold=1.01,ess_threshold=400,ebfmi_threshold=0.3) {
+nl_bayes_diagnose <- function(object,rhat_threshold=1.01,ess_threshold=400,ebfmi_threshold=0.3,sensitivity=c("none","priorsense"),sensitivity_args=list()) {
+  sensitivity <- match.arg(sensitivity)
   if(!inherits(object,"nlrfit")||!identical(object$engine,"brms")) stop("nl_bayes_diagnose requires a brms-backed nlrfit.",call.=FALSE)
   if(!.nl_bayes_scalar(rhat_threshold,1)||!.nl_bayes_scalar(ess_threshold,1)||!.nl_bayes_scalar(ebfmi_threshold,0)||ebfmi_threshold==0) stop("Invalid diagnostic thresholds.",call.=FALSE)
   .nl_require("brms","Bayesian sampling diagnostics")
@@ -418,7 +577,7 @@ nl_bayes_diagnose <- function(object,rhat_threshold=1.01,ess_threshold=400,ebfmi
     rhat=rh,neff_ratio=ne,nuts_params=np,parameters=p,chains=chain,nchains=nc,iterations=ni,
     thresholds=list(rhat=rhat_threshold,ess=ess_threshold,ebfmi=ebfmi_threshold,max_treedepth=limit),
     algorithm=algorithm,backend_versions=c(brms=as.character(utils::packageVersion("brms")),posterior=as.character(utils::packageVersion("posterior"))),
-    ppc_status="not assessed",interpretation="screen only; no certification of posterior or scientific validity"),screen),class="nlr_bayes_diagnostic")
+    ppc_status="not assessed",sensitivity=if(identical(sensitivity,"priorsense")) .nl_priorsense(fit,sensitivity_args) else NULL,interpretation="screen only; no certification of posterior or scientific validity"),screen),class="nlr_bayes_diagnostic")
 }
 
 #' Compare Bayesian nonlinear models with PSIS-LOO
@@ -434,71 +593,87 @@ nl_bayes_diagnose <- function(object,rhat_threshold=1.01,ess_threshold=400,ebfmi
 #' @param ... Named native LOO controls: cores and save_psis only.
 #' @param independent_rows Explicit confirmation that each row is an independent predictive unit; named only.
 #' @param seed Optional seed for predictive weighting, restoring caller RNG; named only.
+#' @param kfold Optional integer K >= 2: also run native residual K-fold
+#'   (`brms::kfold`) per model, the declared route when PSIS-LOO Pareto-k is
+#'   unreliable. Opt-in because it refits; named only.
 #' @return An `nlr_bayes_comparison` list with native LOO objects, estimates,
 #' pointwise diagnostics, sampling evidence, comparison and weights (NULL if screened out).
-#' @examples
-#' \dontrun{
-#' # Crop growth, Gaussian observation model. Synthetic independent observations, not field evidence.
-#' set.seed(301)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8))), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2.5,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(-1,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=401,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' # A distinct candidate on precisely the same observed rows.
-#' f_alt <- brms::bf(y ~ exp(a)/(1+exp(-exp(b)*(x-8)))+c0, a+b+c0 ~ 1,nl=TRUE)
-#' pr_alt <- c(pr,brms::set_prior("normal(0,0.5)",nlpar="c0"))
-#' fit_alt <- nl_bayes(f_alt,d,pr_alt,family=gaussian(),backend="rstan",
-#'                     chains=4,iter=2000,cores=1,seed=501,
-#'                     save_pars=brms::save_pars(all=TRUE))
-#' nl_bayes_compare(list(base=fit,offset=fit_alt),independent_rows=TRUE)
-#' 
-#' # Soil saturation, Gaussian observation model. Synthetic independent observations, not field evidence.
-#' set.seed(302)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=9*x/(4+x)+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)*x/(exp(b)+x), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(1.4,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' fit <- nl_bayes(f,d,pr,family=gaussian(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=402,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' # A distinct candidate on precisely the same observed rows.
-#' f_alt <- brms::bf(y ~ exp(a)*x/(exp(b)+x)+c0, a+b+c0 ~ 1,nl=TRUE)
-#' pr_alt <- c(pr,brms::set_prior("normal(0,0.5)",nlpar="c0"))
-#' fit_alt <- nl_bayes(f_alt,d,pr_alt,family=gaussian(),backend="rstan",
-#'                     chains=4,iter=2000,cores=1,seed=502,
-#'                     save_pars=brms::save_pars(all=TRUE))
-#' nl_bayes_compare(list(base=fit,offset=fit_alt),method="pseudobma",independent_rows=TRUE,seed=42)
-#' 
-#' # Physiological recovery, Student-t observation model. Synthetic independent observations, not field evidence.
-#' set.seed(303)
-#' x <- rep(seq(1,20,length.out=20),each=3)
-#' d <- data.frame(x=x,y=7*(1-exp(-.2*x))+rnorm(length(x),0,.25))
-#' f <- brms::bf(y ~ exp(a)*(1-exp(-exp(b)*x)), a+b ~ 1, nl=TRUE)
-#' pr <- c(brms::set_prior("normal(2,0.5)",nlpar="a"),
-#'         brms::set_prior("normal(-1.6,0.6)",nlpar="b"),
-#'         brms::set_prior("exponential(1)",class="sigma"))
-#' pr <- c(pr,brms::set_prior("gamma(2,0.1)",class="nu"))
-#' fit <- nl_bayes(f,d,pr,family=brms::student(),backend="rstan",
-#'                 chains=4,iter=2000,cores=1,seed=403,
-#'                 save_pars=brms::save_pars(all=TRUE))
-#' # A distinct candidate on precisely the same observed rows.
-#' f_alt <- brms::bf(y ~ exp(a)*(1-exp(-exp(b)*x))+c0, a+b+c0 ~ 1,nl=TRUE)
-#' pr_alt <- c(pr,brms::set_prior("normal(0,0.5)",nlpar="c0"))
-#' fit_alt <- nl_bayes(f_alt,d,pr_alt,family=brms::student(),backend="rstan",
-#'                     chains=4,iter=2000,cores=1,seed=503,
-#'                     save_pars=brms::save_pars(all=TRUE))
-#' nl_bayes_compare(list(base=fit,offset=fit_alt),moment_match=TRUE,independent_rows=TRUE)
-#' }
 #' @details Row-wise LOO is not leave-group-out or leave-future-out. No automatic assertion of independence, response units, model adequacy, or native repair success is made.
+#' @references
+#' Vehtari, A., Gelman, A. and Gabry, J. (2017). Practical Bayesian model
+#' evaluation using leave-one-out cross-validation and WAIC. Statistics and
+#' Computing, 27, 1413-1432. doi:10.1007/s11222-016-9696-4
+#'
+#' Yao, Y., Vehtari, A., Simpson, D. and Gelman, A. (2018). Using stacking to
+#' average Bayesian predictive distributions. Bayesian Analysis, 13, 917-1003.
+#' @examples
+#' # Example 1: crop growth, stacking weights (brms/Stan required; synthetic data).
+#' library(nlrFlow)
+#' set.seed(301)
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 12 / (1 + exp(-0.35 * (x - 8))) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) / (1 + exp(-exp(b) * (x - 8))), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2.5,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(-1,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"))
+#' fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 401,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' f_alt <- brms::bf(y ~ exp(a) / (1 + exp(-exp(b) * (x - 8))) + c0, a + b + c0 ~ 1, nl = TRUE)
+#' pr_alt <- c(pr, brms::set_prior("normal(0,0.5)", nlpar = "c0"))
+#' fit_alt <- nl_bayes(f_alt, d, pr_alt, family = gaussian(), backend = "rstan",
+#'                     chains = 4, iter = 2000, cores = 1, seed = 501,
+#'                     save_pars = brms::save_pars(all = TRUE))
+#' nl_bayes_compare(list(base = fit, offset = fit_alt), independent_rows = TRUE)
+#' }
+#'
+#' # Example 2: soil saturation, pseudo-BMA weights (brms/Stan required; synthetic data).
+#' library(nlrFlow)
+#' set.seed(302)
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 9 * x / (4 + x) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) * x / (exp(b) + x), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(1.4,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"))
+#' fit <- nl_bayes(f, d, pr, family = gaussian(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 402,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' f_alt <- brms::bf(y ~ exp(a) * x / (exp(b) + x) + c0, a + b + c0 ~ 1, nl = TRUE)
+#' pr_alt <- c(pr, brms::set_prior("normal(0,0.5)", nlpar = "c0"))
+#' fit_alt <- nl_bayes(f_alt, d, pr_alt, family = gaussian(), backend = "rstan",
+#'                     chains = 4, iter = 2000, cores = 1, seed = 502,
+#'                     save_pars = brms::save_pars(all = TRUE))
+#' nl_bayes_compare(list(base = fit, offset = fit_alt), method = "pseudobma",
+#'                  independent_rows = TRUE, seed = 42)
+#' }
+#'
+#' # Example 3: physiological recovery, Student-t, moment matching (brms/Stan required).
+#' library(nlrFlow)
+#' set.seed(303)
+#' x <- rep(seq(1, 20, length.out = 20), each = 3)
+#' d <- data.frame(x = x, y = 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.25))
+#' \dontrun{
+#' f <- brms::bf(y ~ exp(a) * (1 - exp(-exp(b) * x)), a + b ~ 1, nl = TRUE)
+#' pr <- c(brms::set_prior("normal(2,0.5)", nlpar = "a"),
+#'         brms::set_prior("normal(-1.6,0.6)", nlpar = "b"),
+#'         brms::set_prior("exponential(1)", class = "sigma"),
+#'         brms::set_prior("gamma(2,0.1)", class = "nu"))
+#' fit <- nl_bayes(f, d, pr, family = brms::student(), backend = "rstan",
+#'                 chains = 4, iter = 2000, cores = 1, seed = 403,
+#'                 save_pars = brms::save_pars(all = TRUE))
+#' f_alt <- brms::bf(y ~ exp(a) * (1 - exp(-exp(b) * x)) + c0, a + b + c0 ~ 1, nl = TRUE)
+#' pr_alt <- c(pr, brms::set_prior("normal(0,0.5)", nlpar = "c0"))
+#' fit_alt <- nl_bayes(f_alt, d, pr_alt, family = brms::student(), backend = "rstan",
+#'                     chains = 4, iter = 2000, cores = 1, seed = 503,
+#'                     save_pars = brms::save_pars(all = TRUE))
+#' nl_bayes_compare(list(base = fit, offset = fit_alt), moment_match = TRUE,
+#'                  independent_rows = TRUE)
+#' }
 #' @export
-nl_bayes_compare <- function(fits,method=c("stacking","pseudobma"),moment_match=FALSE,reloo=FALSE,...,independent_rows=FALSE,seed=NULL) {
+nl_bayes_compare <- function(fits,method=c("stacking","pseudobma"),moment_match=FALSE,reloo=FALSE,...,independent_rows=FALSE,seed=NULL,kfold=NULL) {
   method <- match.arg(method)
   if(!is.list(fits)||length(fits)<2L) stop("fits must contain at least two Bayesian models.",call.=FALSE)
   if(is.null(names(fits))) names(fits) <- paste0("model",seq_along(fits))
@@ -541,7 +716,7 @@ nl_bayes_compare <- function(fits,method=c("stacking","pseudobma"),moment_match=
   }
   structure(list(status=if(ok) "screen_pass" else "withheld",comparison=comparison,weights=weights,method=method,
     loo=final,initial_loo=initial,diagnostics=diagnostics,initial_diagnostics=initial_diagnostics,sampling=sampling,audit=audits,
-    repair=list(moment_match=moment_match,reloo=reloo,errors=repair_errors),native_warnings=native_warnings,
+    repair=list(moment_match=moment_match,reloo=reloo,errors=repair_errors),kfold=if(is.null(kfold)) NULL else .nl_bayes_kfold(fits,kfold,seed),native_warnings=native_warnings,
     backend_versions=c(brms=as.character(utils::packageVersion("brms")),loo=as.character(utils::packageVersion("loo"))),seed=seed,target="one independent observed response at its covariates",
     note="Predictive weights are not posterior model probabilities; sampling and Pareto screens do not establish scientific adequacy."),class="nlr_bayes_comparison")
 }

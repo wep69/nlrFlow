@@ -26,10 +26,32 @@ first derivative is obtained from RTMB automatic differentiation. A Hessian
 can optionally be formed by \code{optimHess} from the AD gradient, which is useful
 for local curvature checks but should not be confused with a symbolic Hessian.
 }
+\references{
+Griewank, A. and Walther, A. (2008). Evaluating Derivatives: Principles and
+Techniques of Algorithmic Differentiation (2nd ed.). SIAM.
+
+Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+TMB: Automatic differentiation and Laplace approximation. Journal of
+Statistical Software, 70(5), 1-21.
+}
 \examples{
-\dontrun{
-nl_ad(function(p) (p$a-2)^2 + (p$b+1)^2, list(a=0,b=0))
-nl_ad(function(p) (log(p$A)-log(20))^2 + (p$k-.1)^2, list(A=10,k=.05))
-nl_ad(function(p) sum((c(1,2,3)-p$a*c(1,2,3)^p$b)^2), list(a=1,b=1))
+# Example 1: quadratic objective, value/gradient/Hessian at the start (RTMB optional).
+library(nlrFlow)
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  nl_ad(function(p) (p$a - 2)^2 + (p$b + 1)^2, list(a = 0, b = 0))
+}
+
+# Example 2: log-scale asymptote and rate, gradient only.
+library(nlrFlow)
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  nl_ad(function(p) (log(p$A) - log(20))^2 + (p$k - 0.1)^2,
+        list(A = 10, k = 0.05), hessian = FALSE)
+}
+
+# Example 3: power-curve least squares, derivatives away from the start.
+library(nlrFlow)
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  nl_ad(function(p) sum((c(1, 2.8, 5.2, 8.1) - p$a * (1:4)^p$b)^2),
+        list(a = 1, b = 1), at = c(1.1, 1.4))
 }
 }

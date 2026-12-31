@@ -1,6 +1,6 @@
 test_that("backend registry has unique main identities and built-in fitting engines", {
   r <- nlrFlow:::.nl_backend_registry()
-  expect_equal(nrow(r),17L)
+  expect_equal(nrow(r),20L)
   expect_false(anyDuplicated(r$engine)>0L)
   expect_true(all(nlrFlow:::.nl_builtin_engines() %in% r$engine))
   id <- nlrFlow:::.nl_backend_identity("nls",backend=stats::nls)
@@ -9,7 +9,7 @@ test_that("backend registry has unique main identities and built-in fitting engi
 })
 test_that("capability probes do not imply scientific validation", {
   a <- nl_capabilities()
-  expect_equal(nrow(a),49L)
+  expect_equal(nrow(a),63L)
   expect_true(all(a$scientific_validation=="not_established"))
   expect_identical(a$implementation_status[a$capability=="Bayesian_LOO"],"implemented_restricted")
   expect_identical(a$available[a$capability=="Bayesian_LOO"], all(vapply(c("loo","brms","posterior"),requireNamespace,logical(1),quietly=TRUE)))

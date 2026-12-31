@@ -18,7 +18,8 @@ nl_plot(
   raw_data = NULL,
   point_alpha = 0.65,
   point_size = 1.8,
-  ...
+  ...,
+  color = NULL
 )
 }
 \arguments{
@@ -48,22 +49,56 @@ nl_plot(
 
 \item{point_size}{Point size.}
 
-\item{...}{Additional arguments reserved for future themes.}
+\item{...}{Additional arguments passed to prediction.}
+
+\item{color}{Colour choice: \code{NULL} (Okabe-Ito default), a palette name
+(\code{okabe_ito}, \code{dark2}, \code{set2}, \code{paired}, \code{viridis}, \code{magma}, \code{plasma},
+\code{inferno}, \code{cividis}, \code{blues}, \code{reds}, \code{grey}, or a diverging palette),
+one colour name/hex (single series only), or a colour vector with one
+colour per group. Colours are never recycled silently; colour is never
+the sole encoding (shape and linetype are retained for groups). The
+choice is recorded in the \code{nlrflow_plot_info} attribute (with an S7
+plot spec when S7 is installed) and declared in the alt text.}
 }
 \value{
-A \code{ggplot} object.
+A \code{ggplot} object with alt text and an audit attribute.
 }
 \description{
 Creates a ggplot with observed data, fitted curve, and optional uncertainty ribbon. Raw observations are shown by default and an alternative raw-data table can be overlaid when a model was fitted to summaries.
 }
 \examples{
-\dontrun{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_plot(f,raw_data=nl_data("okra_growth_raw"))
-nl_plot(f,xlab="Dias",ylab="Comprimento do fruto (cm)")
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_plot(f)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_plot(f)
+# Example 1: single series, default Okabe-Ito, alt text declared
+library(nlrFlow)
+set.seed(41)
+d1 <- data.frame(x = rep(c(0, 20, 40, 80, 160), each = 4))
+d1$y <- 8 * (1 - exp(-0.02 * d1$x)) + rnorm(nrow(d1), 0, 0.3)
+f1 <- nl_fit(data = d1, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+p1 <- nl_plot(f1); attr(p1, "nlrflow_plot_info")$color
+# Example 2: grouped curves, modern palette, shape + linetype retained
+library(nlrFlow)
+set.seed(42)
+d2 <- expand.grid(x = c(0, 20, 40, 80, 160), soil = c("A", "B"))
+d2$y <- ifelse(d2$soil == "A", 8, 6) * (1 - exp(-0.02 * d2$x)) +
+  rnorm(nrow(d2), 0, 0.2)
+f2 <- nl_fit(data = d2, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+nl_plot(f2, group = "soil", color = "dark2", interval = "none")
+# Example 3: single named colour; a short vector errors (no recycling)
+library(nlrFlow)
+set.seed(43)
+d3 <- expand.grid(x = c(0, 20, 40, 80, 160), soil = c("A", "B"))
+d3$y <- ifelse(d3$soil == "A", 9, 7) * (1 - exp(-0.015 * d3$x)) +
+  rnorm(nrow(d3), 0, 0.2)
+f3 <- nl_fit(data = d3, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+nl_plot(f3, color = "#2E7D32", interval = "none")
+try(nl_plot(f3, group = "soil", color = "red"))
 }
+\references{
+Okabe, M. and Ito, K. (2008). Color universal design. J*FLY Data
+Depository for Drosophila Researchers.
+
+Wickham, H. (2016). \emph{ggplot2: Elegant Graphics for Data Analysis}.
+Springer. \doi{10.1007/978-3-319-24277-4}
 }

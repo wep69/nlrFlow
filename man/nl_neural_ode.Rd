@@ -70,9 +70,34 @@ backend; \code{dry_run=TRUE} returns the complete execution specification withou
 running Julia.
 }
 \details{Temporal validation is conditional on a single initial observed state, fixed hyperparameters and supplied future covariates. Training loss, interpolation and state scaling use only the training prefix. No test observation resets the trajectory. Inspect \code{temporal_validation} for state-specific metrics and physical flags; no independent-trajectory generalization or uncertainty is established. UDEs with holdout additionally return mechanism-only predictions.}
+\references{
+Chen, R. T. Q., Rubanova, Y., Bettencourt, J. and Duvenaud, D. (2018).
+Neural ordinary differential equations. \emph{Advances in Neural
+Information Processing Systems}, 31.
+
+Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl -- a
+performant and feature-rich ecosystem for solving differential equations
+in Julia. \emph{Journal of Open Research Software}, 5, 15.
+}
 \examples{
-# Contract demonstration: dry_run does not train or validate a model.
-d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_neural_ode(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),dry_run=TRUE)
-d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);nl_neural_ode(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),dry_run=TRUE)
-d<-subset(nl_data("sciml_physiology_dynamic"),plant_id==unique(nl_data("sciml_physiology_dynamic")$plant_id)[1]);nl_neural_ode(d,"hour",c("A_umol_CO2_m2_s","gs_mol_H2O_m2_s"),c("PAR_umol_m2_s","VPD_kPa","leaf_temperature_C","soil_water_rel"),dry_run=TRUE)
+# Example 1: fruit growth with temperature/water covariates (dry run: specification only, no Julia training)
+library(nlrFlow)
+d <- subset(nl_data("sciml_fruit_growth"),
+            fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+nl_neural_ode(d, "day_after_set", "fruit_mass_g",
+              c("temperature_C", "soil_water_rel"), dry_run = TRUE)
+# Example 2: crop biomass with four forcing covariates (dry run)
+library(nlrFlow)
+d <- subset(nl_data("sciml_crop_growth"),
+            plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+nl_neural_ode(d, "day", "biomass_g_m2",
+              c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel", "nitrogen_rel"),
+              dry_run = TRUE)
+# Example 3: two coupled physiological states (dry run)
+library(nlrFlow)
+d <- subset(nl_data("sciml_physiology_dynamic"),
+            plant_id == unique(nl_data("sciml_physiology_dynamic")$plant_id)[1])
+nl_neural_ode(d, "hour", c("A_umol_CO2_m2_s", "gs_mol_H2O_m2_s"),
+              c("PAR_umol_m2_s", "VPD_kPa", "leaf_temperature_C", "soil_water_rel"),
+              dry_run = TRUE)
 }

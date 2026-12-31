@@ -12,11 +12,23 @@ A data frame describing model names, categories, parameters, and equations.
 \description{
 Returns the built-in model registry used by model-based fitting and teaching functions.
 }
+\references{
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression Analysis
+and Its Applications}. Wiley.
+
+Archontoulis, S. V. and Miguez, F. E. (2015). Nonlinear regression models
+and applications in agricultural research. \emph{Agronomy Journal}, 107,
+786--798.
+}
 \examples{
-# Identify available growth models and parameter names.
-subset(nl_models(),category=="growth",select=c(model,parameters))
-# Select fertilizer-response model candidates.
-subset(nl_models(),category=="fertility")
-# Inspect physiological response equations.
-subset(nl_models(),category=="physiology",select=c(model,equation))
+# Example 1: determinate beta growth registration
+library(nlrFlow)
+subset(nl_models(), model == "beta_yin")
+# Example 2: unified Richards/Gompertz registrations
+library(nlrFlow)
+subset(nl_models(), model \%in\% c("unified_richards", "unified_gompertz"),
+       select = c(model, parameters))
+# Example 3: fertilizer-response model candidates
+library(nlrFlow)
+subset(nl_models(), category == "fertility", select = c(model, parameters))
 }

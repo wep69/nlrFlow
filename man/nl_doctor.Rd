@@ -12,8 +12,15 @@ A structured environment report, including the backend registry, covariance poli
 \description{
 Reports the R environment, registered built-in backend identities, dependency probes and restrictions without installing anything. It does not certify any scientific method.
 }
+\references{R Core Team. R: A Language and Environment for Statistical Computing. R Foundation for Statistical Computing, Vienna, Austria. https://www.R-project.org/ Peng RD (2011) Reproducible Research in Computational Science. Science 334(6060):1226-1227. doi:10.1126/science.1213847.}
 \examples{
+# Example 1: full structured environment report
+library(nlrFlow)
 nl_doctor()
+# Example 2: only the unavailable optional capabilities on this machine
+library(nlrFlow)
 subset(nl_doctor()$capabilities, !available)
+# Example 3: R version component of the report
+library(nlrFlow)
 nl_doctor()$r_version
 }

@@ -26,10 +26,32 @@ Fits nonlinear conditional quantiles through \code{quantreg::nlrq}, useful when 
 \details{
 Fit one quantile per call. Use complete explicitly selected rows and finite named starts. Only control, trace and method are accepted in additional arguments. Point predictions retain the conditional quantile target; nl_predict attaches descriptive pinball and tie-aware calibration scores when a response is supplied. No Gaussian uncertainty or likelihood substitution.
 }
+\references{
+Koenker, R. and Bassett, G. (1978). Regression quantiles.
+\emph{Econometrica}, 46, 33--50.
+
+Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
+}
 \examples{
-\dontrun{
-okra <- nl_data("okra_growth_raw"); nl_quantile(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4),tau=.5)
-fert <- subset(nl_data("soil_fertility_p"),soil_class=="Clayey"); nl_quantile(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),fert,list(Asym=9,delta=5,k=.03),tau=.9)
-soil <- subset(nl_data("soil_infiltration"),management=="CoverCrop"); nl_quantile(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),soil,list(Vmax=145,Km=34),tau=.1)
+# Example 1: median Gompertz fruit growth (requires quantreg)
+library(nlrFlow)
+okra <- nl_data("okra_growth_raw")
+if (requireNamespace("quantreg", quietly = TRUE)) {
+  nl_quantile(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+              okra, list(Asym = 18, k = 0.4, xmid = 4), tau = 0.5)
+}
+# Example 2: upper (0.9) quantile of a fertilizer response (requires quantreg)
+library(nlrFlow)
+fert <- subset(nl_data("soil_fertility_p"), soil_class == "Clayey")
+if (requireNamespace("quantreg", quietly = TRUE)) {
+  nl_quantile(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha), fert,
+              list(Asym = 9, delta = 5, k = 0.03), tau = 0.9)
+}
+# Example 3: lower (0.1) quantile of soil infiltration (requires quantreg)
+library(nlrFlow)
+soil <- subset(nl_data("soil_infiltration"), management == "CoverCrop")
+if (requireNamespace("quantreg", quietly = TRUE)) {
+  nl_quantile(cumulative_infiltration_mm ~ Vmax * time_min / (Km + time_min), soil,
+              list(Vmax = 145, Km = 34), tau = 0.1)
 }
 }

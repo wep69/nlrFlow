@@ -16,11 +16,18 @@ A data frame.
 Loads one of the frozen CSV teaching datasets distributed with nlrFlow.
 }
 \details{Available names (rows): agronomy_growth (96), okra_growth_means (10), okra_growth_raw (530), plant_physiology_light (162), sciml_crop_growth (180), sciml_fertility_dynamic (117), sciml_fruit_growth (132), sciml_irrigation_horizon (15), sciml_physiology_dynamic (200), sciml_soil_water (105), soil_fertility_p (84), soil_infiltration (150), soil_p_sorption (108), soil_water_retention (135). See the dataset provenance topic for origin and limitations.}
+\references{Peng RD (2011) Reproducible Research in Computational Science. Science 334(6060):1226-1227. doi:10.1126/science.1213847. Wickham H et al. (2019) Welcome to the Tidyverse. Journal of Open Source Software 4(43):1686. doi:10.21105/joss.01686.}
 \examples{
-# Example 1: raw okra observations
-head(nl_data("okra_growth_raw"))
-# Example 2: soil infiltration
-head(nl_data("soil_infiltration"))
-# Example 3: agronomy growth
-head(nl_data("agronomy_growth"))
+# Example 1: raw replicated okra observations (one row per fruit)
+library(nlrFlow)
+d1 <- nl_data("okra_growth_raw")
+dim(d1); head(d1)
+# Example 2: treatment means of the same trial (aggregated level)
+library(nlrFlow)
+d2 <- nl_data("okra_growth_means")
+summary(d2$fruit_length)
+# Example 3: a Scientific Machine Learning dataset (sciml_ prefix)
+library(nlrFlow)
+d3 <- nl_data("sciml_soil_water")
+str(d3)
 }

@@ -26,16 +26,38 @@ nl_curve_contrast(object, predictor, targets, reference,
 A list of class \code{nlr_curve_contrast}, with the following contents.
 List of contrasts on reporting scale, original Wald output and covariance on analysis scale, support and grids.}
 \details{Uses one common fit and its full coefficient covariance. All grids must have identical predictor coordinates and fixed remaining covariates, within observed stratum ranges. AUC is signed trapezoidal area on the specified grid; rate is a secant slope, not an instantaneous derivative. Ratios are analyzed as differences of logs of positive quantities, then back-transformed; their standard errors and covariance remain on the log-ratio scale. Holm-adjusted p-values by default and separate Bonferroni intervals cover the finite family across all requested targets and quantities. Not a continuous band, a causal contrast, an equivalence test, or mixed-effects inference. Choose the family and grid before inspecting results. No automatic selection of landmarks.}
+\references{
+Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in
+general parametric models. Biometrical Journal, 50, 346-363.
+
+Oehlert, G. W. (1992). A note on the delta method. American Statistician,
+46, 27-29.
+}
 \examples{
-d <- expand.grid(x=1:12,tr=0:1,rep=1:5)
-d$y <- (8+2*d$tr)*d$x/(2+d$x)+.03*sin(seq_len(nrow(d)))
-f <- nl_fit(y~(a+c1*tr)*x/(b+x),d,start=list(a=7,c1=1,b=1.5),engine="nls")
-r <- data.frame(x=c(2L,5L,8L),tr=0L); a <- transform(r,tr=1L)
-nl_curve_contrast(f,"x",list(fertilized=a),r,c("response","AUC"))
-d$y <- (10+3*d$tr)*(1-exp(-.2*d$x))+.03*cos(seq_len(nrow(d)))
-f <- nl_fit(y~(a+c1*tr)*(1-exp(-b*x)),d,start=list(a=9,c1=2,b=.15),engine="nls")
-nl_curve_contrast(f,"x",list(cultivar=a),r,"rate")
-d$y <- (15+4*d$tr)*exp(-.1*d$x)+.04*sin(seq_len(nrow(d)))
-f <- nl_fit(y~(a+c1*tr)*exp(-b*x),d,start=list(a=14,c1=3,b=.08),engine="nls")
-nl_curve_contrast(f,"x",list(storage=a),r,c("response","AUC"),scale="ratio")
+# Example 1: fertilized versus reference saturation curve, response and AUC.
+library(nlrFlow)
+d <- expand.grid(x = 1:12, tr = 0:1, rep = 1:5)
+d$y <- (8 + 2 * d$tr) * d$x / (2 + d$x) + 0.03 * sin(seq_len(nrow(d)))
+f <- nl_fit(y ~ (a + c1 * tr) * x / (b + x), d, start = list(a = 7, c1 = 1, b = 1.5),
+            engine = "nls")
+r <- data.frame(x = c(2L, 5L, 8L), tr = 0L); a <- transform(r, tr = 1L)
+nl_curve_contrast(f, "x", list(fertilized = a), r, c("response", "AUC"))
+
+# Example 2: cultivar monomolecular curves, interval-average rate contrast.
+library(nlrFlow)
+d <- expand.grid(x = 1:12, tr = 0:1, rep = 1:5)
+d$y <- (10 + 3 * d$tr) * (1 - exp(-0.2 * d$x)) + 0.03 * cos(seq_len(nrow(d)))
+f <- nl_fit(y ~ (a + c1 * tr) * (1 - exp(-b * x)), d,
+            start = list(a = 9, c1 = 2, b = 0.15), engine = "nls")
+r <- data.frame(x = c(2L, 5L, 8L), tr = 0L); a <- transform(r, tr = 1L)
+nl_curve_contrast(f, "x", list(cultivar = a), r, "rate")
+
+# Example 3: storage decay curves on the ratio scale.
+library(nlrFlow)
+d <- expand.grid(x = 1:12, tr = 0:1, rep = 1:5)
+d$y <- (15 + 4 * d$tr) * exp(-0.1 * d$x) + 0.04 * sin(seq_len(nrow(d)))
+f <- nl_fit(y ~ (a + c1 * tr) * exp(-b * x), d, start = list(a = 14, c1 = 3, b = 0.08),
+            engine = "nls")
+r <- data.frame(x = c(2L, 5L, 8L), tr = 0L); a <- transform(r, tr = 1L)
+nl_curve_contrast(f, "x", list(storage = a), r, c("response", "AUC"), scale = "ratio")
 }

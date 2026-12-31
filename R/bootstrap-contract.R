@@ -56,7 +56,7 @@
   # The parent and the accepted child must have an identifiable local gradient.
   rank <- .nl_boot_rank(object,n,length(.nl_coef(object)))
   if(rank!=length(.nl_coef(object))) stop("Parent weighted Jacobian is rank deficient.",call.=FALSE)
-  err <- if(type %in% c("residual","parametric","wild","wild_cluster","moving_block","circular_block","stationary")) .nl_error_model(object,error_model) else NULL
+  err <- if(type %in% c("residual","parametric","wild","wild_cluster","moving_block","circular_block","stationary","parametric_hierarchical","reb")) .nl_error_model(object,error_model) else NULL
   if(!is.null(err) && (!is.finite(err$sigma)||err$sigma<=0 || any(!is.finite(err$centered))))
     stop("Positive finite residual scale required for error resampling.",call.=FALSE)
   list(sample=s,weights=w,error=err)

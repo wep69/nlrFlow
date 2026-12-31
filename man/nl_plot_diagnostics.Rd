@@ -4,25 +4,49 @@
 \alias{nl_plot_diagnostics}
 \title{Create a publication-ready diagnostic panel}
 \usage{
-nl_plot_diagnostics(object)
+nl_plot_diagnostics(object, color = NULL)
 }
 \arguments{
 \item{object}{An \code{nlrfit}.}
+
+\item{color}{Single colour or palette name for the diagnostic points
+(see \code{\link[=nl_plot]{nl_plot()}}); recorded in the audit attribute and alt text.}
 }
 \value{
-A patchwork object when \code{patchwork} is installed, otherwise a list of ggplots.
+A patchwork object when \code{patchwork} is installed, otherwise a
+list of ggplots. Each panel carries alt text.
 }
 \description{
 Builds four standard nonlinear-regression diagnostic ggplots from observed/fitted/residual information.
 }
-\details{Requires verified NLS estimation rows; uses raw response residuals.}
-\examples{
-\dontrun{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_plot_diagnostics(f)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_plot_diagnostics(f)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_plot_diagnostics(f)
+\details{
+Requires verified NLS estimation rows; uses raw response residuals.
 }
+\examples{
+# Example 1: default Okabe-Ito diagnostics for a Mitscherlich fit
+library(nlrFlow)
+set.seed(41)
+d1 <- data.frame(x = rep(c(0, 20, 40, 80, 160), each = 4))
+d1$y <- 8 * (1 - exp(-0.02 * d1$x)) + rnorm(nrow(d1), 0, 0.3)
+f1 <- nl_fit(data = d1, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+nl_plot_diagnostics(f1)
+# Example 2: single named colour, saturation (Michaelis-Menten) fit
+library(nlrFlow)
+set.seed(44)
+d2 <- data.frame(x = rep(c(1, 2, 4, 8, 16, 32), each = 4))
+d2$y <- 12 * d2$x / (5 + d2$x) + rnorm(nrow(d2), 0, 0.25)
+f2 <- nl_fit(y ~ a * x / (b + x), d2, start = list(a = 11, b = 4), engine = "nls")
+nl_plot_diagnostics(f2, color = "#2E7D32")
+# Example 3: classic palette representative colour, exponential approach fit
+library(nlrFlow)
+set.seed(45)
+d3 <- data.frame(t = rep(0:10, each = 3))
+d3$y <- 15 * (1 - exp(-0.25 * d3$t)) + rnorm(nrow(d3), 0, 0.4)
+f3 <- nl_fit(y ~ a * (1 - exp(-b * t)), d3, start = list(a = 14, b = 0.2), engine = "nls")
+nl_plot_diagnostics(f3, color = "dark2")
+}
+\references{
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression Analysis
+and Its Applications}. Wiley. \doi{10.1002/9780470316757}
 }

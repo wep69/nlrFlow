@@ -17,23 +17,48 @@
 #' @param ... Additional arguments passed to `RTMB::MakeADFun`.
 #' @return An `nlr_rtmb_fit` object containing the AD function, optimizer output,
 #'   and `sdreport` when available.
+#' @references
+#' Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+#' TMB: automatic differentiation and Laplace approximation. *Journal
+#' of Statistical Software*, 70(5), 1--21. \doi{10.18637/jss.v070.i05}
+#'
+#' Skaug, H. J. and Fournier, D. A. (2006). Automatic approximation of the
+#' marginal likelihood in non-Gaussian hierarchical models.
+#' *Computational Statistics and Data Analysis*, 51, 699--709.
 #' @examples
-#' \dontrun{
-#' # RTMB overrides the likelihood functions for automatic-differentiation types,
-#' # so it must be attached before the objective is evaluated.
-#' library(RTMB)
-#' # Agronomy: Gaussian nonlinear growth likelihood.
+#' # Example 1: Gaussian nonlinear growth likelihood by AD (requires RTMB)
+#' library(nlrFlow)
 #' d <- subset(nl_data("agronomy_growth"), cultivar == "C1")
-#' obj <- function(p) { mu <- p$A/(1+exp(-p$k*(d$day-p$tm))); -sum(RTMB::dnorm(d$biomass_Mg_ha,mu,exp(p$ls),log=TRUE)) }
-#' nl_rtmb(obj, list(A=18,k=.08,tm=50,ls=log(1)))
-#' # Soil fertility: nonlinear Mitscherlich likelihood.
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   library(RTMB)
+#'   obj <- function(p) {
+#'     mu <- p$A / (1 + exp(-p$k * (d$day - p$tm)))
+#'     -sum(RTMB::dnorm(d$biomass_Mg_ha, mu, exp(p$ls), log = TRUE))
+#'   }
+#'   nl_rtmb(obj, list(A = 18, k = 0.08, tm = 50, ls = log(1)))
+#' }
+#' # Example 2: Mitscherlich soil-fertility likelihood by AD (requires RTMB)
+#' library(nlrFlow)
 #' f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
-#' obj2 <- function(p) { mu <- p$A-p$d*exp(-p$k*f$P2O5_kg_ha); -sum(RTMB::dnorm(f$grain_yield_Mg_ha,mu,exp(p$ls),log=TRUE)) }
-#' nl_rtmb(obj2, list(A=8,d=5,k=.02,ls=0))
-#' # Plant physiology: arbitrary constrained parameterization in the objective.
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   library(RTMB)
+#'   obj <- function(p) {
+#'     mu <- p$A - p$d * exp(-p$k * f$P2O5_kg_ha)
+#'     -sum(RTMB::dnorm(f$grain_yield_Mg_ha, mu, exp(p$ls), log = TRUE))
+#'   }
+#'   nl_rtmb(obj, list(A = 8, d = 5, k = 0.02, ls = 0))
+#' }
+#' # Example 3: log-constrained light-response parameters by AD (requires RTMB)
+#' library(nlrFlow)
 #' p <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
-#' obj3 <- function(z) { a<-exp(z$la); A<-exp(z$lA); mu<-A*a*p$PAR_umol_m2_s/(A+a*p$PAR_umol_m2_s)-exp(z$lRd); -sum(RTMB::dnorm(p$A_umol_CO2_m2_s,mu,exp(z$ls),log=TRUE)) }
-#' nl_rtmb(obj3, list(la=log(.05),lA=log(30),lRd=log(1),ls=0))
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   library(RTMB)
+#'   obj <- function(z) {
+#'     a <- exp(z$la); A <- exp(z$lA)
+#'     mu <- A * a * p$PAR_umol_m2_s / (A + a * p$PAR_umol_m2_s) - exp(z$lRd)
+#'     -sum(RTMB::dnorm(p$A_umol_CO2_m2_s, mu, exp(z$ls), log = TRUE))
+#'   }
+#'   nl_rtmb(obj, list(la = log(0.05), lA = log(30), lRd = log(1), ls = 0))
 #' }
 #' @export
 nl_rtmb <- function(objective, parameters, random = NULL, optimize = TRUE,
@@ -76,11 +101,32 @@ nl_rtmb <- function(objective, parameters, random = NULL, optimize = TRUE,
 #' @param hessian Logical; also calculate a local Hessian from the AD gradient.
 #' @param ... Additional arguments to `RTMB::MakeADFun`.
 #' @return A list with value, gradient, optional Hessian, and AD object.
+#' @references
+#' Griewank, A. and Walther, A. (2008). Evaluating Derivatives: Principles and
+#' Techniques of Algorithmic Differentiation (2nd ed.). SIAM.
+#'
+#' Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+#' TMB: Automatic differentiation and Laplace approximation. Journal of
+#' Statistical Software, 70(5), 1-21.
 #' @examples
-#' \dontrun{
-#' nl_ad(function(p) (p$a-2)^2 + (p$b+1)^2, list(a=0,b=0))
-#' nl_ad(function(p) (log(p$A)-log(20))^2 + (p$k-.1)^2, list(A=10,k=.05))
-#' nl_ad(function(p) sum((c(1,2,3)-p$a*c(1,2,3)^p$b)^2), list(a=1,b=1))
+#' # Example 1: quadratic objective, value/gradient/Hessian at the start (RTMB optional).
+#' library(nlrFlow)
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   nl_ad(function(p) (p$a - 2)^2 + (p$b + 1)^2, list(a = 0, b = 0))
+#' }
+#'
+#' # Example 2: log-scale asymptote and rate, gradient only.
+#' library(nlrFlow)
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   nl_ad(function(p) (log(p$A) - log(20))^2 + (p$k - 0.1)^2,
+#'         list(A = 10, k = 0.05), hessian = FALSE)
+#' }
+#'
+#' # Example 3: power-curve least squares, derivatives away from the start.
+#' library(nlrFlow)
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   nl_ad(function(p) sum((c(1, 2.8, 5.2, 8.1) - p$a * (1:4)^p$b)^2),
+#'         list(a = 1, b = 1), at = c(1.1, 1.4))
 #' }
 #' @export
 nl_ad <- function(objective, parameters, at = NULL, hessian = TRUE, ...) {
@@ -108,45 +154,64 @@ nl_ad <- function(objective, parameters, at = NULL, hessian = TRUE, ...) {
 #' @param ... Arguments passed to the selected model method.
 #' @param backend_args Optional named list of native arguments, including a native `method` without collision with the routing argument.
 #' @return An `nlr_bayesrtmb_fit` object.
+#' @references
+#' Hoffman, M. D. and Gelman, A. (2014). The No-U-Turn sampler: Adaptively
+#' setting path lengths in Hamiltonian Monte Carlo. Journal of Machine Learning
+#' Research, 15, 1351-1381.
+#'
+#' Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+#' TMB: Automatic differentiation and Laplace approximation. Journal of
+#' Statistical Software, 70(5), 1-21.
 #' @examples
-#' \dontrun{
-#' # Dim() is exported by BayesRTMB, not by RTMB >= 2.0.
-#' library(BayesRTMB)
-#' # Synthetic crop growth: optimize.
+#' # Example 1: synthetic crop growth, MAP/Laplace optimize route (BayesRTMB required).
+#' library(nlrFlow)
 #' set.seed(610)
-#' x <- 1:20; y <- 12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25)
+#' x <- 1:20; y <- 12 / (1 + exp(-0.35 * (x - 8))) + rnorm(length(x), 0, 0.25)
+#' d <- data.frame(x = x, y = y)
+#' \dontrun{
+#' library(BayesRTMB)
 #' code <- BayesRTMB::rtmb_code(
-#'   setup={X <- .data$x; Y <- .data$y},
-#'   parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
-#'   transform={x <- X; mu <- exp(a)/(1+exp(-exp(b)*(x-8)))},
-#'   model={Y ~ normal(mu,sigma); a ~ normal(2.5,0.5);
-#'           b ~ normal(-1,0.6); sigma ~ exponential(1)})
-#' mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
-#' nl_bayes_rtmb(mdl,method="optimize")
-#' 
-#' # Synthetic soil saturation: variational.
+#'   setup = {X <- .data$x; Y <- .data$y},
+#'   parameters = {a <- Dim(); b <- Dim(); sigma <- Dim(lower = 0)},
+#'   transform = {x <- X; mu <- exp(a) / (1 + exp(-exp(b) * (x - 8)))},
+#'   model = {Y ~ normal(mu, sigma); a ~ normal(2.5, 0.5);
+#'            b ~ normal(-1, 0.6); sigma ~ exponential(1)})
+#' mdl <- BayesRTMB::rtmb_model(data = d, code = code)
+#' nl_bayes_rtmb(mdl, method = "optimize")
+#' }
+#'
+#' # Example 2: synthetic soil saturation, variational route (BayesRTMB required).
+#' library(nlrFlow)
 #' set.seed(611)
-#' x <- 1:20; y <- 9*x/(4+x)+rnorm(length(x),0,.25)
+#' x <- 1:20; y <- 9 * x / (4 + x) + rnorm(length(x), 0, 0.25)
+#' d <- data.frame(x = x, y = y)
+#' \dontrun{
+#' library(BayesRTMB)
 #' code <- BayesRTMB::rtmb_code(
-#'   setup={X <- .data$x; Y <- .data$y},
-#'   parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
-#'   transform={x <- X; mu <- exp(a)*x/(exp(b)+x)},
-#'   model={Y ~ normal(mu,sigma); a ~ normal(2,0.5);
-#'           b ~ normal(1.4,0.6); sigma ~ exponential(1)})
-#' mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
-#' nl_bayes_rtmb(mdl,method="variational")
-#' 
-#' # Synthetic physiological recovery: optimize.
+#'   setup = {X <- .data$x; Y <- .data$y},
+#'   parameters = {a <- Dim(); b <- Dim(); sigma <- Dim(lower = 0)},
+#'   transform = {x <- X; mu <- exp(a) * x / (exp(b) + x)},
+#'   model = {Y ~ normal(mu, sigma); a ~ normal(2, 0.5);
+#'            b ~ normal(1.4, 0.6); sigma ~ exponential(1)})
+#' mdl <- BayesRTMB::rtmb_model(data = d, code = code)
+#' nl_bayes_rtmb(mdl, method = "variational")
+#' }
+#'
+#' # Example 3: synthetic physiological recovery, optimize route (BayesRTMB required).
+#' library(nlrFlow)
 #' set.seed(612)
-#' x <- 1:20; y <- 7*(1-exp(-.2*x))+rnorm(length(x),0,.25)
+#' x <- 1:20; y <- 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.25)
+#' d <- data.frame(x = x, y = y)
+#' \dontrun{
+#' library(BayesRTMB)
 #' code <- BayesRTMB::rtmb_code(
-#'   setup={X <- .data$x; Y <- .data$y},
-#'   parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
-#'   transform={x <- X; mu <- exp(a)*(1-exp(-exp(b)*x))},
-#'   model={Y ~ normal(mu,sigma); a ~ normal(2,0.5);
-#'           b ~ normal(-1.6,0.6); sigma ~ exponential(1)})
-#' mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
-#' nl_bayes_rtmb(mdl,method="optimize")
+#'   setup = {X <- .data$x; Y <- .data$y},
+#'   parameters = {a <- Dim(); b <- Dim(); sigma <- Dim(lower = 0)},
+#'   transform = {x <- X; mu <- exp(a) * (1 - exp(-exp(b) * x))},
+#'   model = {Y ~ normal(mu, sigma); a ~ normal(2, 0.5);
+#'            b ~ normal(-1.6, 0.6); sigma ~ exponential(1)})
+#' mdl <- BayesRTMB::rtmb_model(data = d, code = code)
+#' nl_bayes_rtmb(mdl, method = "optimize")
 #' }
 #' @export
 nl_bayes_rtmb <- function(model, method = c("optimize", "sample", "variational", "classic"), ..., backend_args=list()) {
@@ -182,16 +247,31 @@ nl_bayes_rtmb <- function(model, method = c("optimize", "sample", "variational",
 #' @param variational_family Optional native ADVI family (`meanfield`, `fullrank`, `hybrid`); only for ADVI.
 #' @param ... Native backend arguments, or `start` (named unconstrained vector), `gradient`, `control`, `level`, and `gradient_tol` for the function route.
 #' @return An `nlr_bayes_approx` object; function route contains local mode, covariance, intervals and curvature probes in `fit`.
+#' @references
+#' Kucukelbir, A., Tran, D., Ranganath, R., Gelman, A. and Blei, D. M. (2017).
+#' Automatic differentiation variational inference. Journal of Machine
+#' Learning Research, 18, 1-45.
+#'
+#' Tierney, L. and Kadane, J. B. (1986). Accurate approximations for posterior
+#' moments and marginal densities. Journal of the American Statistical
+#' Association, 81, 82-86.
 #' @examples
-#' # Conditional amplitude posterior for crop growth (known rate and residual SD).
-#' x <- 1:6; y <- c(2,4,6,7,8,9); g <- 1-exp(-.3*x)
-#' nl_bayes_approx(function(p) sum((y-p[1]*g)^2)/2+p[1]^2/200, start=c(A=8))
-#' # Soil: log rate with a prior on log rate (no additional Jacobian).
-#' x <- 1:5; y <- c(.9,.65,.5,.4,.25)
-#' nl_bayes_approx(function(p) sum((y-exp(-exp(p[1])*x))^2)/.02+p[1]^2/2, start=c(log_k=-1))
-#' # Physiology: correlated Gaussian posterior in two coordinates.
-#' H <- matrix(c(4,1,1,3),2); m <- c(a=2,b=1)
-#' nl_bayes_approx(function(p) drop(crossprod(p-m,H%*%(p-m)))/2, start=c(a=0,b=0))
+#' # Example 1: conditional amplitude posterior for crop growth (known rate and residual SD).
+#' library(nlrFlow)
+#' x <- 1:6; y <- c(2, 4, 6, 7, 8, 9); g <- 1 - exp(-0.3 * x)
+#' nl_bayes_approx(function(p) sum((y - p[1] * g)^2) / 2 + p[1]^2 / 200, start = c(A = 8))
+#'
+#' # Example 2: soil decay, log rate with a prior on the log rate (no extra Jacobian).
+#' library(nlrFlow)
+#' x <- 1:5; y <- c(0.9, 0.65, 0.5, 0.4, 0.25)
+#' nl_bayes_approx(function(p) sum((y - exp(-exp(p[1]) * x))^2) / 0.02 + p[1]^2 / 2,
+#'                 start = c(log_k = -1))
+#'
+#' # Example 3: correlated Gaussian posterior in two coordinates.
+#' library(nlrFlow)
+#' H <- matrix(c(4, 1, 1, 3), 2); m <- c(a = 2, b = 1)
+#' nl_bayes_approx(function(p) drop(crossprod(p - m, H %*% (p - m))) / 2,
+#'                 start = c(a = 0, b = 0))
 #' @export
 nl_bayes_approx <- function(model, method = c("laplace", "advi"), ..., variational_family=NULL) {
   method <- match.arg(method)
@@ -246,17 +326,29 @@ nl_bayes_approx <- function(model, method = c("laplace", "advi"), ..., variation
 #' @param domain Predicate returning TRUE for admissible physical parameters. Any invalid point aborts rather than silently conditioning the distribution.
 #' @return An `nlr_propagation` object with transformed center, mean, covariance,
 #'   standard errors and approximate intervals.
+#' @references
+#' Julier, S. J. and Uhlmann, J. K. (1997). A new extension of the Kalman
+#' filter to nonlinear systems. *Proceedings of SPIE*, 3068, 182--193.
+#'
+#' McNamee, J. and Stenger, F. (1967). Construction of fully symmetric
+#' numerical integration formulas. *Numerische Mathematik*, 10,
+#' 327--344.
 #' @examples
-#' ok <- nl_data("okra_growth_means"); fit <- nl_fit(data=ok,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
-#' nl_propagate(coef(fit),vcov(fit$fit),function(b) b["Asym"]*b["k"]/exp(1))
-#' f <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); sf <- nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls")
-#' nl_propagate(coef(sf),vcov(sf$fit),function(b) -log(.5)/b["k"])
-#' s <- subset(nl_data("soil_infiltration"),management=="NoTill"); si <- nl_fit(data=s,model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls")
-#' nl_propagate(coef(si),vcov(si$fit),function(b) b["Vmax"]*.5)
-#' nl_propagate(c(a=2),matrix(.04,1),identity,method="mc",n=128)
-#' nl_propagate(c(logK=0),matrix(.04,1),identity,method="qmc",n=128,
-#'   transform=function(z)c(K=exp(unname(z[1]))))
-#' nl_propagate(c(a=2,b=3),diag(c(.1,.2)),function(z)c(sum=sum(z),product=prod(z)))
+#' # Example 1: deterministic cubature for a Gompertz maximum growth rate
+#' library(nlrFlow)
+#' ok <- nl_data("okra_growth_means")
+#' fit <- nl_fit(data = ok, model = "gompertz", response = "fruit_length",
+#'               predictor = "day_after_flowering", engine = "nls")
+#' nl_propagate(coef(fit), vcov(fit$fit), function(b) b["Asym"] * b["k"] / exp(1))
+#' # Example 2: Gaussian Monte Carlo through a log transform (positive quantity)
+#' library(nlrFlow)
+#' nl_propagate(c(logK = 0), matrix(0.04, 1), identity, method = "mc", n = 128,
+#'              seed = 7, transform = function(z) c(K = exp(unname(z[1]))))
+#' # Example 3: shifted-Halton QMC for two derived quantities at once
+#' library(nlrFlow)
+#' nl_propagate(c(a = 2, b = 3), diag(c(0.1, 0.2)),
+#'              function(z) c(sum = sum(z), product = prod(z)),
+#'              method = "qmc", n = 128, seed = 8)
 #' @export
 nl_propagate <- function(estimate, vcov, fun, level = 0.95, jitter = 1e-10,
                          method=c("cubature","mc","qmc"), n=1024L, batches=8L,
@@ -309,15 +401,40 @@ nl_propagate <- function(estimate, vcov, fun, level = 0.95, jitter = 1e-10,
 #' @param epsilon Optional finite nonnegative fixed distance cutoff; overrides fraction selection.
 #' @param strict Logical; stop if any simulator or distance fails.
 #' @return An `nlr_abc` object with accepted parameters, summaries and distances.
+#' @references
+#' Beaumont, M. A., Zhang, W. and Balding, D. J. (2002). Approximate Bayesian
+#' computation in population genetics. Genetics, 162, 2025-2035.
+#'
+#' Sisson, S. A., Fan, Y. and Tanaka, M. M. (2007). Sequential Monte Carlo
+#' without likelihoods. Proceedings of the National Academy of Sciences, 104,
+#' 1760-1765.
 #' @examples
-#' \dontrun{
-#' obs <- nl_data("okra_growth_means")$fruit_length
-#' prior <- function(n) cbind(Asym=runif(n,15,25),k=runif(n,.1,1),xmid=runif(n,1,8))
-#' sim <- function(p) p["Asym"]*exp(-exp(-p["k"]*((1:10)-p["xmid"]))) + rnorm(10,0,.5)
-#' nl_abc(obs,sim,prior,function(z)c(mean=mean(z),sd=sd(z),max=max(z)),n_sim=2000)
-#' nl_abc(c(1,2,4,7),function(p)p[1]*(1-exp(-p[2]*(1:4))),function(n)cbind(A=runif(n,5,10),k=runif(n,.1,1)),function(z)c(z),n_sim=1000)
-#' nl_abc(c(.4,.3,.2),function(p)exp(-p[1]*(1:3))+rnorm(3,0,p[2]),function(n)cbind(k=runif(n,.01,2),sd=runif(n,.01,.3)),function(z)c(mean(z),diff(range(z))),n_sim=1000)
-#' }
+#' # Example 1: Gompertz fruit growth, summary-statistic ABC (small n_sim for illustration).
+#' library(nlrFlow)
+#' set.seed(11)
+#' obs <- 20 * exp(-exp(-0.4 * ((1:10) - 4))) + rnorm(10, 0, 0.4)
+#' sim <- function(p) p["Asym"] * exp(-exp(-p["k"] * ((1:10) - p["xmid"]))) + rnorm(10, 0, 0.5)
+#' prior <- function(n) cbind(Asym = runif(n, 15, 25), k = runif(n, 0.1, 1), xmid = runif(n, 1, 8))
+#' fit <- nl_abc(obs, sim, prior, function(z) c(mean = mean(z), sd = sd(z), max = max(z)),
+#'               n_sim = 500, tolerance = 0.05, seed = 11)
+#' colMeans(fit$accepted)
+#'
+#' # Example 2: monomolecular saturation, full simulated vector as summary.
+#' library(nlrFlow)
+#' obs <- c(1.2, 2.1, 3.4, 4.6, 5.5, 6.1)
+#' sim <- function(p) p["A"] * (1 - exp(-p["k"] * (1:6))) + rnorm(6, 0, 0.2)
+#' prior <- function(n) cbind(A = runif(n, 5, 10), k = runif(n, 0.1, 1))
+#' fit <- nl_abc(obs, sim, prior, function(z) z, n_sim = 500, tolerance = 0.05, seed = 12)
+#' colMeans(fit$accepted)
+#'
+#' # Example 3: exponential decay with unknown noise scale, fixed summary scales.
+#' library(nlrFlow)
+#' obs <- c(0.82, 0.61, 0.45, 0.33, 0.25)
+#' sim <- function(p) exp(-p["k"] * (1:5)) + rnorm(5, 0, p["sd"])
+#' prior <- function(n) cbind(k = runif(n, 0.01, 1), sd = runif(n, 0.01, 0.3))
+#' fit <- nl_abc(obs, sim, prior, function(z) c(mean(z), diff(range(z))),
+#'               n_sim = 500, tolerance = 0.05, seed = 13, scale = c(0.2, 0.2))
+#' colMeans(fit$accepted)
 #' @export
 nl_abc <- function(observed, simulator, prior_sampler, summary_fun,
                    n_sim = 10000, tolerance = 0.01, seed = 20260817,

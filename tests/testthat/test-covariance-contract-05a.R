@@ -98,7 +98,9 @@ test_that("unsupported quantile covariance is not relabeled as mean covariance",
 
 test_that("backend covariance policies separate distinct estimands", {
   p <- nlrFlow:::.nl_covariance_policy()
-  expect_equal(nrow(p),18L)
-  expect_equal(sum(p$policy=="local_NLS_contract_conditional"),3L)
+  # Phase G: gslnls/nlsr/drcte rows added; gslnls default-loss joins the
+  # local NLS contract policy, nlsr/drcte do not.
+  expect_equal(nrow(p),21L)
+  expect_equal(sum(p$policy=="local_NLS_contract_conditional"),4L)
   expect_true(all(p$scientific_validation=="not_established"))
 })

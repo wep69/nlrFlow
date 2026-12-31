@@ -37,13 +37,35 @@ automatically when finite bounds are given; unbounded \code{"M"} fits are run
 without bounds at all, which avoids the repeated "bounds ignored" warnings.
 Complete explicitly selected model rows and finite named starts are required. Intrinsic positive weights are supported only for method M; they are not IRLS resistance weights. Point predictions use the native fit and formula agreement. Native status is not scientific validation. Generic Gaussian likelihood and uncertainty are unavailable.
 }
+\references{
+Yohai, V. J. (1987). High breakdown-point and high efficiency robust
+estimates for regression. \emph{Annals of Statistics}, 15, 642--656.
+
+Koller, M. and Stahel, W. A. (2011). Sharpening Wald-type inference in
+robust regression for small samples. \emph{Computational Statistics and
+Data Analysis}, 55, 2504--2515.
+}
 \examples{
-\dontrun{
-okra <- nl_data("okra_growth_means"); nl_robust(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4))
-fert <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_robust(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),fert,list(Asym=8,delta=5,k=.02))
-soil <- subset(nl_data("soil_infiltration"),management=="NoTill"); nl_robust(cumulative_infiltration_mm~Vmax*time_min/(Km+time_min),soil,list(Vmax=130,Km=30))
-# Global-search methods need finite bounds:
-nl_robust(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),okra,list(Asym=18,k=.4,xmid=4),
-          method="MM",lower=c(Asym=0,k=0,xmid=0),upper=c(Asym=40,k=2,xmid=15))
+# Example 1: M-estimation for Gompertz fruit growth (requires robustbase)
+library(nlrFlow)
+okra <- nl_data("okra_growth_means")
+if (requireNamespace("robustbase", quietly = TRUE)) {
+  nl_robust(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+            okra, list(Asym = 18, k = 0.4, xmid = 4))
+}
+# Example 2: M-estimation for a Mitscherlich fertilizer response (requires robustbase)
+library(nlrFlow)
+fert <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+if (requireNamespace("robustbase", quietly = TRUE)) {
+  nl_robust(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha), fert,
+            list(Asym = 8, delta = 5, k = 0.02))
+}
+# Example 3: MM-estimation needs finite bounds, soil infiltration (requires robustbase)
+library(nlrFlow)
+soil <- subset(nl_data("soil_infiltration"), management == "NoTill")
+if (requireNamespace("robustbase", quietly = TRUE)) {
+  nl_robust(cumulative_infiltration_mm ~ Vmax * time_min / (Km + time_min), soil,
+            list(Vmax = 130, Km = 30), method = "MM",
+            lower = c(Vmax = 0, Km = 0), upper = c(Vmax = 300, Km = 200))
 }
 }

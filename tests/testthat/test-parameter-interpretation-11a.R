@@ -1,8 +1,10 @@
 test_that("all registered models match independently evaluated landmark locations", {
   refs <- utils::read.csv(system.file("metadata/validation_11A/11A_landmarks.csv",package="nlrFlow"))
   contracts <- nlrFlow:::.nl_model_contracts()
-  expect_equal(length(contracts),24L)
-  for (m in names(contracts)) {
+  expect_equal(length(contracts),27L)
+  # Historical fixture covers the original 24 models; Phase G landmarks for
+  # beta_yin/unified_* are asserted in test-phase-g-engines-models.R.
+  for (m in intersect(names(contracts), unique(refs$model))) {
     p <- stats::setNames(contracts[[m]]$anchor,nlrFlow:::.nl_registry()[[m]]$parameters)
     a <- nl_interpret_parameters(m,p)
     b <- refs[refs$model==m,]

@@ -29,44 +29,64 @@ automatic-differentiation variational inference, or the package's classical
 route. Model construction remains explicit so priors, constraints and latent
 variables are visible and reproducible. Native optimization or variational diagnostics are retained without automatic interpretation.
 }
+\references{
+Hoffman, M. D. and Gelman, A. (2014). The No-U-Turn sampler: Adaptively
+setting path lengths in Hamiltonian Monte Carlo. Journal of Machine Learning
+Research, 15, 1351-1381.
+
+Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+TMB: Automatic differentiation and Laplace approximation. Journal of
+Statistical Software, 70(5), 1-21.
+}
 \examples{
-\dontrun{
-# Dim() is exported by BayesRTMB, not by RTMB >= 2.0.
-library(BayesRTMB)
-# Synthetic crop growth: optimize.
+# Example 1: synthetic crop growth, MAP/Laplace optimize route (BayesRTMB required).
+library(nlrFlow)
 set.seed(610)
-x <- 1:20; y <- 12/(1+exp(-.35*(x-8)))+rnorm(length(x),0,.25)
+x <- 1:20; y <- 12 / (1 + exp(-0.35 * (x - 8))) + rnorm(length(x), 0, 0.25)
+d <- data.frame(x = x, y = y)
+\dontrun{
+library(BayesRTMB)
 code <- BayesRTMB::rtmb_code(
-  setup={X <- .data$x; Y <- .data$y},
-  parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
-  transform={x <- X; mu <- exp(a)/(1+exp(-exp(b)*(x-8)))},
-  model={Y ~ normal(mu,sigma); a ~ normal(2.5,0.5);
-          b ~ normal(-1,0.6); sigma ~ exponential(1)})
-mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
-nl_bayes_rtmb(mdl,method="optimize")
+  setup = {X <- .data$x; Y <- .data$y},
+  parameters = {a <- Dim(); b <- Dim(); sigma <- Dim(lower = 0)},
+  transform = {x <- X; mu <- exp(a) / (1 + exp(-exp(b) * (x - 8)))},
+  model = {Y ~ normal(mu, sigma); a ~ normal(2.5, 0.5);
+           b ~ normal(-1, 0.6); sigma ~ exponential(1)})
+mdl <- BayesRTMB::rtmb_model(data = d, code = code)
+nl_bayes_rtmb(mdl, method = "optimize")
+}
 
-# Synthetic soil saturation: variational.
+# Example 2: synthetic soil saturation, variational route (BayesRTMB required).
+library(nlrFlow)
 set.seed(611)
-x <- 1:20; y <- 9*x/(4+x)+rnorm(length(x),0,.25)
+x <- 1:20; y <- 9 * x / (4 + x) + rnorm(length(x), 0, 0.25)
+d <- data.frame(x = x, y = y)
+\dontrun{
+library(BayesRTMB)
 code <- BayesRTMB::rtmb_code(
-  setup={X <- .data$x; Y <- .data$y},
-  parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
-  transform={x <- X; mu <- exp(a)*x/(exp(b)+x)},
-  model={Y ~ normal(mu,sigma); a ~ normal(2,0.5);
-          b ~ normal(1.4,0.6); sigma ~ exponential(1)})
-mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
-nl_bayes_rtmb(mdl,method="variational")
+  setup = {X <- .data$x; Y <- .data$y},
+  parameters = {a <- Dim(); b <- Dim(); sigma <- Dim(lower = 0)},
+  transform = {x <- X; mu <- exp(a) * x / (exp(b) + x)},
+  model = {Y ~ normal(mu, sigma); a ~ normal(2, 0.5);
+           b ~ normal(1.4, 0.6); sigma ~ exponential(1)})
+mdl <- BayesRTMB::rtmb_model(data = d, code = code)
+nl_bayes_rtmb(mdl, method = "variational")
+}
 
-# Synthetic physiological recovery: optimize.
+# Example 3: synthetic physiological recovery, optimize route (BayesRTMB required).
+library(nlrFlow)
 set.seed(612)
-x <- 1:20; y <- 7*(1-exp(-.2*x))+rnorm(length(x),0,.25)
+x <- 1:20; y <- 7 * (1 - exp(-0.2 * x)) + rnorm(length(x), 0, 0.25)
+d <- data.frame(x = x, y = y)
+\dontrun{
+library(BayesRTMB)
 code <- BayesRTMB::rtmb_code(
-  setup={X <- .data$x; Y <- .data$y},
-  parameters={a <- Dim(); b <- Dim(); sigma <- Dim(lower=0)},
-  transform={x <- X; mu <- exp(a)*(1-exp(-exp(b)*x))},
-  model={Y ~ normal(mu,sigma); a ~ normal(2,0.5);
-          b ~ normal(-1.6,0.6); sigma ~ exponential(1)})
-mdl <- BayesRTMB::rtmb_model(data=data.frame(x=x,y=y),code=code)
-nl_bayes_rtmb(mdl,method="optimize")
+  setup = {X <- .data$x; Y <- .data$y},
+  parameters = {a <- Dim(); b <- Dim(); sigma <- Dim(lower = 0)},
+  transform = {x <- X; mu <- exp(a) * (1 - exp(-exp(b) * x))},
+  model = {Y ~ normal(mu, sigma); a ~ normal(2, 0.5);
+           b ~ normal(-1.6, 0.6); sigma ~ exponential(1)})
+mdl <- BayesRTMB::rtmb_model(data = d, code = code)
+nl_bayes_rtmb(mdl, method = "optimize")
 }
 }

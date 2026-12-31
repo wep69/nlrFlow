@@ -8,38 +8,85 @@ nl_table(
   object,
   type = c("parameters", "fit", "diagnostics", "derived", "native"),
   render = c("data.frame", "gt", "csv", "xlsx", "html", "pdf", "png", "latex", "rtf",
-    "docx"),
+    "docx", "tinytable", "flextable"),
   file = NULL,
   ...,
-  section = NULL
+  section = NULL,
+  style = c("plain", "journal"),
+  digits = 3L,
+  caption = NULL
 )
 }
 \arguments{
-\item{object}{An \code{nlrfit}, \code{nlrfit_list}, \code{nlrdiag}, or \code{nlrderived}, or a typed Phase 11 interpretation result.}
+\item{object}{An \code{nlrfit}, \code{nlrfit_list}, \code{nlrdiag}, \code{nlrderived}, or typed Phase 11 interpretation result.}
 
-\item{type}{Requested table type. Use \code{native} for advanced Phase D/E objects; omitting type preserves their historical primary table.}
+\item{type}{Requested table type. Use \code{native} for the primary table of advanced Phase D/E objects. If omitted, advanced objects retain the historical native-table default.}
 
-\item{render}{Output mode: \code{data.frame}, \code{gt}, \code{csv}, \code{xlsx}, \code{html}, \code{pdf}, \code{png}, \code{latex}, \code{rtf}, or \code{docx}.}
+\item{render}{Output mode: \code{data.frame}, \code{gt}, \code{tinytable}, \code{flextable},
+\code{csv}, \code{xlsx}, \code{html}, \code{pdf}, \code{png}, \code{latex}, \code{rtf}, or \code{docx}.
+Optional engines are in Suggests; absence is a clear error, never a
+silent fallback.}
 
 \item{file}{Output path for file-rendering modes.}
 
 \item{...}{Additional arguments passed to \code{gt::gtsave()} for gt-based file exports.}
 
-\item{section}{Optional exact named table of a typed Phase 11 interpretation result.}
+\item{section}{Optional named table of a typed Phase 11 interpretation result; see details.}
+
+\item{style}{\code{"plain"} (default; canonical numbers, unchanged) or
+\code{"journal"}: booktabs-style presentation with one
+\code{Estimate [CI]} column, declared uncertainty notes (attributes
+\code{nlrflow_table_notes}/\code{nlrflow_table_caption}) and no recomputation
+of the canonical numbers. Q1 names the target-journal class, never a
+style value.}
+
+\item{digits}{Decimal places for journal formatting.}
+
+\item{caption}{Optional table caption (journal style / rendered modes).}
 }
 \value{
-A data frame or \code{gt} table for in-memory modes, otherwise the normalized output path invisibly.
+A data frame or rendered table for in-memory modes, otherwise
+the normalized output path invisibly.
 }
 \description{
 Returns parameter, fit, diagnostic, or derived-quantity tables in data-frame form, with optional \code{gt} rendering.
 }
 \details{
-Phase 11 primary tables are canonical, audit, contrasts, summary and metrics, respectively. Other supported data-frame fields can be selected by exact section name. Missing or unavailable sections produce an error. Use type native or omit type.
+Phase 11 primary tables: canonical, audit, contrasts, summary, metrics, respectively. Other data-frame fields are available by exact section name; absent sections error. Use type='native' or omit type.
 }
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_table(f,"parameters")
-x <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Loamy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");
-     nl_table(x,"fit")
-nl_table(nl_derive(f),"derived")
+# Example 1: canonical parameter table (plain, unchanged numbers)
+library(nlrFlow)
+set.seed(41)
+d1 <- data.frame(x = rep(c(0, 20, 40, 80, 160), each = 4))
+d1$y <- 8 * (1 - exp(-0.02 * d1$x)) + rnorm(nrow(d1), 0, 0.3)
+f1 <- nl_fit(data = d1, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+nl_table(f1, "parameters")
+# Example 2: journal style, Estimate [CI] with declared notes
+library(nlrFlow)
+set.seed(42)
+d2 <- data.frame(x = rep(c(0, 20, 40, 80, 160), each = 4))
+d2$y <- 8 * (1 - exp(-0.02 * d2$x)) + rnorm(nrow(d2), 0, 0.3)
+f2 <- nl_fit(data = d2, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+jt <- nl_table(f2, "parameters", style = "journal",
+               caption = "Mitscherlich parameters")
+jt
+attr(jt, "nlrflow_table_notes")
+# Example 3: journal derived quantities (pointwise, support flags)
+library(nlrFlow)
+set.seed(43)
+d3 <- data.frame(x = rep(c(0, 20, 40, 80, 160), each = 4))
+d3$y <- 8 * (1 - exp(-0.02 * d3$x)) + rnorm(nrow(d3), 0, 0.3)
+f3 <- nl_fit(data = d3, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+nl_table(nl_derive(f3), "derived", style = "journal", digits = 2)
+}
+\references{
+Fear, S. (2005). Publication quality tables in LaTeX (booktabs).
+CTAN package documentation.
+
+Robinson, D. and Hayes, A. (2024). broom: Convert Statistical Objects
+into Tidy Tibbles. R package. \doi{10.32614/CRAN.package.broom}
 }

@@ -13,8 +13,8 @@ mc_check <- function(model) {
     expect_equal(mc_eval(a$rhs,c(as.list(q),list(x=ct$grid))),y,tolerance=1e-10,info=model)
   }
 }
-test_that("all 24 model contracts match the canonical parameter order", {
-  reg <- nl_models(); expect_equal(nrow(reg),24L)
+test_that("all 27 model contracts match the canonical parameter order", {
+  reg <- nl_models(); expect_equal(nrow(reg),27L)
   for (m in reg$model) {
     z <- nl_model_info(m)
     expect_identical(z$parameters,z$parameter_table$parameter)
@@ -25,7 +25,7 @@ test_that("all 24 model contracts match the canonical parameter order", {
 })
 test_that("recommended and enforced support are separate", {
   states <- vapply(nl_models()$model,function(m) nl_model_info(m)$model_contract$enforcement,"")
-  expect_equal(sum(states=="registered_point_checks_04B"),24L)
+  expect_equal(sum(states=="registered_point_checks_04B"),27L)
   expect_error(nl_model_info(NA_character_),"Unknown model")
   expect_error(nl_model_info(c("hill","power")),"Unknown model")
 })

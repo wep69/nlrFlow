@@ -34,10 +34,29 @@
 #' @param c_vector Contrast vector for c-optimality.
 #' @param existing Optional existing predictor values whose information is included.
 #' @return An `nlr_design` object with selected points and information trajectory.
+#' @references
+#' Fedorov VV (1972) Theory of Optimal Experiments. Academic Press, New York.
+#' Atkinson AC, Donev AN, Tobias RD (2007) Optimum Experimental Designs, with
+#' SAS. Oxford University Press.
 #' @examples
-#' o<-nl_data("okra_growth_means"); nl_design(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o[1,,drop=FALSE],c(Asym=18,k=.4,xmid=4),"day_after_flowering",1:25,6)
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_design(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f[1,,drop=FALSE],c(Asym=8,delta=5,k=.02),"P2O5_kg_ha",seq(0,300,10),7)
-#' p<-subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_design(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p[1,,drop=FALSE],c(Amax=30,alpha=.06,Rd=1),"PAR_umol_m2_s",seq(0,2000,100),7)
+#' # Example 1: D-optimal sampling days for a Gompertz-type okra curve
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' nl_design(fruit_length ~ Asym*exp(-exp(-k*(day_after_flowering-xmid))),
+#'           o[1, , drop=FALSE], c(Asym=18, k=.4, xmid=4),
+#'           "day_after_flowering", 1:25, 6)
+#' # Example 2: fertilizer doses for a Mitscherlich response (loamy soil)
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+#' nl_design(grain_yield_Mg_ha ~ Asym - delta*exp(-k*P2O5_kg_ha),
+#'           f[1, , drop=FALSE], c(Asym=8, delta=5, k=.02),
+#'           "P2O5_kg_ha", seq(0, 300, 10), 7)
+#' # Example 3: PAR levels for a rectangular-hyperbola light response
+#' library(nlrFlow)
+#' p <- subset(nl_data("plant_physiology_light"), water_regime=="WellWatered")
+#' nl_design(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd,
+#'           p[1, , drop=FALSE], c(Amax=30, alpha=.06, Rd=1),
+#'           "PAR_umol_m2_s", seq(0, 2000, 100), 7)
 #' @export
 nl_design <- function(formula,data_template,parameters,predictor,candidates,n_points,
                       criterion=c("D","A","E","c"),sigma=1,c_vector=NULL,existing=NULL) {
@@ -71,10 +90,32 @@ nl_design <- function(formula,data_template,parameters,predictor,candidates,n_po
 #' @param sigma Residual SD.
 #' @param c_vector Contrast for c-optimality.
 #' @return The one-point `nlr_design` result.
+#' @references
+#' Atkinson, A. C., Donev, A. N. and Tobias, R. D. (2007). *Optimum
+#' Experimental Designs, with SAS*. Oxford University Press.
+#'
+#' Pronzato, L. and Pazman, A. (2013). *Design of Experiments in
+#' Nonlinear Models*. Springer.
 #' @examples
-#' o<-nl_data("okra_growth_means"); nl_next_measurement(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o[1,,drop=FALSE],c(Asym=18,k=.4,xmid=4),"day_after_flowering",1:25,o$day_after_flowering)
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_next_measurement(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f[1,,drop=FALSE],c(Asym=8,delta=5,k=.02),"P2O5_kg_ha",seq(0,300,10),f$P2O5_kg_ha)
-#' p<-subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_next_measurement(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,p[1,,drop=FALSE],c(Amax=30,alpha=.06,Rd=1),"PAR_umol_m2_s",seq(0,2000,100),p$PAR_umol_m2_s)
+#' # Example 1: next sampling day for Gompertz fruit growth (D-optimality)
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' nl_next_measurement(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+#'                     o[1, , drop = FALSE], c(Asym = 18, k = 0.4, xmid = 4),
+#'                     "day_after_flowering", 1:25, o$day_after_flowering)
+#' # Example 2: next phosphorus dose for a Mitscherlich response
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+#' nl_next_measurement(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha),
+#'                     f[1, , drop = FALSE], c(Asym = 8, delta = 5, k = 0.02),
+#'                     "P2O5_kg_ha", seq(0, 300, 10), f$P2O5_kg_ha)
+#' # Example 3: next light level for a photosynthesis curve
+#' library(nlrFlow)
+#' p <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
+#' nl_next_measurement(A_umol_CO2_m2_s ~ Amax * alpha * PAR_umol_m2_s /
+#'                       (Amax + alpha * PAR_umol_m2_s) - Rd,
+#'                     p[1, , drop = FALSE], c(Amax = 30, alpha = 0.06, Rd = 1),
+#'                     "PAR_umol_m2_s", seq(0, 2000, 100), p$PAR_umol_m2_s)
 #' @export
 nl_next_measurement <- function(formula,data_template,parameters,predictor,candidates,existing,
                                 criterion=c("D","A","E","c"),sigma=1,c_vector=NULL) {
@@ -91,30 +132,95 @@ nl_next_measurement <- function(formula,data_template,parameters,predictor,candi
 #' @param method Filtering/estimation method passed unchanged to model$estimate.
 #' @param ... Additional arguments to model$estimate.
 #' @return An nlr_state_space object with native fit, time grid, missingness and backend evidence.
+#' @references
+#' Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M.
+#' (2016). TMB: Automatic differentiation and Laplace approximation.
+#' \emph{Journal of Statistical Software}, 70(5), 1--21.
+#' \doi{10.18637/jss.v070.i05}
+#'
+#' Vetter, P., Moller, J., Thygesen, U., Bacher, P. and Madsen, H. (2026).
+#' ctsmTMB: Continuous Time Stochastic Modelling using TMB. R package.
+#' \doi{10.32614/CRAN.package.ctsmTMB}
+#'
+#' Jazwinski, A. H. (1970). \emph{Stochastic Processes and Filtering
+#' Theory}. Academic Press.
 #' @examples
-#' \dontrun{
+#' # Example 1: regular grid; data setup runs, ctsmTMB fit is declared
+#' library(nlrFlow)
 #' builder <- function(m) {
-#'   m$addSystem(dx~theta*(mu-x)*dt+sigma_x*dw)
-#'   m$addObs(y~x); m$setVariance(y~sigma_y^2)
-#'   m$setParameter(theta=c(initial=1,lower=.01,upper=10),mu=1,
-#'     sigma_x=c(initial=.2,lower=.001,upper=2),sigma_y=.1)
-#'   m$setInitialState(list(mean=1,cov=.04)); m
+#'   m$addSystem(dx ~ theta * (mu - x) * dt + sigma_x * dw)
+#'   m$addObs(y ~ x); m$setVariance(y ~ sigma_y^2)
+#'   m$setParameter(theta = c(initial = 1, lower = .01, upper = 10), mu = 1,
+#'                  sigma_x = c(initial = .2, lower = .001, upper = 2),
+#'                  sigma_y = .1)
+#'   m$setInitialState(list(mean = 1, cov = .04)); m
 #' }
-#' set.seed(71)
-#' make_data <- function(t, sx=.2, sy=.1) {
-#'   x <- numeric(length(t)); x[1] <- rnorm(1,1,.2)
-#'   for(i in 2:length(t)) {
-#'     a <- exp(-(t[i]-t[i-1])); x[i] <- 1+a*(x[i-1]-1)+
-#'       rnorm(1,0,sx*sqrt((1-a^2)/2))
+#' make_data <- function(t, seed, sx = .2, sy = .1) {
+#'   set.seed(seed)
+#'   x <- numeric(length(t)); x[1] <- rnorm(1, 1, .2)
+#'   for (i in 2:length(t)) {
+#'     a <- exp(-(t[i] - t[i - 1]))
+#'     x[i] <- 1 + a * (x[i - 1] - 1) +
+#'       rnorm(1, 0, sx * sqrt((1 - a^2)/2))
 #'   }
-#'   data.frame(t=t,y=x+rnorm(length(t),0,sy))
+#'   data.frame(t = t, y = x + rnorm(length(t), 0, sy))
 #' }
-#' regular <- make_data(seq(0,12,by=.2))
-#' irregular <- make_data(c(0,cumsum(runif(60,.1,.4))))
-#' gaps <- make_data(seq(0,18,by=.3)); gaps$y[seq(8,55,7)] <- NA
-#' fit1 <- nl_state_space(builder,regular)
-#' fit2 <- nl_state_space(builder,irregular)
-#' fit3 <- nl_state_space(builder,gaps)
+#' regular <- make_data(seq(0, 12, by = .2), seed = 71)
+#' head(regular)
+#' \dontrun{
+#' fit1 <- nl_state_space(builder, regular)
+#' }
+#' # Example 2: irregular sampling times, same Ornstein-Uhlenbeck system
+#' library(nlrFlow)
+#' builder <- function(m) {
+#'   m$addSystem(dx ~ theta * (mu - x) * dt + sigma_x * dw)
+#'   m$addObs(y ~ x); m$setVariance(y ~ sigma_y^2)
+#'   m$setParameter(theta = c(initial = 1, lower = .01, upper = 10), mu = 1,
+#'                  sigma_x = c(initial = .2, lower = .001, upper = 2),
+#'                  sigma_y = .1)
+#'   m$setInitialState(list(mean = 1, cov = .04)); m
+#' }
+#' make_data <- function(t, seed, sx = .2, sy = .1) {
+#'   set.seed(seed)
+#'   x <- numeric(length(t)); x[1] <- rnorm(1, 1, .2)
+#'   for (i in 2:length(t)) {
+#'     a <- exp(-(t[i] - t[i - 1]))
+#'     x[i] <- 1 + a * (x[i - 1] - 1) +
+#'       rnorm(1, 0, sx * sqrt((1 - a^2)/2))
+#'   }
+#'   data.frame(t = t, y = x + rnorm(length(t), 0, sy))
+#' }
+#' set.seed(72)
+#' irregular <- make_data(c(0, cumsum(runif(60, .1, .4))), seed = 72)
+#' head(irregular)
+#' \dontrun{
+#' fit2 <- nl_state_space(builder, irregular)
+#' }
+#' # Example 3: missing observations forwarded unchanged as NA
+#' library(nlrFlow)
+#' builder <- function(m) {
+#'   m$addSystem(dx ~ theta * (mu - x) * dt + sigma_x * dw)
+#'   m$addObs(y ~ x); m$setVariance(y ~ sigma_y^2)
+#'   m$setParameter(theta = c(initial = 1, lower = .01, upper = 10), mu = 1,
+#'                  sigma_x = c(initial = .2, lower = .001, upper = 2),
+#'                  sigma_y = .1)
+#'   m$setInitialState(list(mean = 1, cov = .04)); m
+#' }
+#' make_data <- function(t, seed, sx = .2, sy = .1) {
+#'   set.seed(seed)
+#'   x <- numeric(length(t)); x[1] <- rnorm(1, 1, .2)
+#'   for (i in 2:length(t)) {
+#'     a <- exp(-(t[i] - t[i - 1]))
+#'     x[i] <- 1 + a * (x[i - 1] - 1) +
+#'       rnorm(1, 0, sx * sqrt((1 - a^2)/2))
+#'   }
+#'   data.frame(t = t, y = x + rnorm(length(t), 0, sy))
+#' }
+#' gaps <- make_data(seq(0, 18, by = .3), seed = 73)
+#' gaps$y[seq(8, 55, 7)] <- NA
+#' sum(is.na(gaps$y))
+#' \dontrun{
+#' fit3 <- nl_state_space(builder, gaps)
 #' }
 #' @export
 nl_state_space <- function(model,data,method="ekf",...) {
@@ -151,15 +257,30 @@ nl_state_space <- function(model,data,method="ekf",...) {
 #' @param observation_parameters Optional unique observation-noise parameter names, disjoint from process names.
 #' @param fixed_parameters Optional named numeric vector of known fixed values omitted by the backend; user-declared, not independently verified.
 #' @return An nlr_error_decomposition object with parameter table, native covariance if usable, native states and innovations, and limitations.
+#' @references
+#' Durbin J, Koopman SJ (2012) Time Series Analysis by State Space Methods,
+#' 2nd ed. Oxford University Press. Harvey AC (1989) Forecasting, Structural
+#' Time Series Models and the Kalman Filter. Cambridge University Press.
+#' Kristensen K, Nielsen A, Berg CW, Skaug H, Bell BM (2016) TMB: Automatic
+#' Differentiation and Laplace Approximation. Journal of Statistical Software
+#' 70(5):1-21. doi:10.18637/jss.v070.i05.
 #' @examples
-#' # Synthetic adapter fixtures (not fitted models):
-#' f <- structure(list(fit=list(par.fixed=c(sx=.2,sy=.1),nll=2,
-#'   convergence=0)),class="nlr_state_space")
-#' nl_error_decompose(f,"sx","sy")
-#' g <- structure(list(fit=list(par.fixed=c(sx=.3),nll=3,
-#'   convergence=0)),class="nlr_state_space")
-#' nl_error_decompose(g,"sx","sy",fixed_parameters=c(sy=.1))
-#' nl_error_decompose(f,process_parameters="sx")
+#' # Synthetic adapter fixtures (not fitted models).
+#' # Example 1: process and observation SDs both estimated by the backend
+#' library(nlrFlow)
+#' f <- structure(list(fit=list(par.fixed=c(sx=.2, sy=.1), nll=2,
+#'                 convergence=0)), class="nlr_state_space")
+#' nl_error_decompose(f, "sx", "sy")
+#' # Example 2: observation SD known/fixed and declared by the user
+#' library(nlrFlow)
+#' g <- structure(list(fit=list(par.fixed=c(sx=.3), nll=3,
+#'                 convergence=0)), class="nlr_state_space")
+#' nl_error_decompose(g, "sx", "sy", fixed_parameters=c(sy=.1))
+#' # Example 3: partial classification, process parameter only
+#' library(nlrFlow)
+#' f <- structure(list(fit=list(par.fixed=c(sx=.2, sy=.1), nll=2,
+#'                 convergence=0)), class="nlr_state_space")
+#' nl_error_decompose(f, process_parameters="sx")
 #' @export
 nl_error_decompose <- function(object,process_parameters=NULL,observation_parameters=NULL,fixed_parameters=NULL) {
   if(!inherits(object,"nlr_state_space")) stop("object must be returned by nl_state_space.",call.=FALSE)
@@ -181,11 +302,41 @@ nl_error_decompose <- function(object,process_parameters=NULL,observation_parame
 #' @param covtype Covariance type passed to `DiceKriging::km`.
 #' @param ... Additional arguments to `DiceKriging::km`.
 #' @return An `nlr_gp_discrepancy` object with GP fit and corrected predictions.
+#' @references
+#' Kennedy MC, O'Hagan A (2001) Bayesian Calibration of Computer Models.
+#' Journal of the Royal Statistical Society B 63(3):425-464.
+#' doi:10.1111/1467-9868.00294. Rasmussen CE, Williams CKI (2006) Gaussian
+#' Processes for Machine Learning. MIT Press, Cambridge. Roustant O,
+#' Ginsbourger D, Deville Y (2012) DiceKriging, DiceOptim: Two R Packages for
+#' the Analysis of Computer Experiments by Kriging-Based Metamodeling and
+#' Optimization. Journal of Statistical Software 51(1):1-55.
+#' doi:10.18637/jss.v051.i01.
 #' @examples
+#' # Example 1: Gompertz fit to okra means (GP step needs DiceKriging)
+#' library(nlrFlow)
+#' o <- nl_data("okra_growth_means")
+#' fo <- nl_fit(data=o, model="gompertz", response="fruit_length",
+#'              predictor="day_after_flowering", engine="nls")
 #' \dontrun{
-#' o<-nl_data("okra_growth_means"); fo<-nl_fit(data=o,model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls"); nl_gp_discrepancy(fo,"day_after_flowering")
-#' f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); ff<-nl_fit(data=f,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls"); nl_gp_discrepancy(ff,"P2O5_kg_ha")
-#' s<-subset(nl_data("soil_water_retention"),texture=="Clayey"); fs<-nl_fit(data=s,model="van_genuchten",response="water_content_cm3_cm3",predictor="pressure_head_kPa",engine="nls"); nl_gp_discrepancy(fs,"pressure_head_kPa")
+#' nl_gp_discrepancy(fo, "day_after_flowering")
+#' }
+#' # Example 2: Mitscherlich fit on loamy soil (GP step needs DiceKriging)
+#' library(nlrFlow)
+#' f <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy")
+#' ff <- nl_fit(data=f, model="mitscherlich", response="grain_yield_Mg_ha",
+#'              predictor="P2O5_kg_ha", engine="nls")
+#' \dontrun{
+#' nl_gp_discrepancy(ff, "P2O5_kg_ha")
+#' }
+#' # Example 3: van Genuchten retention curve, clayey texture
+#' # (GP step needs DiceKriging)
+#' library(nlrFlow)
+#' s <- subset(nl_data("soil_water_retention"), texture=="Clayey")
+#' fs <- nl_fit(data=s, model="van_genuchten",
+#'              response="water_content_cm3_cm3",
+#'              predictor="pressure_head_kPa", engine="nls")
+#' \dontrun{
+#' nl_gp_discrepancy(fs, "pressure_head_kPa")
 #' }
 #' @details Requires verified NLS estimation rows; uses aligned raw residuals.
 #' @export
@@ -204,11 +355,36 @@ nl_gp_discrepancy <- function(object,predictors,newdata=NULL,covtype="matern5_2"
 #' @param method `gp` or `quadratic`.
 #' @param ... Additional backend arguments.
 #' @return An `nlr_surrogate` object.
+#' @references
+#' Rasmussen, C. E. and Williams, C. K. I. (2006). \emph{Gaussian
+#' Processes for Machine Learning}. MIT Press.
+#'
+#' Roustant, O., Ginsbourger, D. and Deville, Y. (2012). DiceKriging,
+#' DiceOptim: Two R packages for the analysis of computer experiments by
+#' kriging-based metamodeling and optimization. \emph{Journal of
+#' Statistical Software}, 51(1), 1--55. \doi{10.18637/jss.v051.i01}
+#'
+#' Box, G. E. P. and Draper, N. R. (2007). \emph{Response Surfaces,
+#' Mixtures, and Ridge Analyses}. 2nd ed. Wiley.
 #' @examples
+#' # Example 1: quadratic response surface for a growth-rate summary
+#' library(nlrFlow)
+#' X <- expand.grid(A = seq(15, 22, length.out = 8),
+#'                  k = seq(.2, .7, length.out = 8))
+#' nl_surrogate(X, with(X, A * k/exp(1)), "quadratic")
+#' # Example 2: quadratic surrogate for Langmuir sorption at fixed solution P
+#' library(nlrFlow)
+#' set.seed(44)
+#' X2 <- data.frame(qmax = runif(50, 300, 800), K = runif(50, .02, .5))
+#' nl_surrogate(X2, with(X2, qmax * K * 10/(1 + K * 10)), "quadratic")
+#' # Example 3: Gaussian-process surrogate (DiceKriging declared in dontrun)
+#' library(nlrFlow)
+#' set.seed(45)
+#' X3 <- data.frame(Amax = runif(50, 10, 50), alpha = runif(50, .01, .2))
+#' y3 <- with(X3, Amax * alpha * 1000/(Amax + alpha * 1000))
+#' head(data.frame(X3, y3))
 #' \dontrun{
-#' X<-expand.grid(A=seq(15,22,length=8),k=seq(.2,.7,length=8)); y<-with(X,A*k/exp(1)); nl_surrogate(X,y,"quadratic")
-#' set.seed(44); X2<-data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5)); y2<-with(X2,qmax*K*10/(1+K*10)); nl_surrogate(X2,y2,"gp")
-#' set.seed(45); X3<-data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2)); y3<-with(X3,Amax*alpha*1000/(Amax+alpha*1000)); nl_surrogate(X3,y3,"gp")
+#' nl_surrogate(X3, y3, "gp")
 #' }
 #' @export
 nl_surrogate <- function(parameters,response,method=c("gp","quadratic"),...) {
@@ -228,25 +404,43 @@ nl_surrogate <- function(parameters,response,method=c("gp","quadratic"),...) {
 #' @param response True simulator outputs.
 #' @param level Nominal normal-approximation prediction level.
 #' @return A data frame of validation metrics and predictions.
+#' @references
+#' Rasmussen, C. E. and Williams, C. K. I. (2006). \emph{Gaussian
+#' Processes for Machine Learning}. MIT Press.
+#'
+#' Roustant, O., Ginsbourger, D. and Deville, Y. (2012). DiceKriging,
+#' DiceOptim: Two R packages for the analysis of computer experiments by
+#' kriging-based metamodeling and optimization. \emph{Journal of
+#' Statistical Software}, 51(1), 1--55. \doi{10.18637/jss.v051.i01}
+#'
+#' Sacks, J., Welch, W. J., Mitchell, T. J. and Wynn, H. P. (1989). Design
+#' and analysis of computer experiments. \emph{Statistical Science},
+#' 4(4), 409--423.
 #' @examples
-#' \dontrun{
-#' # Growth rate: quadratic surrogate, distinct test grid.
-#' X <- expand.grid(A=seq(15,22,length.out=8),k=seq(.2,.7,length.out=8))
-#' s <- nl_surrogate(X,with(X,A*k/exp(1)),"quadratic")
-#' V <- expand.grid(A=c(15.5,19.5,21.5),k=c(.23,.45,.68))
-#' nl_surrogate_validate(s,V,with(V,A*k/exp(1)))
-#' # Sorption: GP, new parameter combinations inside the training domain.
+#' # Example 1: quadratic surrogate on a distinct test grid
+#' library(nlrFlow)
+#' X <- expand.grid(A = seq(15, 22, length.out = 8),
+#'                  k = seq(.2, .7, length.out = 8))
+#' s <- nl_surrogate(X, with(X, A * k/exp(1)), "quadratic")
+#' V <- expand.grid(A = c(15.5, 19.5, 21.5), k = c(.23, .45, .68))
+#' nl_surrogate_validate(s, V, with(V, A * k/exp(1)))
+#' # Example 2: quadratic sorption surrogate, new in-domain combinations
+#' library(nlrFlow)
 #' set.seed(45)
-#' X <- data.frame(qmax=runif(50,300,800),K=runif(50,.02,.5))
-#' s <- nl_surrogate(X,with(X,qmax*K*10/(1+K*10)),"gp")
-#' V <- data.frame(qmax=c(420,570,740),K=c(.08,.18,.37))
-#' nl_surrogate_validate(s,V,with(V,qmax*K*10/(1+K*10)))
-#' # Photosynthesis: GP prediction on an extrapolation stress test.
+#' X <- data.frame(qmax = runif(50, 300, 800), K = runif(50, .02, .5))
+#' s <- nl_surrogate(X, with(X, qmax * K * 10/(1 + K * 10)), "quadratic")
+#' V <- data.frame(qmax = c(420, 570, 740), K = c(.08, .18, .37))
+#' nl_surrogate_validate(s, V, with(V, qmax * K * 10/(1 + K * 10)))
+#' # Example 3: GP extrapolation stress test (DiceKriging in dontrun)
+#' library(nlrFlow)
 #' set.seed(46)
-#' X <- data.frame(Amax=runif(50,10,50),alpha=runif(50,.01,.2))
-#' s <- nl_surrogate(X,with(X,Amax*alpha*1000/(Amax+alpha*1000)),"gp")
-#' V <- data.frame(Amax=c(55,60,65),alpha=c(.12,.17,.23))
-#' nl_surrogate_validate(s,V,with(V,Amax*alpha*1000/(Amax+alpha*1000)))
+#' X <- data.frame(Amax = runif(50, 10, 50), alpha = runif(50, .01, .2))
+#' y <- with(X, Amax * alpha * 1000/(Amax + alpha * 1000))
+#' V <- data.frame(Amax = c(55, 60, 65), alpha = c(.12, .17, .23))
+#' head(data.frame(X, y))
+#' \dontrun{
+#' s <- nl_surrogate(X, y, "gp")
+#' nl_surrogate_validate(s, V, with(V, Amax * alpha * 1000/(Amax + alpha * 1000)))
 #' }
 #' @export
 nl_surrogate_validate <- function(object,parameters,response,level=.95) {

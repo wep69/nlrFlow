@@ -76,13 +76,29 @@
 #'   not a certified continuous root solution. AUC is signed and uses predictor
 #'   times response units. All quantities are conditional on supplied point
 #'   parameters; there are no confidence intervals or automatic unit conversions.
+#' @references
+#' Ritz, C., Baty, F., Streibig, J. C. and Gerhard, D. (2015). Dose-response
+#' analysis using R. PLOS ONE, 10, e0146021.
+#'
+#' Seber, G. A. F. and Wild, C. J. (1989). Nonlinear Regression. Wiley.
 #' @examples
-#' nl_curve_features("logistic", c(Asym=20,xmid=12,scal=3),
-#'   seq(0,30,length.out=101), threshold=10, x_unit="day", y_unit="g")
-#' nl_curve_features("quadratic_plateau", c(b0=2,b1=.1,b2=-.001),
-#'   seq(0,100,length.out=101), threshold=4, x_unit="kg/ha", y_unit="Mg/ha")
-#' nl_curve_features("rectangular_hyperbola", c(Amax=20,alpha=.05,Rd=2),
-#'   seq(0,800,length.out=101), threshold=0, x_unit="light", y_unit="CO2 flux")
+#' # Example 1: logistic growth geometry and time above half the asymptote.
+#' library(nlrFlow)
+#' nl_curve_features("logistic", c(Asym = 20, xmid = 12, scal = 3),
+#'                   seq(0, 30, length.out = 101), threshold = 10,
+#'                   x_unit = "day", y_unit = "g")
+#'
+#' # Example 2: quadratic-plateau fertilizer response above a yield threshold.
+#' library(nlrFlow)
+#' nl_curve_features("quadratic_plateau", c(b0 = 2, b1 = 0.1, b2 = -0.001),
+#'                   seq(0, 100, length.out = 101), threshold = 4,
+#'                   x_unit = "kg/ha", y_unit = "Mg/ha")
+#'
+#' # Example 3: rectangular-hyperbola light response above the compensation point.
+#' library(nlrFlow)
+#' nl_curve_features("rectangular_hyperbola", c(Amax = 20, alpha = 0.05, Rd = 2),
+#'                   seq(0, 800, length.out = 101), threshold = 0,
+#'                   x_unit = "light", y_unit = "CO2 flux")
 #' @export
 nl_curve_features <- function(model,parameters,grid,threshold=NULL,x_unit="X",y_unit="Y") {
   if(!is.numeric(grid)||!is.null(dim(grid))||length(grid)<5L||any(!is.finite(grid))||

@@ -5,7 +5,7 @@
   monomolecular=c("Asym","y0"),power="a",gaussian_peak=c("baseline","amplitude"),
   weibull_growth="Asym",emax=c("E0","Emax"),exponential_decay=c("plateau","amplitude"),
   langmuir="qmax",freundlich="Kf",log_logistic4=c("bottom","top"),
-  substrate_inhibition="Vmax",character())
+  substrate_inhibition="Vmax",beta_yin="w_max",character())
 
 .nl_start_candidates <- function(center,scale,strategy,iter,radius,grid_limit) {
   d <- length(center)

@@ -35,16 +35,36 @@ study-specific.
 \details{
 Use a finite longitudinal predictor vector and aligned groups/covariates. Native quantile identity and order are checked; original arguments and initial RNG state are recorded. Returned SAEM output is not proof of convergence; native fitted-row order and marginal quantiles are not certified. Each call runs a full stochastic approximation: on the reference machine a single fit takes roughly 2 to 5 minutes, and requesting several quantiles multiplies that cost, so budget time before looping over many groups.
 }
+\references{
+Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
+
+Geraci, M. and Bottai, M. (2014). Linear quantile mixed models.
+\emph{Statistics and Computing}, 24, 461--479.
+}
 \examples{
-\dontrun{
+# Example 1: median biomass growth with a random asymptote (dontrun: requires qrNLMM; SAEM takes minutes)
+library(nlrFlow)
 a <- nl_data("agronomy_growth")
-e <- expression((fixed[1]+random[1])/(1+exp((fixed[2]-x)/fixed[3])))
-nl_quantile_mixed(a$biomass_Mg_ha,a$day,interaction(a$cultivar,a$block),c(18,50,12),e,tau=.5)
+e <- expression((fixed[1] + random[1]) / (1 + exp((fixed[2] - x) / fixed[3])))
+\dontrun{
+nl_quantile_mixed(a$biomass_Mg_ha, a$day, interaction(a$cultivar, a$block),
+                  c(18, 50, 12), e, tau = 0.5)
+}
+# Example 2: lower quartile of a light-response curve by plant (dontrun: requires qrNLMM)
+library(nlrFlow)
 p <- nl_data("plant_physiology_light")
-e <- expression((fixed[1]+random[1])*x/(fixed[2]+x)-fixed[3])
-nl_quantile_mixed(p$A_umol_CO2_m2_s,p$PAR_umol_m2_s,p$plant_id,c(30,400,1),e,tau=.25)
+e <- expression((fixed[1] + random[1]) * x / (fixed[2] + x) - fixed[3])
+\dontrun{
+nl_quantile_mixed(p$A_umol_CO2_m2_s, p$PAR_umol_m2_s, p$plant_id,
+                  c(30, 400, 1), e, tau = 0.25)
+}
+# Example 3: three quantiles of soil infiltration by unit (dontrun: requires qrNLMM)
+library(nlrFlow)
 s <- nl_data("soil_infiltration")
-e <- expression((fixed[1]+random[1])*x/(fixed[2]+x))
-nl_quantile_mixed(s$cumulative_infiltration_mm,s$time_min,interaction(s$management,s$block),c(140,30),e,tau=c(.25,.5,.75))
+e <- expression((fixed[1] + random[1]) * x / (fixed[2] + x))
+\dontrun{
+nl_quantile_mixed(s$cumulative_infiltration_mm, s$time_min,
+                  interaction(s$management, s$block), c(140, 30), e,
+                  tau = c(0.25, 0.5, 0.75))
 }
 }

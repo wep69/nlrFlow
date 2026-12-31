@@ -28,8 +28,21 @@ Fits a common response-predictor relationship using several registered models, r
 \details{
 Only candidates with confirmed convergence enter the retained fits. Backends without a verified convergence adapter are recorded as failures in this development version.
 }
+\references{Bates DM, Watts DG (1988) Nonlinear Regression Analysis and Its Applications. Wiley. doi:10.1002/9780470316757. Burnham KP, Anderson DR (2002) Model Selection and Multimodel Inference: A Practical Information-Theoretic Approach, 2nd ed. Springer, New York.}
 \examples{
-okra <- nl_data("okra_growth_means"); nl_fit_many(okra,"fruit_length","day_after_flowering",c("logistic","gompertz","richards"),engine="nls")
-fert <- subset(nl_data("soil_fertility_p"),soil_class=="Clayey"); nl_fit_many(fert,"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls")
-soil <- subset(nl_data("soil_infiltration"),management=="CoverCrop"); nl_fit_many(soil,"cumulative_infiltration_mm","time_min",c("michaelis_menten","monomolecular"),engine="nls")
+# Example 1: three sigmoid candidates for okra growth means
+library(nlrFlow)
+okra <- nl_data("okra_growth_means")
+nl_fit_many(okra, "fruit_length", "day_after_flowering",
+            c("logistic", "gompertz", "richards"), engine="nls")
+# Example 2: fertilizer response on clayey soil
+library(nlrFlow)
+fert <- subset(nl_data("soil_fertility_p"), soil_class=="Clayey")
+nl_fit_many(fert, "grain_yield_Mg_ha", "P2O5_kg_ha",
+            c("mitscherlich", "michaelis_menten"), engine="nls")
+# Example 3: cumulative infiltration under cover crop
+library(nlrFlow)
+soil <- subset(nl_data("soil_infiltration"), management=="CoverCrop")
+nl_fit_many(soil, "cumulative_infiltration_mm", "time_min",
+            c("michaelis_menten", "monomolecular"), engine="nls")
 }

@@ -64,14 +64,33 @@
 #' @param rtol Positive scalar LSODA relative tolerance.
 #' @param atol Positive scalar LSODA absolute tolerance for states and sensitivities.
 #' @return List with trajectory, sensitivity array (time, state, parameter), derivative method, and solver settings. No global identifiability claim.
+#' @references
+#' Soetaert, K., Petzoldt, T. and Setzer, R. W. (2010). Solving differential
+#' equations in R: package deSolve. *Journal of Statistical Software*,
+#' 33(9), 1--25. \doi{10.18637/jss.v033.i09}
+#'
+#' Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J.,
+#' Gatelli, D., Saisana, M. and Tarantola, S. (2008). *Global
+#' Sensitivity Analysis: The Primer*. Wiley.
 #' @examples
-#' \dontrun{
-#' f <- function(t,y,p) list(p[[1]]*y*(1-y/20))
-#' nl_ode_sensitivity(c(B=1),0:10,f,c(r=.2))
-#' g <- function(t,y,p) list(-exp(p[[1]])*y)
-#' nl_ode_sensitivity(c(N=100),0:10,g,c(logk=log(.1)),method="finite_difference")
-#' h <- function(t,y,p) list(p[[1]]*(30-y))
-#' nl_ode_sensitivity(c(A=5),0:10,h,c(k=.2))
+#' # Example 1: forward sensitivity of logistic biomass growth (requires deSolve)
+#' library(nlrFlow)
+#' f <- function(t, y, p) list(p[[1]] * y * (1 - y / 20))
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_sensitivity(c(B = 1), 0:10, f, c(r = 0.2))
+#' }
+#' # Example 2: finite-difference sensitivity of nutrient decay, log-rate (requires deSolve)
+#' library(nlrFlow)
+#' g <- function(t, y, p) list(-exp(p[[1]]) * y)
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_sensitivity(c(N = 100), 0:10, g, c(logk = log(0.1)),
+#'                      method = "finite_difference")
+#' }
+#' # Example 3: sensitivity of recovery toward an asymptote (requires deSolve)
+#' library(nlrFlow)
+#' h <- function(t, y, p) list(p[[1]] * (30 - y))
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_sensitivity(c(A = 5), 0:10, h, c(k = 0.2))
 #' }
 #' @export
 nl_ode_sensitivity <- function(state,times,func,parms,method=c("forward","finite_difference"),
@@ -121,7 +140,7 @@ nl_ode_sensitivity <- function(state,times,func,parms,method=c("forward","finite
 
 #' Fit a deterministic dynamic model with known observation errors
 #'
-#' Minimizes the independent Gaussian negative log likelihood for direct state observations with known positive SD. Uses forward sensitivity gradients and BFGS in unconstrained coordinates. Retains optimizer evidence, row-aligned residuals, local information and a trajectory finite-difference comparison. Initial and final evaluations must be valid. Recognized numerical failures during BFGS trial evaluations return Inf for line-search rejection; rejected parameters and reasons are retained. Malformed callback contracts remain errors. No incomplete trajectory or artificial gradient is accepted. Covariance is local, conditional on the initial state and observation SD, not a prediction interval or proof of identifiability.
+#' Minimizes the independent Gaussian negative log likelihood for direct state observations with known positive SD. Uses forward sensitivity gradients and BFGS in unconstrained coordinates. Retains optimizer evidence, row-aligned residuals, local information and a trajectory finite-difference comparison. Initial and final evaluations must be valid. Recognized numerical failures during BFGS trial evaluations return Inf for line-search rejection; rejected parameters and reasons are retained. Malformed callback contracts remain errors. No incomplete trajectory or artificial gradient is accepted. Covariance is local, conditional on the initial state and observation SD, not a prediction interval or proof of identifiability. The optional deSolve package is required: its absence is a clear dependency error raised before optimization, never a disposable solver trial.
 #' @param state Fixed named initial state vector.
 #' @param times Strictly monotone integration grid including every observation time.
 #' @param func Deterministic smooth ODE callback as in nl_ode_sensitivity.
@@ -135,17 +154,39 @@ nl_ode_sensitivity <- function(state,times,func,parms,method=c("forward","finite
 #' @param control List passed to stats::optim (BFGS), except maxsteps (positive integer, default 5000), which controls LSODA for all integrations in the fit.
 #' @param gradient_tol Positive absolute tolerance for the final scaled objective gradient.
 #' @return List with optimizer, coefficients, sensitivity, row results, objective, gradient check, solver diagnostics (including rejected trials), singular values and conditional local covariance when eligible; otherwise NULL covariance. No automatic confidence interval.
+#' @references
+#' Soetaert, K., Petzoldt, T. and Setzer, R. W. (2010). Solving differential
+#' equations in R: package deSolve. *Journal of Statistical Software*,
+#' 33(9), 1--25. \doi{10.18637/jss.v033.i09}
+#'
+#' Ramsay, J. O., Hooker, G., Campbell, D. and Cao, J. (2007). Parameter
+#' estimation for differential equations: a generalized smoothing approach.
+#' *Journal of the Royal Statistical Society: Series B*, 69, 741--796.
 #' @examples
-#' \donttest{
-#' t <- 0:10; f <- function(t,y,p) list(exp(p[[1]])*y*(1-y/20))
-#' d <- data.frame(time=t,state="B",value=20/(1+19*exp(-.2*t)),sd=.1)
-#' nl_ode_fit(c(B=1),t,f,c(logr=log(.1)),d)
-#' g <- function(t,y,p) list(-exp(p[[1]])*y)
-#' d <- data.frame(time=t,state="N",value=100*exp(-.1*t),sd=1)
-#' nl_ode_fit(c(N=100),t,g,c(logk=log(.2)),d)
-#' h <- function(t,y,p) list(exp(p[[1]])*(30-y))
-#' d <- data.frame(time=t,state="A",value=30-25*exp(-.3*t),sd=.5)
-#' nl_ode_fit(c(A=5),t,h,c(logk=log(.2)),d)
+#' # Example 1: logistic crop biomass, rate on the log scale (requires deSolve)
+#' library(nlrFlow)
+#' t1 <- 0:10
+#' f1 <- function(t, y, p) list(exp(p[[1]]) * y * (1 - y / 20))
+#' d1 <- data.frame(time = t1, state = "B",
+#'                  value = 20 / (1 + 19 * exp(-0.2 * t1)), sd = 0.1)
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_fit(c(B = 1), t1, f1, c(logr = log(0.1)), d1)
+#' }
+#' # Example 2: first-order decay of a nutrient pool (requires deSolve)
+#' library(nlrFlow)
+#' t2 <- 0:10
+#' f2 <- function(t, y, p) list(-exp(p[[1]]) * y)
+#' d2 <- data.frame(time = t2, state = "N", value = 100 * exp(-0.1 * t2), sd = 1)
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_fit(c(N = 100), t2, f2, c(logk = log(0.2)), d2)
+#' }
+#' # Example 3: approach to an asymptote, recovery after stress (requires deSolve)
+#' library(nlrFlow)
+#' t3 <- 0:10
+#' f3 <- function(t, y, p) list(exp(p[[1]]) * (30 - y))
+#' d3 <- data.frame(time = t3, state = "A", value = 30 - 25 * exp(-0.3 * t3), sd = 0.5)
+#' if (requireNamespace("deSolve", quietly = TRUE)) {
+#'   nl_ode_fit(c(A = 5), t3, f3, c(logk = log(0.2)), d3)
 #' }
 #' @export
 nl_ode_fit <- function(state,times,func,start,observations,jac_state=NULL,jac_parm=NULL,
@@ -164,6 +205,11 @@ nl_ode_fit <- function(state,times,func,start,observations,jac_state=NULL,jac_pa
   ix <- cbind(match(d$time,times),match(as.character(d$state),names(state)))
   if(anyNA(ix)) stop("Observation time/state must match the integration grid and state names exactly.",call.=FALSE)
   p <- length(start); if(nrow(d)<p) stop("Fewer observations than parameters.",call.=FALSE)
+  # Input validation above keeps precedence; after it, a missing optional
+  # solver is a dependency error, not a numerical trial failure: require
+  # deSolve before any optimizer evaluation can classify solver failures
+  # as disposable trials.
+  .nl_require("deSolve","ODE fitting with nl_ode_fit")
   cache <- NULL
   evaluate <- function(x,strict=FALSE) {
     x <- stats::setNames(as.numeric(x),names(start))
@@ -180,7 +226,7 @@ nl_ode_fit <- function(state,times,func,start,observations,jac_state=NULL,jac_pa
       sol
     },
       error=function(e) {
-        if (isTRUE(strict)) stop(e)
+        if (isTRUE(strict) || !requireNamespace("deSolve",quietly=TRUE)) stop(e)
         .nl_ode_trial_error_16c(paste("Solver failure:",conditionMessage(e)))
       })
     mu <- a$solution[,names(state),drop=FALSE][ix]

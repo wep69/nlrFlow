@@ -20,11 +20,25 @@ Refits the model after deleting each observation and reports relative coefficien
 \details{
 Refitting requires a current fit specification and confirmed convergence. The source-row indices are preserved for case deletion.
 }
+\references{Cook RD (1977) Detection of Influential Observation in Linear Regression. Technometrics 19(1):15-18. Cook RD, Weisberg S (1982) Residuals and Influence in Regression. Chapman and Hall, New York.}
 \examples{
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls");
-     nl_influence(f)
-f <- nl_fit(data=subset(nl_data("soil_fertility_p"),soil_class=="Sandy"),model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls");
-     nl_influence(f,max_cases=12)
-f <- nl_fit(data=subset(nl_data("soil_infiltration"),management=="NoTill"),model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls");
-     nl_influence(f,max_cases=15)
+# Example 1: Gompertz fit to okra means, all cases deleted in turn
+library(nlrFlow)
+f <- nl_fit(data=nl_data("okra_growth_means"), model="gompertz",
+            response="fruit_length", predictor="day_after_flowering",
+            engine="nls")
+nl_influence(f)
+# Example 2: Mitscherlich fit on sandy soil, quick diagnostic cap
+library(nlrFlow)
+f <- nl_fit(data=subset(nl_data("soil_fertility_p"), soil_class=="Sandy"),
+            model="mitscherlich", response="grain_yield_Mg_ha",
+            predictor="P2O5_kg_ha", engine="nls")
+nl_influence(f, max_cases=12)
+# Example 3: Michaelis-Menten infiltration, no-till, capped at 15 cases
+library(nlrFlow)
+f <- nl_fit(data=subset(nl_data("soil_infiltration"), management=="NoTill"),
+            model="michaelis_menten",
+            response="cumulative_infiltration_mm", predictor="time_min",
+            engine="nls")
+nl_influence(f, max_cases=15)
 }

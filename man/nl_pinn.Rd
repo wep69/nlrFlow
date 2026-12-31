@@ -69,9 +69,34 @@ states and can combine physical residuals with observed water contents through
 NeuralPDE's ODE-specialized PINN algorithm.
 }
 \details{Richards uses a depth-semidiscretized ODE with prescribed influx, ET sink and free drainage. Diagnostics are not training losses or certified constraints. Inverse estimation is dry-run only.}
+\references{
+Raissi, M., Perdikaris, P. and Karniadakis, G. E. (2019). Physics-informed
+neural networks: a deep learning framework for solving forward and
+inverse problems involving nonlinear partial differential equations.
+\emph{Journal of Computational Physics}, 378, 686--707.
+
+van Genuchten, M. Th. (1980). A closed-form equation for predicting the
+hydraulic conductivity of unsaturated soils. \emph{Soil Science Society
+of America Journal}, 44, 892--898.
+}
 \examples{
-# Contract demonstration: dry_run does not train or validate a model.
-s<-nl_data("sciml_soil_water");nl_pinn(s,"richards_1d","day","theta_cm3_cm3",depth="depth_cm",covariates=c("rain_mm_d","ET0_mm_d"),parameters=c(theta_r=.06,theta_s=.46,alpha=.035,n=1.55,Ks=12),dry_run=TRUE)
-f<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);nl_pinn(f,"logistic_growth","day_after_set","fruit_mass_g",parameters=c(r=.2,K=200),dry_run=TRUE)
-n<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);nl_pinn(n,"first_order_nutrient","day","plant_N_g_m2",parameters=c(k=.08,K=18),dry_run=TRUE)
+# Example 1: 1-D Richards soil-water problem (dry run: specification only, no Julia training)
+library(nlrFlow)
+s <- nl_data("sciml_soil_water")
+nl_pinn(s, "richards_1d", "day", "theta_cm3_cm3", depth = "depth_cm",
+        covariates = c("rain_mm_d", "ET0_mm_d"),
+        parameters = c(theta_r = 0.06, theta_s = 0.46, alpha = 0.035, n = 1.55, Ks = 12),
+        dry_run = TRUE)
+# Example 2: logistic fruit growth template (dry run)
+library(nlrFlow)
+f <- subset(nl_data("sciml_fruit_growth"),
+            fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+nl_pinn(f, "logistic_growth", "day_after_set", "fruit_mass_g",
+        parameters = c(r = 0.2, K = 200), dry_run = TRUE)
+# Example 3: first-order nutrient template (dry run)
+library(nlrFlow)
+n <- subset(nl_data("sciml_fertility_dynamic"),
+            plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+nl_pinn(n, "first_order_nutrient", "day", "plant_N_g_m2",
+        parameters = c(k = 0.08, K = 18), dry_run = TRUE)
 }

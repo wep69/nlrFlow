@@ -21,9 +21,30 @@ Separates known and neural derivative contributions, computes their relative
 importance, and identifies where the learned correction is largest.
 }
 \details{The summary is an unweighted arithmetic mean across sampled rows within each state. It is not a time-integrated contribution, and opposing components may cancel in the total derivative. A zero denominator is protected by machine epsilon. For time-weighted contributions, cancellation and partition-specific summaries see nl_sciml_interpret(). Neither function identifies a causal mechanism.}
+\references{Rackauckas C, Ma Y, Martensen J, Warner C, Zubov K, Supekar R, Skinner D, Ramadhan A, Edelman A (2020) Universal Differential Equations for Scientific Machine Learning. arXiv:2001.04385. Brunton SL, Proctor JL, Kutz JN (2016) Discovering Governing Equations from Data by Sparse Identification of Nonlinear Dynamical Systems. Proceedings of the National Academy of Sciences 113(15):3932-3937. doi:10.1073/pnas.1517384113.}
 \examples{
-# Synthetic diagnostic fixtures, not evidence from fitted scientific models.
-fake1<-structure(list(decomposition=data.frame(time=0:2,state="biomass",known=c(2,2,1),neural=c(.2,.6,.1),total=c(2.2,2.6,1.1))),class="nlr_ude");nl_missing_physics(fake1)
-fake2<-structure(list(decomposition=data.frame(time=0:2,state="fruit",known=c(3,2,1),neural=c(.1,-.2,.5),total=c(3.1,1.8,1.5))),class="nlr_ude");nl_missing_physics(fake2,threshold=.15)
-fake3<-structure(list(decomposition=data.frame(time=0:2,state=c("plantN","plantN","plantN"),known=c(.5,.4,.3),neural=c(.3,.1,.05),total=c(.8,.5,.35))),class="nlr_ude");nl_missing_physics(fake3,"plantN")
+# Synthetic diagnostic fixtures, not evidence from fitted scientific
+# models.
+# Example 1: biomass state, small neural correction
+library(nlrFlow)
+fake1 <- structure(list(decomposition=data.frame(
+                     time=0:2, state="biomass", known=c(2, 2, 1),
+                     neural=c(.2, .6, .1), total=c(2.2, 2.6, 1.1))),
+                   class="nlr_ude")
+nl_missing_physics(fake1)
+# Example 2: fruit state with sign-changing correction, lower threshold
+library(nlrFlow)
+fake2 <- structure(list(decomposition=data.frame(
+                     time=0:2, state="fruit", known=c(3, 2, 1),
+                     neural=c(.1, -.2, .5), total=c(3.1, 1.8, 1.5))),
+                   class="nlr_ude")
+nl_missing_physics(fake2, threshold=.15)
+# Example 3: single named state selected from the decomposition
+library(nlrFlow)
+fake3 <- structure(list(decomposition=data.frame(
+                     time=0:2, state=c("plantN", "plantN", "plantN"),
+                     known=c(.5, .4, .3), neural=c(.3, .1, .05),
+                     total=c(.8, .5, .35))),
+                   class="nlr_ude")
+nl_missing_physics(fake3, "plantN")
 }

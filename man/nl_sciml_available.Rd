@@ -18,10 +18,33 @@ A logical value with diagnostic attributes.
 Checks for a Julia executable and, optionally, whether the Julia packages used by
 the nlrFlow SciML layer can be imported. No software is installed.
 }
+\references{
+Bezanson, J., Edelman, A., Karpinski, S. and Shah, V. B. (2017).
+Julia: A fresh approach to numerical computing.
+\emph{SIAM Review}, 59(1), 65--98. \doi{10.1137/141000671}
+
+Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl: A performant
+and feature-rich ecosystem for solving differential equations in Julia.
+\emph{Journal of Open Research Software}, 5(1), 15.
+\doi{10.5334/jors.151}
+}
 \examples{
+# Example 1: probe for a Julia executable only (no package import)
+library(nlrFlow)
 nl_sciml_available(check_packages = FALSE)
-attr(nl_sciml_available(check_packages = FALSE), "julia")
-is.logical(nl_sciml_available(check_packages = FALSE))
+# Example 2: an explicit nonexistent executable is reported, not assumed
+library(nlrFlow)
+ok <- nl_sciml_available(julia = "definitely-not-julia-xyz",
+                         check_packages = FALSE)
+ok
+attr(ok, "note")
+# Example 3: full probe including Julia packages (declared, may be slow)
+library(nlrFlow)
+spec <- nl_sciml_setup(install = FALSE)
+spec$packages
+\dontrun{
+nl_sciml_available(check_packages = TRUE)
+}
 }
 
 \details{

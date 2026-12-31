@@ -4,7 +4,15 @@
 \alias{nl_save_plot}
 \title{Save publication graphics}
 \usage{
-nl_save_plot(plot, file, width = 180, height = 120, units = "mm", dpi = 600)
+nl_save_plot(
+  plot,
+  file,
+  width = 180,
+  height = 120,
+  units = "mm",
+  dpi = 600,
+  alt_file = TRUE
+)
 }
 \arguments{
 \item{plot}{A ggplot or compatible grid plot.}
@@ -17,7 +25,10 @@ nl_save_plot(plot, file, width = 180, height = 120, units = "mm", dpi = 600)
 
 \item{units}{Dimension units.}
 
-\item{dpi}{Raster resolution.}
+\item{dpi}{Raster resolution (600 by default).}
+
+\item{alt_file}{Write the plot alt text to a \code{.alt.txt} sidecar next to
+\code{file} when the plot carries alt text (default \code{TRUE}).}
 }
 \value{
 The normalized output path invisibly.
@@ -25,18 +36,42 @@ The normalized output path invisibly.
 \description{
 Exports a plot to SVG, PDF, PNG, or TIFF with explicit physical dimensions and resolution.
 }
-\examples{
-\dontrun{
-# Growth: scalable vector output to a temporary path.
-f <- nl_fit(data=nl_data("okra_growth_means"),model="gompertz",response="fruit_length",predictor="day_after_flowering",engine="nls")
-path <- tempfile(fileext=".pdf"); nl_save_plot(nl_plot(f),path); unlink(path)
-# Fertility: high-resolution raster output.
-d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy")
-f <- nl_fit(data=d,model="mitscherlich",response="grain_yield_Mg_ha",predictor="P2O5_kg_ha",engine="nls")
-path <- tempfile(fileext=".tiff"); nl_save_plot(nl_plot(f),path,dpi=300); unlink(path)
-# Infiltration: portable PNG teaching graphic.
-d <- subset(nl_data("soil_infiltration"),management=="NoTill")
-f <- nl_fit(data=d,model="michaelis_menten",response="cumulative_infiltration_mm",predictor="time_min",engine="nls")
-path <- tempfile(fileext=".png"); nl_save_plot(nl_plot(f),path,dpi=150); unlink(path)
+\references{
+Wickham, H. (2016). \emph{ggplot2: Elegant Graphics for Data Analysis}.
+Springer. \doi{10.1007/978-3-319-24277-4}
+
+Okabe, M. and Ito, K. (2008). Color universal design. J*FLY Data
+Depository for Drosophila Researchers.
 }
+\examples{
+# Example 1: PNG at 600 dpi with alt-text sidecar
+library(nlrFlow)
+set.seed(41)
+d1 <- data.frame(x = rep(c(0, 20, 40, 80, 160), each = 4))
+d1$y <- 8 * (1 - exp(-0.02 * d1$x)) + rnorm(nrow(d1), 0, 0.3)
+f1 <- nl_fit(data = d1, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+path1 <- tempfile(fileext = ".png")
+nl_save_plot(nl_plot(f1, color = "#2E7D32"), path1)
+readLines(paste0(path1, ".alt.txt")); unlink(c(path1, paste0(path1, ".alt.txt")))
+# Example 2: PDF vector output, sidecar disabled, saturation fit
+library(nlrFlow)
+set.seed(46)
+d2 <- data.frame(x = rep(c(1, 2, 4, 8, 16, 32), each = 4))
+d2$y <- 12 * d2$x / (5 + d2$x) + rnorm(nrow(d2), 0, 0.25)
+f2 <- nl_fit(y ~ a * x / (b + x), d2, start = list(a = 11, b = 4), engine = "nls")
+path2 <- tempfile(fileext = ".pdf")
+nl_save_plot(nl_plot(f2, color = "viridis", interval = "none"), path2, alt_file = FALSE)
+file.exists(paste0(path2, ".alt.txt")); unlink(path2)
+# Example 3: grouped figure saved as TIFF
+library(nlrFlow)
+set.seed(42)
+d3 <- expand.grid(x = c(0, 20, 40, 80, 160), soil = c("A", "B"))
+d3$y <- ifelse(d3$soil == "A", 8, 6) * (1 - exp(-0.02 * d3$x)) +
+  rnorm(nrow(d3), 0, 0.2)
+f3 <- nl_fit(data = d3, model = "mitscherlich", response = "y",
+             predictor = "x", engine = "nls")
+path3 <- tempfile(fileext = ".tiff")
+nl_save_plot(nl_plot(f3, group = "soil", color = "dark2"), path3)
+unlink(c(path3, paste0(path3, ".alt.txt")))
 }

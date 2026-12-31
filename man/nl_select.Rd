@@ -18,11 +18,40 @@
   \item{allow_failed}{Explicitly permit a ranking conditional on retained candidates when `nl_fit_many()` recorded failures.}
 }
 \value{The selected `nlrfit`, with ranking table in an attribute.}
+\references{
+Burnham, K. P. and Anderson, D. R. (2002). \emph{Model Selection and
+Multimodel Inference: A Practical Information-Theoretic Approach}.
+2nd ed. Springer.
+
+Hurvich, C. M. and Tsai, C.-L. (1989). Regression and time series model
+selection in small samples. \emph{Biometrika}, 76(2), 297--307.
+\doi{10.1093/biomet/76.2.297}
+
+Stone, M. (1974). Cross-validatory choice and assessment of statistical
+predictions. \emph{Journal of the Royal Statistical Society: Series B},
+36(2), 111--147.
+}
 \examples{
-okra <- nl_fit_many(nl_data("okra_growth_means"),"fruit_length","day_after_flowering",c("logistic","gompertz"),engine="nls");
-     nl_select(okra,"AICc")
-soil <- nl_fit_many(subset(nl_data("soil_infiltration"),management=="NoTill"),"cumulative_infiltration_mm","time_min",c("michaelis_menten","monomolecular"),engine="nls");
-     nl_select(soil,"RMSE")
-fert <- nl_fit_many(subset(nl_data("soil_fertility_p"),soil_class=="Sandy"),"grain_yield_Mg_ha","P2O5_kg_ha",c("mitscherlich","michaelis_menten"),engine="nls");
-     nl_select(fert,"BIC")
+# Example 1: okra growth, small-sample AICc ranking
+library(nlrFlow)
+okra <- nl_fit_many(nl_data("okra_growth_means"), "fruit_length",
+                    "day_after_flowering", c("logistic", "gompertz"),
+                    engine = "nls")
+nl_select(okra, "AICc")
+# Example 2: soil infiltration (no-till), in-sample RMSE ranking
+library(nlrFlow)
+soil <- nl_fit_many(subset(nl_data("soil_infiltration"),
+                           management == "NoTill"),
+                    "cumulative_infiltration_mm", "time_min",
+                    c("michaelis_menten", "monomolecular"),
+                    engine = "nls")
+nl_select(soil, "RMSE")
+# Example 3: phosphorus fertility (sandy soil), cross-validated RMSE
+library(nlrFlow)
+fert <- nl_fit_many(subset(nl_data("soil_fertility_p"),
+                           soil_class == "Sandy"),
+                    "grain_yield_Mg_ha", "P2O5_kg_ha",
+                    c("mitscherlich", "michaelis_menten"),
+                    engine = "nls")
+nl_select(fert, "CV_RMSE", k = 5, seed = 7)
 }

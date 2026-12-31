@@ -59,7 +59,7 @@ test_that("rank deficient resamples remain recorded failures", {
   x <- c(rep(1,5),2)
   d <- data.frame(x=x,y=10*x/(3+x)+c(.05,-.05,.1,-.1,.03,0))
   f <- nl_fit(data=d,model="michaelis_menten",response="y",predictor="x",engine="nls",start=list(Vmax=9,Km=2))
-  b <- nl_boot(f,R=30,seed=2,keep_resamples=TRUE)
+  expect_warning(b <- nl_boot(f,R=30,seed=2,keep_resamples=TRUE),"failure rate")
   degenerate <- vapply(b$resamples,function(z) length(unique(d$x[z$rows]))<2L,logical(1))
   expect_true(any(degenerate)); expect_false(any(b$converged[degenerate]))
   expect_true(all(!is.na(b$failure_reason[degenerate])))

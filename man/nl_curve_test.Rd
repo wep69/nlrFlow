@@ -28,18 +28,36 @@ For two fits, a list with comparison, optional LRT and note. For paired predicti
 \description{
 Legacy nested comparisons are retained. With full omitted and paired newdata/reference, compare mean predictions from the same fit over a finite grid. No continuous band or independent-fit covariance is implied.
 }
+\references{
+Bates, D. M. and Watts, D. G. (1988). Nonlinear Regression Analysis and Its
+Applications. Wiley.
+
+Hothorn, T., Bretz, F. and Westfall, P. (2008). Simultaneous inference in
+general parametric models. Biometrical Journal, 50, 346-363.
+}
 \examples{
-# Growth: finite-grid contrast between times within one fit.
-d <- data.frame(x=1:25); d$y <- 12/(1+exp(-.3*(d$x-10)))+.05*sin(d$x)
-f <- nl_fit(y~a/(1+exp(-k*(x-tm))),d,list(a=11,k=.25,tm=9),engine="nls")
-nl_curve_test(f,newdata=data.frame(x=c(10,15)),reference=data.frame(x=c(5,10)))
-# Fertility: nested saturation curves with and without a baseline.
-x <- rep(1:20,2); d <- data.frame(x=x,y=8*x/(4+x)+.3+.05*cos(seq_along(x)))
-f0 <- nl_fit(y~a*x/(b+x),d,list(a=8,b=3),engine="nls")
-f1 <- nl_fit(y~a*x/(b+x)+c0,d,list(a=8,b=3,c0=.1),engine="nls")
-nl_curve_test(f0,f1,nested=TRUE)
-# Infiltration: paired mean response differences at two times.
-d <- data.frame(x=1:30); d$y <- 120*(1-exp(-.08*d$x))+.2*sin(d$x)
-f <- nl_fit(y~a*(1-exp(-k*x)),d,list(a=110,k=.07),engine="nls")
-nl_curve_test(f,newdata=data.frame(x=c(10,20)),reference=data.frame(x=c(3,7)),adjust="bonferroni")
+# Example 1: growth, finite-grid contrast between times within one fit.
+library(nlrFlow)
+d <- data.frame(x = 1:25)
+d$y <- 12 / (1 + exp(-0.3 * (d$x - 10))) + 0.05 * sin(d$x)
+f <- nl_fit(y ~ a / (1 + exp(-k * (x - tm))), d, list(a = 11, k = 0.25, tm = 9),
+            engine = "nls")
+nl_curve_test(f, newdata = data.frame(x = c(10, 15)),
+              reference = data.frame(x = c(5, 10)))
+
+# Example 2: fertility, nested saturation curves with and without a baseline.
+library(nlrFlow)
+x <- rep(1:20, 2)
+d <- data.frame(x = x, y = 8 * x / (4 + x) + 0.3 + 0.05 * cos(seq_along(x)))
+f0 <- nl_fit(y ~ a * x / (b + x), d, list(a = 8, b = 3), engine = "nls")
+f1 <- nl_fit(y ~ a * x / (b + x) + c0, d, list(a = 8, b = 3, c0 = 0.1), engine = "nls")
+nl_curve_test(f0, f1, nested = TRUE)
+
+# Example 3: infiltration, paired mean differences with Bonferroni adjustment.
+library(nlrFlow)
+d <- data.frame(x = 1:30)
+d$y <- 120 * (1 - exp(-0.08 * d$x)) + 0.2 * sin(d$x)
+f <- nl_fit(y ~ a * (1 - exp(-k * x)), d, list(a = 110, k = 0.07), engine = "nls")
+nl_curve_test(f, newdata = data.frame(x = c(10, 20)),
+              reference = data.frame(x = c(3, 7)), adjust = "bonferroni")
 }

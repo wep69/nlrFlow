@@ -12,8 +12,25 @@ A data frame.
 \description{
 Returns the Julia packages used by blocks 68--74 and their roles.
 }
+\references{
+Bezanson, J., Edelman, A., Karpinski, S. and Shah, V. B. (2017).
+Julia: A fresh approach to numerical computing.
+\emph{SIAM Review}, 59(1), 65--98. \doi{10.1137/141000671}
+
+Rackauckas, C. and Nie, Q. (2017). DifferentialEquations.jl: A performant
+and feature-rich ecosystem for solving differential equations in Julia.
+\emph{Journal of Open Research Software}, 5(1), 15.
+\doi{10.5334/jors.151}
+}
 \examples{
+# Example 1: full backend map (blocks 68-74 and their roles)
+library(nlrFlow)
 nl_sciml_info()
+# Example 2: packages for a single block
+library(nlrFlow)
 subset(nl_sciml_info(), block == 69)
-subset(nl_sciml_info(), grepl("design|control", role, ignore.case = TRUE))
+# Example 3: packages whose role mentions design or control
+library(nlrFlow)
+subset(nl_sciml_info(),
+       grepl("design|control", role, ignore.case = TRUE))
 }

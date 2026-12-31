@@ -58,9 +58,59 @@ Applies SymbolicRegression.jl to the learned neural derivative. The returned
 Pareto frontier is a hypothesis set, not proof of a biological law; candidates
 should be validated and, ideally, tested in new experiments.
 }
+\references{
+Rackauckas, C. et al. (2020). Universal differential equations for
+scientific machine learning. arXiv:2001.04385.
+
+Cranmer, M. (2023). Interpretable machine learning for science with
+PySR and SymbolicRegression.jl. arXiv:2305.01582.
+
+Schmidt, M. and Lipson, H. (2009). Distilling free-form natural laws
+from experimental data. \emph{Science}, 324(5923), 81--85.
+\doi{10.1126/science.1165893}
+}
 \examples{
-# Contract demonstration: dry_run does not train or validate a model.
-d<-subset(nl_data("sciml_crop_growth"),plot_id==unique(nl_data("sciml_crop_growth")$plot_id)[1]);u<-nl_ude(d,"day","biomass_g_m2",c("temperature_C","PAR_MJ_m2_d","soil_water_rel","nitrogen_rel"),template="crop_growth_rue",known_parameters=c(RUE=2.8,Topt=26,Twidth=10,respiration=.01),dry_run=TRUE);nl_ude_discover(u,c("nitrogen_rel","soil_water_rel"),dry_run=TRUE)
-d<-subset(nl_data("sciml_fruit_growth"),fruit_id==unique(nl_data("sciml_fruit_growth")$fruit_id)[1]);u<-nl_ude(d,"day_after_set","fruit_mass_g",c("temperature_C","soil_water_rel"),template="fruit_growth",known_parameters=c(r=.2,K=200),dry_run=TRUE);nl_ude_discover(u,c("temperature_C","soil_water_rel"),dry_run=TRUE)
-d<-subset(nl_data("sciml_fertility_dynamic"),plot_id==unique(nl_data("sciml_fertility_dynamic")$plot_id)[1]);u<-nl_ude(d,"day",c("plant_N_g_m2","soil_mineral_N_mg_kg"),c("temperature_C","soil_water_rel"),template="nitrogen_uptake",known_parameters=c(vmax=.08,Km=20),dry_run=TRUE);nl_ude_discover(u,c("temperature_C","soil_water_rel"),state="plant_N_g_m2",dry_run=TRUE)
+# Example 1: crop-growth UDE correction, dry-run specification only
+library(nlrFlow)
+d <- subset(nl_data("sciml_crop_growth"),
+            plot_id == unique(nl_data("sciml_crop_growth")$plot_id)[1])
+u <- nl_ude(d, "day", "biomass_g_m2",
+            c("temperature_C", "PAR_MJ_m2_d", "soil_water_rel",
+              "nitrogen_rel"),
+            template = "crop_growth_rue",
+            known_parameters = c(RUE = 2.8, Topt = 26, Twidth = 10,
+                                 respiration = .01),
+            dry_run = TRUE)
+nl_ude_discover(u, c("nitrogen_rel", "soil_water_rel"), dry_run = TRUE)
+\dontrun{
+# Symbolic search on a trained UDE needs Julia/SymbolicRegression.jl.
+nl_ude_discover(u, c("nitrogen_rel", "soil_water_rel"))
+}
+# Example 2: fruit-growth UDE correction, dry-run specification only
+library(nlrFlow)
+d <- subset(nl_data("sciml_fruit_growth"),
+            fruit_id == unique(nl_data("sciml_fruit_growth")$fruit_id)[1])
+u <- nl_ude(d, "day_after_set", "fruit_mass_g",
+            c("temperature_C", "soil_water_rel"),
+            template = "fruit_growth",
+            known_parameters = c(r = .2, K = 200), dry_run = TRUE)
+nl_ude_discover(u, c("temperature_C", "soil_water_rel"),
+                dry_run = TRUE)
+\dontrun{
+nl_ude_discover(u, c("temperature_C", "soil_water_rel"))
+}
+# Example 3: nitrogen-uptake UDE, one named state, dry-run only
+library(nlrFlow)
+d <- subset(nl_data("sciml_fertility_dynamic"),
+            plot_id == unique(nl_data("sciml_fertility_dynamic")$plot_id)[1])
+u <- nl_ude(d, "day", c("plant_N_g_m2", "soil_mineral_N_mg_kg"),
+            c("temperature_C", "soil_water_rel"),
+            template = "nitrogen_uptake",
+            known_parameters = c(vmax = .08, Km = 20), dry_run = TRUE)
+nl_ude_discover(u, c("temperature_C", "soil_water_rel"),
+                state = "plant_N_g_m2", dry_run = TRUE)
+\dontrun{
+nl_ude_discover(u, c("temperature_C", "soil_water_rel"),
+                state = "plant_N_g_m2")
+}
 }

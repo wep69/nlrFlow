@@ -12,7 +12,8 @@
     gaussian_peak=c("amplitude","sigma"),weibull_growth=c("Asym","scal","shape"),
     von_bertalanffy=c("Asym","b","k"),emax="EC50",exponential_decay=c("amplitude","k"),
     langmuir=c("qmax","K"),freundlich=c("Kf","n"),van_genuchten="alpha",
-    log_logistic4="EC50",substrate_inhibition=c("Vmax","Km","Ki"),brain_cousens="EC50")
+    log_logistic4="EC50",substrate_inhibition=c("Vmax","Km","Ki"),brain_cousens="EC50",
+    beta_yin="w_max",unified_richards=c("Asym","W0","kU","d"),unified_gompertz=c("Asym","W0","kU"))
   lo[pos] <- 0
   closed_lo <- intersect(nm,switch(model,linear_plateau="breakpoint",rectangular_hyperbola="Rd",
     nonrectangular_hyperbola=c("Rd","theta"),van_genuchten="theta_r",brain_cousens="f",character()))
@@ -23,7 +24,8 @@
   if(model=="quadratic_plateau") hi["b2"] <- 0
   coupled <- switch(model,hill="top>bottom",log_logistic4="top>bottom; slope!=0",
     brain_cousens="top>bottom",monomolecular="Asym>y0",van_genuchten="theta_s>theta_r",
-    von_bertalanffy="x>=log(b)/k",emax="Emax!=0","")
+    von_bertalanffy="x>=log(b)/k",emax="Emax!=0",beta_yin="ldtb>ldtm",
+    unified_richards="Asym>W0; d!=1",unified_gompertz="Asym>W0","")
   data.frame(parameter=nm,lower=unname(lo),upper=unname(hi),lower_closed=nm %in% closed_lo,
     upper_closed=nm %in% c(if(model=="nonrectangular_hyperbola") "theta",if(model=="van_genuchten") "theta_s"),
     coupled_constraint=rep(coupled,length(nm)),stringsAsFactors=FALSE)

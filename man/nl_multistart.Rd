@@ -47,10 +47,38 @@ backend's AIC rule and is returned in the common \code{nlrfit} class.
 \details{
 Automatic refitting repeats the original multistart search with its recorded seed and options rather than switching to a single local fit. This may be computationally expensive.
 }
+\references{
+McKay, M. D., Beckman, R. J. and Conover, W. J. (1979). A comparison of
+three methods for selecting values of input variables in the analysis of
+output from a computer code. \emph{Technometrics}, 21, 239--245.
+
+Bates, D. M. and Watts, D. G. (1988). \emph{Nonlinear Regression Analysis
+and Its Applications}. Wiley.
+}
 \examples{
-\dontrun{
-d <- nl_data("okra_growth_means"); nl_multistart(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),d,c(Asym=12,k=.05,xmid=0),c(Asym=25,k=2,xmid=12),iter=100,lhstype="maximin")
-d <- subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_multistart(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),d,c(Asym=4,delta=.1,k=.001),c(Asym=12,delta=10,k=.2),iter=100,lhstype="improved")
-d <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered"); nl_multistart(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,d,c(Amax=5,alpha=.005,Rd=0),c(Amax=60,alpha=.3,Rd=6),iter=c(4,4,4))
+# Example 1: maximin Latin-hypercube starts for Gompertz fruit growth
+library(nlrFlow)
+d <- nl_data("okra_growth_means")
+if (requireNamespace("nls.multstart", quietly = TRUE)) {
+  nl_multistart(fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+                d, c(Asym = 12, k = 0.05, xmid = 0), c(Asym = 25, k = 2, xmid = 12),
+                iter = 100, lhstype = "maximin", seed = 1)
+}
+# Example 2: improved LHS for a Mitscherlich fertilizer response
+library(nlrFlow)
+d <- subset(nl_data("soil_fertility_p"), soil_class == "Loamy")
+if (requireNamespace("nls.multstart", quietly = TRUE)) {
+  nl_multistart(grain_yield_Mg_ha ~ Asym - delta * exp(-k * P2O5_kg_ha), d,
+                c(Asym = 4, delta = 0.1, k = 0.001), c(Asym = 12, delta = 10, k = 0.2),
+                iter = 100, lhstype = "improved", seed = 2)
+}
+# Example 3: a regular start grid (vector iter) for a light-response curve
+library(nlrFlow)
+d <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
+if (requireNamespace("nls.multstart", quietly = TRUE)) {
+  nl_multistart(A_umol_CO2_m2_s ~ Amax * alpha * PAR_umol_m2_s /
+                  (Amax + alpha * PAR_umol_m2_s) - Rd, d,
+                c(Amax = 5, alpha = 0.005, Rd = 0), c(Amax = 60, alpha = 0.3, Rd = 6),
+                iter = c(4, 4, 4), seed = 3)
 }
 }

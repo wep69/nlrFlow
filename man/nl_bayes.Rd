@@ -11,7 +11,10 @@ nl_bayes(
   family = stats::gaussian(),
   backend = "rstan",
   require_prior = TRUE,
-  ...
+  ...,
+  scale_priors = NULL,
+  algorithm = NULL,
+  pathfinder_init = FALSE
 )
 }
 \arguments{
@@ -28,6 +31,9 @@ nl_bayes(
 \item{require_prior}{Require at least one nonempty explicit prior declaration.}
 
 \item{...}{Named arguments to \code{brms::brm}. Prior-only, cached, reused and empty fits are excluded; use brms directly for these.}
+\item{scale_priors}{Optional data.frame of weakly informative priors by user-supplied scale: columns parameter, scale (finite, positive) and optionally center (0), multiplier (2.5), class ("nlpar"). Generates normal(center, multiplier*scale) priors merged with prior; no scale is invented.}
+\item{algorithm}{Optional "sampling" (default), "pathfinder" or "laplace". Pathfinder/Laplace are approximations requiring backend = "cmdstanr" and a CmdStan toolchain; absence is a clear error, never a silent fallback. MCMC diagnostics do not apply.}
+\item{pathfinder_init}{If TRUE with sampling on cmdstanr, native init = "pathfinder" draws one starting value per chain before NUTS.}
 }
 \value{
 An \code{nlrfit} with engine \code{brms} and prior audit metadata; posterior diagnostics remain unassessed.
@@ -35,35 +41,58 @@ An \code{nlrfit} with engine \code{brms} and prior audit metadata; posterior dia
 \description{
 Fits nonlinear, multilevel, and distributional Bayesian models through \code{brms}. Explicit prior declarations are required by default. Native resolved priors and the post-fit prior table are retained; neither establishes joint propriety or scientific adequacy. Define transformations in the formula on their intended coefficient scale; no extra Jacobian is inserted by this wrapper.
 }
+\references{
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel models
+using Stan. Journal of Statistical Software, 80(1), 1-28.
+
+Carpenter, B. et al. (2017). Stan: A probabilistic programming language.
+Journal of Statistical Software, 76(1), 1-32.
+
+Gelman, A., Simpson, D. and Betancourt, M. (2017). The prior can often only
+be understood in the context of the likelihood. Entropy, 19, 555.
+doi:10.3390/e19100555
+
+Zhang, L. et al. (2022). Pathfinder: Parallel quasi-Newton variational
+inference. Journal of Machine Learning Research, 23, 1-49.
+}
 \examples{
-\dontrun{
-# Example 1: positive asymptote and rate in an okra Gompertz curve.
+# Example 1: positive asymptote and rate in an okra Gompertz curve (brms/Stan required).
+library(nlrFlow)
 d <- nl_data("okra_growth_raw")
-f <- brms::bf(fruit_length ~ exp(la)*exp(-exp(-exp(lk)*(day_after_flowering-tm))),
-              la+lk+tm ~ 1, nl=TRUE)
-p <- c(brms::set_prior("normal(3,1)",nlpar="la"),
-       brms::set_prior("normal(-2,1)",nlpar="lk"),
-       brms::set_prior("normal(12,5)",nlpar="tm"),
-       brms::set_prior("exponential(1)",class="sigma"))
-fit1 <- nl_bayes(f,d,p,seed=101)
-# Example 2: positive soil yield response and cultivar-independent soil subset.
-d2 <- subset(nl_data("soil_fertility_p"),soil_class=="Sandy")
-f2 <- brms::bf(grain_yield_Mg_ha ~ exp(lbase)+exp(lgain)*(1-exp(-exp(lrate)*P2O5_kg_ha)),
-               lbase+lgain+lrate ~ 1,nl=TRUE)
-p2 <- c(brms::set_prior("normal(0.5,0.7)",nlpar="lbase"),
-        brms::set_prior("normal(1,0.7)",nlpar="lgain"),
-        brms::set_prior("normal(-4,1)",nlpar="lrate"),
-        brms::set_prior("exponential(2)",class="sigma"))
-fit2 <- nl_bayes(f2,d2,p2,seed=102)
-# Example 3: positive light response with Student-t observation errors.
-d3 <- subset(nl_data("plant_physiology_light"),water_regime=="WellWatered")
-f3 <- brms::bf(A_umol_CO2_m2_s ~ exp(lcap)*PAR_umol_m2_s/(exp(lhalf)+PAR_umol_m2_s)-exp(lrd),
-               lcap+lhalf+lrd ~ 1,nl=TRUE)
-p3 <- c(brms::set_prior("normal(3,0.7)",nlpar="lcap"),
-        brms::set_prior("normal(5,1)",nlpar="lhalf"),
-        brms::set_prior("normal(0,0.7)",nlpar="lrd"),
-        brms::set_prior("exponential(1)",class="sigma"),
-        brms::set_prior("gamma(2,0.1)",class="nu"))
-fit3 <- nl_bayes(f3,d3,p3,family=brms::student(),seed=103)
+\dontrun{
+f <- brms::bf(fruit_length ~ exp(la) * exp(-exp(-exp(lk) * (day_after_flowering - tm))),
+              la + lk + tm ~ 1, nl = TRUE)
+p <- c(brms::set_prior("normal(3,1)", nlpar = "la"),
+       brms::set_prior("normal(-2,1)", nlpar = "lk"),
+       brms::set_prior("normal(12,5)", nlpar = "tm"),
+       brms::set_prior("exponential(1)", class = "sigma"))
+fit1 <- nl_bayes(f, d, p, seed = 101)
+}
+
+# Example 2: positive soil yield response, sandy subset only (brms/Stan required).
+library(nlrFlow)
+d2 <- subset(nl_data("soil_fertility_p"), soil_class == "Sandy")
+\dontrun{
+f2 <- brms::bf(grain_yield_Mg_ha ~ exp(lbase) + exp(lgain) * (1 - exp(-exp(lrate) * P2O5_kg_ha)),
+               lbase + lgain + lrate ~ 1, nl = TRUE)
+p2 <- c(brms::set_prior("normal(0.5,0.7)", nlpar = "lbase"),
+        brms::set_prior("normal(1,0.7)", nlpar = "lgain"),
+        brms::set_prior("normal(-4,1)", nlpar = "lrate"),
+        brms::set_prior("exponential(2)", class = "sigma"))
+fit2 <- nl_bayes(f2, d2, p2, seed = 102)
+}
+
+# Example 3: positive light response, Student-t errors (brms/Stan required).
+library(nlrFlow)
+d3 <- subset(nl_data("plant_physiology_light"), water_regime == "WellWatered")
+\dontrun{
+f3 <- brms::bf(A_umol_CO2_m2_s ~ exp(lcap) * PAR_umol_m2_s / (exp(lhalf) + PAR_umol_m2_s) - exp(lrd),
+               lcap + lhalf + lrd ~ 1, nl = TRUE)
+p3 <- c(brms::set_prior("normal(3,0.7)", nlpar = "lcap"),
+        brms::set_prior("normal(5,1)", nlpar = "lhalf"),
+        brms::set_prior("normal(0,0.7)", nlpar = "lrd"),
+        brms::set_prior("exponential(1)", class = "sigma"),
+        brms::set_prior("gamma(2,0.1)", class = "nu"))
+fit3 <- nl_bayes(f3, d3, p3, family = brms::student(), seed = 103)
 }
 }

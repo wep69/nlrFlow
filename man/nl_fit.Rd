@@ -23,13 +23,24 @@ nl_fit(
 )
 }
 \arguments{
-\item{formula}{Nonlinear model formula. May be omitted when \code{model}, \code{response}, and \code{predictor} are supplied.}
+\item{formula}{Nonlinear model formula. May be omitted when \code{model},
+\code{response}, and \code{predictor} are supplied. For
+\code{engine = "drcte"} it is an interval-count formula such as
+\code{nSeeds ~ timeBef + timeAf} (plus covariates), not a mean curve.}
 
 \item{data}{Data frame.}
 
-\item{start}{Named starting values; generated automatically for registered models when omitted.}
+\item{start}{Named starting values; generated automatically for registered
+models when omitted. Optional for \code{drcte}, whose native self-start is
+used then.}
 
-\item{engine}{One of \code{nls}, \code{nlsLM}, \code{multistart}, \code{gnls}, \code{robust}, or \code{quantile}.}
+\item{engine}{One of \code{nls}, \code{nlsLM}, \code{multistart},
+\code{gnls}, \code{robust}, or \code{quantile} (the unchanged default set),
+a registered custom engine, or an opt-in optional engine: \code{gslnls}
+(GSL trust region; \code{algorithm}/\code{loss}/\code{control} via
+\code{...}), \code{nlsr} (pure-R Nash Marquardt; \code{control} via
+\code{...}), or \code{drcte} (germination/emergence time-to-event;
+\code{fct} name or object via \code{...}).}
 
 \item{model}{Optional registered model name.}
 
@@ -51,22 +62,87 @@ nl_fit(
 
 \item{...}{Additional backend arguments.}
 
-\item{design}{Optional named list declaring design type and unit-key columns. See \code{nl_audit()} and the design contract guide. This named-only argument records design metadata; it does not fit a covariance structure. Automatic inference and refitting are blocked unless the specific procedure provides a supported design-aware adapter with its required confirmations.}
+\item{design}{Optional named list declaring design type and unit-key columns. See
+\code{nl_audit()} and the design contract guide. This named-only argument records design
+metadata; it does not fit a covariance structure. Automatic inference and refitting are
+blocked unless the specific procedure provides a supported design-aware adapter with its
+required confirmations.}
 }
 \value{
 An \code{nlrfit} object containing the fitted backend and reproducibility metadata.
 }
 \description{
-Unified front end for base NLS, Levenberg-Marquardt, multistart NLS, generalized nonlinear least squares, robust regression, and nonlinear quantile regression.
+Unified front end for base NLS, Levenberg-Marquardt, multistart NLS,
+generalized nonlinear least squares, robust regression, and nonlinear
+quantile regression. Opt-in optional engines \code{gslnls}, \code{nlsr}
+and \code{drcte} are also accepted through the same argument; they are
+never defaults and never substituted silently when their package is absent.
 }
 \details{
-All 24 registered models have predictor-domain and point-estimate admissibility checks when the formula is generated from the registry. Checks do not automatically constrain the optimizer. Explicit custom formulas remain the user's responsibility. The development fit contract records evaluated backend arguments and convergence evidence. Only fits with confirmed convergence and aligned estimation rows are eligible for automatic refitting. Arguments in ... must be uniquely named. Unsupported bounds and weights are refused rather than silently ignored.
+All 27 registered models have explicit predictor-domain and point-estimate
+admissibility checks when the formula is generated from the model registry.
+Checks do not automatically constrain the optimizer. Explicit custom
+formulas remain the user's responsibility. The development fit contract
+records evaluated backend arguments and convergence evidence. Only fits with
+confirmed convergence and aligned estimation rows are eligible for automatic
+refitting. Arguments in ... must be uniquely named. Unsupported bounds and
+weights are refused rather than silently ignored.
+
+The optional engines are opt-in Suggests routes: absence is a clear error
+and no fallback engine is substituted. \code{gslnls} needs the GSL system
+library loadable at runtime; robust losses are not Gaussian least squares
+and their fits do not enter the Gaussian covariance adapter (bootstrap
+refits repeat the same declared loss). \code{nlsr} returns no convergence
+certificate, so its fit status stays \code{unknown}. \code{drcte} fits
+interval-censored event counts by the native event-time likelihood: rows
+with \code{timeAf = Inf} are the right-censored non-germinated seeds and are
+retained and recorded in \code{metadata$censoring}; cumulative-proportion
+least squares is never used as a substitute. Backend identity (package,
+version, entrypoint) is recorded in \code{backend_record$identity} for
+every engine.
+}
+\references{
+Yin, X., Goudriaan, J., Lantinga, E. A., Vos, J., & Spiertz, H. J. (2003).
+A flexible sigmoid function of determinate growth. Annals of Botany, 91,
+361-371. doi:10.1093/aob/mcg029
+
+Tjorve, E., & Tjorve, K. M. C. (2010). A unified approach to the
+Richards-model family for use in growth analyses. Journal of Theoretical
+Biology, 267, 417-425. doi:10.1016/j.jtbi.2010.09.008
+
+Nash, J. C., & Bhattacharjee, A. (2023). A comparison of R tools for
+nonlinear least squares modeling. The R Journal, 15(4).
+
+Onofri, A., Benincasa, P., Mesgaran, M. B., & Ritz, C. (2018).
+Hydrothermal-time-to-event models for seed germination. European Journal
+of Agronomy, 101, 129-139. doi:10.1016/j.eja.2018.08.011
 }
 \examples{
-okra <- nl_data("okra_growth_means")
-f1 <- nl_fit(data=okra, model="gompertz", response="fruit_length", predictor="day_after_flowering", engine="nls")
-fert <- subset(nl_data("soil_fertility_p"), soil_class=="Loamy"); f2 <- nl_fit(data=fert, model="mitscherlich",
-     response="grain_yield_Mg_ha", predictor="P2O5_kg_ha", engine="nls")
-soil <- subset(nl_data("soil_infiltration"), management=="NoTill"); f3 <- nl_fit(data=soil, model="michaelis_menten",
-     response="cumulative_infiltration_mm", predictor="time_min", engine="nls")
+# Example 1: registered beta-growth model with the base engine
+library(nlrFlow)
+d1 <- data.frame(day=seq(0, 90, by=5))
+d1$w <- 20*(1 + (70-pmin(d1$day, 70))/30) *
+  pmin(pmax((d1$day-20)/50, 0), 1)^(50/30) + 0.01*sin(d1$day)
+f1 <- nl_fit(data=d1, model="beta_yin", response="w",
+             predictor="day", engine="nls")
+coef(f1)
+# Example 2: opt-in GSL trust-region engine, guarded when absent
+library(nlrFlow)
+d2 <- data.frame(x=1:25)
+d2$y <- 2 + 10*exp(-0.2*d2$x) + 0.01*sin(d2$x)
+if (requireNamespace("gslnls", quietly=TRUE)) {
+  f2 <- nl_fit(y ~ plateau + amplitude*exp(-k*x), d2,
+    start=list(plateau=1, amplitude=9, k=0.1),
+    engine="gslnls", algorithm="dogleg", loss="huber")
+  f2$backend_record$identity
+}
+# Example 3: germination time-to-event, interval plus right-censored rows
+library(nlrFlow)
+d3 <- data.frame(timeBef=0:9, timeAf=c(1:9, Inf),
+                 nSeeds=c(0, 1, 3, 6, 8, 5, 3, 1, 0, 3))
+if (requireNamespace("drcte", quietly=TRUE)) {
+  f3 <- nl_fit(nSeeds ~ timeBef + timeAf, d3, engine="drcte",
+               fct="loglogistic")
+  coef(f3); f3$metadata$censoring
+}
 }

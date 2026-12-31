@@ -33,8 +33,33 @@ directions. This is a \emph{local structural screen}, not a proof of global
 structural identifiability. ODE models requiring formal differential-algebraic
 identifiability should be checked with specialized symbolic software. The two-step diagnostic compares numerical ranks and relative column changes; even a stable result does not establish global uniqueness.
 }
+\references{
+Bellman, R. and Astrom, K. J. (1970). On structural identifiability.
+\emph{Mathematical Biosciences}, 7(3--4), 329--339.
+
+Walter, E. (1982). \emph{Identifiability of State Space Models}.
+Springer.
+
+Heinrich, M., Rosenblatt, M., Wieland, F.-G., Stigter, H. and Timmer, J.
+(2025). On structural and practical identifiability: Current status and
+update of results. \emph{Current Opinion in Systems Biology}, 41,
+100546. \doi{10.1016/j.coisb.2025.100546}
+}
 \examples{
-o<-nl_data("okra_growth_means"); nl_structural_identify(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),o,c(Asym=18,k=.4,xmid=4))
-s<-subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); nl_structural_identify(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),s,c(qmax=600,K=.2))
-f<-subset(nl_data("soil_fertility_p"),soil_class=="Loamy"); nl_structural_identify(grain_yield_Mg_ha~Asym-delta*exp(-k*P2O5_kg_ha),f,c(Asym=8,delta=5,k=.02))
+# Example 1: Gompertz mean on the okra design (locally full rank)
+library(nlrFlow)
+o <- nl_data("okra_growth_means")
+nl_structural_identify(
+  fruit_length ~ Asym * exp(-exp(-k * (day_after_flowering - xmid))),
+  o, c(Asym = 18, k = .4, xmid = 4))
+# Example 2: Langmuir sorption on the clayey-soil design
+library(nlrFlow)
+s <- subset(nl_data("soil_p_sorption"), soil_class == "Clayey")
+nl_structural_identify(
+  sorbed_P_mg_kg ~ qmax * K * solution_P_mg_L/(1 + K * solution_P_mg_L),
+  s, c(qmax = 600, K = .2))
+# Example 3: aliased product a*b (rank deficient by construction)
+library(nlrFlow)
+d <- data.frame(x = 1:10, y = 2 * (1:10))
+nl_structural_identify(y ~ a * b * x, d, c(a = 1, b = 2))
 }

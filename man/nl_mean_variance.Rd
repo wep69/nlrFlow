@@ -39,10 +39,24 @@ deviation have separate parameterized formulas. The variance formula may use
 
 Only converged fits are returned; the inverse Hessian is unavailable when curvature is singular or indefinite.
 }
+\references{Smyth GK (1989) Generalized Linear Models with Varying Dispersion. Journal of the Royal Statistical Society B 51(1):47-60. Harvey AC (1976) Estimating Regression Models with Multiplicative Heteroscedasticity. Econometrica 44(3):461-465.}
 \examples{
-\dontrun{
-o <- nl_data("okra_growth_raw"); nl_mean_variance(fruit_length~Asym*exp(-exp(-k*(day_after_flowering-xmid))),~g0+g1*log(pmax(.mu,1e-4)),o,c(Asym=18,k=.4,xmid=4),c(g0=-1,g1=.3))
-s <- subset(nl_data("soil_p_sorption"),soil_class=="Clayey"); nl_mean_variance(sorbed_P_mg_kg~qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),~g0+g1*log1p(.mu),s,c(qmax=600,K=.2),c(g0=1,g1=.1))
-p <- nl_data("plant_physiology_light"); nl_mean_variance(A_umol_CO2_m2_s~Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s)-Rd,~g0+g1*sqrt(abs(.mu)),p,c(Amax=30,alpha=.06,Rd=1),c(g0=-.2,g1=.03))
-}
+# Example 1: raw okra growth, log SD linear in log fitted mean
+library(nlrFlow)
+o <- nl_data("okra_growth_raw")
+nl_mean_variance(fruit_length ~ Asym*exp(-exp(-k*(day_after_flowering-xmid))),
+                 ~ g0 + g1*log(pmax(.mu, 1e-4)), o,
+                 c(Asym=18, k=.4, xmid=4), c(g0=-1, g1=.3))
+# Example 2: Langmuir sorption on clayey soil, log SD in log1p mean
+library(nlrFlow)
+s <- subset(nl_data("soil_p_sorption"), soil_class=="Clayey")
+nl_mean_variance(sorbed_P_mg_kg ~ qmax*K*solution_P_mg_L/(1+K*solution_P_mg_L),
+                 ~ g0 + g1*log1p(.mu), s,
+                 c(qmax=600, K=.2), c(g0=1, g1=.1))
+# Example 3: light response, log SD in sqrt absolute mean
+library(nlrFlow)
+p <- nl_data("plant_physiology_light")
+nl_mean_variance(A_umol_CO2_m2_s ~ Amax*alpha*PAR_umol_m2_s/(Amax+alpha*PAR_umol_m2_s) - Rd,
+                 ~ g0 + g1*sqrt(abs(.mu)), p,
+                 c(Amax=30, alpha=.06, Rd=1), c(g0=-.2, g1=.03))
 }

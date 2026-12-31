@@ -84,9 +84,11 @@
   design_policy <- if(isTRUE(design_confirmed)) .nl_contrast_design(object,type,cluster,design_confirmed) else {
     .nl_require_design_adapter(object); NULL
   }
-  if(!inherits(object$fit,"nls")||!object$engine %in% c("nls","nlsLM","multistart")||
+  if(!inherits(object$fit,"nls")||!object$engine %in% c("nls","nlsLM","multistart","gslnls")||
      !is.null(object$metadata$engine_adapter)||!identical(object$fit_status$state,"converged"))
     stop("No verified converged fixed-effect NLS covariance adapter for this engine.",call.=FALSE)
+  if(identical(object$engine,"gslnls") && !identical(object$metadata$loss %||% "default","default"))
+    stop("Robust-loss gslnls fits have no Gaussian covariance adapter; refit with loss = \"default\" for this contract.",call.=FALSE)
   if(identical(object$fit_spec$args$algorithm,"plinear"))
     stop("Partially linear native NLS needs a dedicated covariance adapter.",call.=FALSE)
   if(any(vapply(object$provenance$formula_bindings,function(x)!identical(x$state,"scalar"),logical(1))))
@@ -189,24 +191,29 @@ vcov.nlrfit <- function(object, ..., type=c("model","HC0","HC1","HC2","HC3","CR0
 # Descriptive scope matrix; not evidence of backend installation or execution.
 .nl_covariance_policy <- function() {
   engine <- c(.nl_backend_registry()$engine,"custom")
-  target <- c(rep("fixed-effect mean-function coefficients",3L),
-    "GLS mean coefficients conditional on variance/correlation estimation",
-    "resistant-estimator functional; score and tuning specific",
-    "conditional quantile coefficients; not mean coefficients",
-    "population fixed effects; not individual random effects",
-    "population parameters and random-effect distribution",
-    "posterior draws on explicitly declared scale",
-    "population dynamics and random-effect parameters",
-    "deterministic trajectory; no sampling covariance",
-    "model-specific likelihood parameters and transformed coordinates",
-    "posterior or approximation on declared scale",
-    "state-space likelihood parameters; filtering uncertainty separate",
-    "conditional quantile and random-effect structure",
-    "method-specific mechanistic/learned parameters",
-    "selected symbolic structure; post-selection uncertainty",
-    "adapter-defined target; no generic covariance")
+  target <- ifelse(engine %in% c("nls","nlsLM","multistart","gslnls"),
+    "fixed-effect mean-function coefficients",
+    ifelse(engine=="gnls","GLS mean coefficients conditional on variance/correlation estimation",
+    ifelse(engine=="robust","resistant-estimator functional; score and tuning specific",
+    ifelse(engine=="quantile","conditional quantile coefficients; not mean coefficients",
+    ifelse(engine=="nlme","population fixed effects; not individual random effects",
+    ifelse(engine=="saemix","population parameters and random-effect distribution",
+    ifelse(engine=="brms","posterior draws on explicitly declared scale",
+    ifelse(engine=="nlmixr2","population dynamics and random-effect parameters",
+    ifelse(engine=="deSolve","deterministic trajectory; no sampling covariance",
+    ifelse(engine %in% c("RTMB","BayesRTMB"),"model-specific likelihood parameters and transformed coordinates",
+    ifelse(engine=="ctsmTMB","state-space likelihood parameters; filtering uncertainty separate",
+    ifelse(engine=="qrNLMM","conditional quantile and random-effect structure",
+    ifelse(engine=="drcte","interval-censored event-time model parameters",
+    ifelse(engine=="custom","adapter-defined target; no generic covariance",
+      "method-specific mechanistic/learned parameters"))))))))))))))
+  local_nls <- engine %in% c("nls","nlsLM","multistart","gslnls")
   data.frame(engine=engine,target=target,
-    policy=c(rep("local_NLS_contract_conditional",3L),"GNLS_plugin_mean_contract_conditional",rep("no_generic_frequentist_adapter",2L),"NLME_native_fixed_effect_covariance",rep("no_generic_frequentist_adapter",length(engine)-7L)),
-    methods=c(rep(paste(.nl_covariance_types(),collapse=";"),3L),"model",rep("none",2L),"model",rep("none",length(engine)-7L)),
+    policy=ifelse(local_nls,"local_NLS_contract_conditional",
+      ifelse(engine=="gnls","GNLS_plugin_mean_contract_conditional",
+      ifelse(engine=="nlme","NLME_native_fixed_effect_covariance",
+        "no_generic_frequentist_adapter"))),
+    methods=ifelse(local_nls,paste(.nl_covariance_types(),collapse=";"),
+      ifelse(engine %in% c("gnls","nlme"),"model","none")),
     scientific_validation=rep("not_established",length(engine)),stringsAsFactors=FALSE)
 }

@@ -1,5 +1,10 @@
 # 06C: fixed-design residual resampling, not null-imposed bootstrap tests.
 .nl_wild_weights <- function(n, distribution) {
+  # All multipliers have mean zero and unit variance. "gamma" is the
+  # centred Gamma of Liu (1988): W = V - 2, V ~ Gamma(shape=4, scale=0.5),
+  # which also matches E[W^3] = 1. "norm" is standard Gaussian.
+  if (distribution == 'norm') return(stats::rnorm(n))
+  if (distribution == 'gamma') return(stats::rgamma(n, shape=4, scale=0.5) - 2)
   v <- switch(distribution, rademacher=c(-1,1),
     mammen=c((1-sqrt(5))/2,(1+sqrt(5))/2),
     webb=c(-sqrt(3/2),-1,-sqrt(1/2),sqrt(1/2),1,sqrt(3/2)))

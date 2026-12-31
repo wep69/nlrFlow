@@ -39,13 +39,29 @@
 #'   extrapolation guarantee or calibrated risk claim is implied. For continuous
 #'   supported-family optima use nl_derive. Use scenario-specific prices to propagate
 #'   joint uncertainty, or repeat calls with alternative fixed prices for sensitivity.
+#' @references
+#' Cerrato ME, Blackmer AM (1990) Comparison of Models for Describing Corn
+#' Yield Response to Nitrogen Fertilizer. Agronomy Journal 82(1):138-143.
+#' Rockafellar RT, Uryasev S (2002) Conditional Value-at-Risk for General
+#' Loss Distributions. Journal of Banking and Finance 26(7):1443-1471. Savage
+#' LJ (1951) The Theory of Statistical Decision. Journal of the American
+#' Statistical Association 46(253):55-67.
 #' @examples
+#' # Example 1: deterministic yield curve, expected-margin optimum
+#' library(nlrFlow)
 #' x <- 0:10
 #' nl_decision(x, 10 - 8*exp(-.3*x), product_price=2, input_cost=.7)
+#' # Example 2: dry/wet joint scenarios, lower-tail (risk-averse) criterion
+#' library(nlrFlow)
 #' x <- c(0,40,80,120)
-#' yy <- cbind(dry=c(2,3,3.2,3.1),wet=c(2,4,6,7))
-#' nl_decision(x, yy, 300, 8, weights=c(dry=.4,wet=.6),
+#' yy <- cbind(dry=c(2,3,3.2,3.1), wet=c(2,4,6,7))
+#' nl_decision(x, yy, 300, 8, weights=c(dry=.4, wet=.6),
 #'             objective="lower_tail", tail_prob=.2)
+#' # Example 3: scenario prices, feasibility cap and chance constraint,
+#' # minimax-regret criterion
+#' library(nlrFlow)
+#' x <- c(0,40,80,120)
+#' yy <- cbind(dry=c(2,3,3.2,3.1), wet=c(2,4,6,7))
 #' nl_decision(x, yy, product_price=c(250,350), input_cost=c(7,9),
 #'             feasible=x<=80, min_yield=3, min_probability=.9,
 #'             objective="minimax_regret")

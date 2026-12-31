@@ -418,7 +418,8 @@ install.packages(
 - 48 vinhetas (`vignette(package = "nlrFlow")`), em inglês com tutorial em português, de fundamentos a SciML,
   passando por bootstrap, quantílica, miscelânea, PIML e interpretação.
 - Cada função documenta contrato de amostra, limites de extrapolação e o que **não** é afirmado.
-- Cheatsheet com as 102 funções exportadas: `inst/cheatsheets/nlrFlow-cheatsheet.pdf` (e `.md`).
+- Cheatsheet no tema dos infográficos (Paleta D Contraste editorial) com as 102 funções exportadas: `inst/cheatsheets/nlrFlow-cheatsheet.pdf` (e `.md`).
+- Infográficos densos em inglês (20 painéis, cobertura 102/102): `inst/infographics/image-en/` — atlas em `inst/infographics/image-en/nlrFlow-infographics-en-1.1.0-atlas.pdf`.
 - Manual: três exemplos discrepantes autossuficientes por função exportada (102/102), com referências verificadas.
 
 ## Citação e licença

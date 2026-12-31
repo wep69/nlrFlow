@@ -270,3 +270,5 @@
 ^inst/metadata/validation_help$
 ^inst/metadata/validation_help/
 ^inst/metadata/vignette_manifest\.csv$
+^inst/infographics$
+^inst/infographics/
